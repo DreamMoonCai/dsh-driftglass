@@ -171,3 +171,35 @@ describe('the filter field in both file trees', () => {
     )
   })
 })
+
+describe('the Appearance row in Settings', () => {
+  it('re-declares both selection aliases with literals', () => {
+    // `--dsw-alias-appearance-selected-fill: var(--dsw-alias-button-ghost-active-fill)`
+    // is declared on `body`, so the reference is substituted THERE — against the
+    // body's copy — and re-pointing the ghost-active name further in never reaches
+    // the cube. The border alias points at a flat `#61666b`. Both are re-declared
+    // with literal values, once per scheme.
+    const light = flat.slice(flat.indexOf('body [role=\'dialog\']:not([class*=\'backdrop\']) {'))
+    expect(light).toContain('--dsw-alias-appearance-selected-fill: color-mix(')
+    expect(light).toContain('--dsw-alias-appearance-selected-border: rgba(19, 45, 83, 0.22)')
+    const dark = flat.slice(flat.indexOf('body[data-ds-dark-theme] [role=\'dialog\']:not([class*=\'backdrop\']) {'))
+    expect(dark).toContain('--dsw-alias-appearance-selected-border: rgba(148, 180, 220, 0.26)')
+  })
+})
+
+describe('the sidebar card and its hover tips', () => {
+  it('releases the clip only while a tip is on screen', () => {
+    // The host draws a footer tooltip inline — its `Tooltip` only portals when
+    // asked, and the update indicator does not ask — so the chip lands inside the
+    // column and the card's clip cut it at the border. The clip has to stay for
+    // the collapse animation, so it is released on `:has([role='tooltip'])`.
+    expect(flat).toContain("[class*='sidebarCol']:has([role='tooltip'])")
+    const rule = flat.slice(flat.indexOf("[class*='sidebarCol']:has([role='tooltip']) {"))
+    expect(rule.slice(rule.indexOf('{') + 1, rule.indexOf('}'))).toContain('overflow: visible')
+  })
+
+  it('keeps the clip on the card itself', () => {
+    const card = flat.slice(flat.indexOf("[data-dsh-float] [class*='sidebarCol'] {"))
+    expect(card.slice(card.indexOf('{') + 1, card.indexOf('}'))).toContain('overflow: hidden')
+  })
+})

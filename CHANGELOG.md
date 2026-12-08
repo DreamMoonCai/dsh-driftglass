@@ -212,6 +212,16 @@
   「全部 N 个文件」 dropdown mounts a second one inside its menu. The class each
   caller passes lands on that wrap, so `searchInput` and `tk-dv-tree-input` are
   the seams; the field is a recessed well now, with the brand ring on focus.
+- Glass the Appearance row in Settings, and stop the sidebar card cutting a hover
+  tip. The three theme cubes answer the pointer through
+  `--dsw-alias-appearance-selected-fill` / `-border`, both declared on `body` as
+  references to a layer token and a flat `#61666b`; the references are substituted
+  where they are declared, so neither followed the sheet's own re-points. 「浅色」
+  came up as the wrong fill under a dark grey ring. Both are re-declared with
+  literals inside the sheet. The update indicator's tip is drawn inline, so it
+  landed inside the sidebar column and the card's clip cut 「目标版本」 at the
+  border; the clip stays for the collapse animation and is released only while a
+  tip is on screen.
 - Declare the repository topics and package keywords. The storefront and npm
   both read them, and only `theme` was set.
 - Point the package metadata at this fork. The manifest's `repository`, the lockfile's root entry and both install snippets still named `realhenrylan/DSH-Transparent-UI-Plugin`, so `dsh plugin add` from this repo followed the upstream sources instead of the tree that carries these changes. A `screenshots.json` is declared next to the manifest as well, which is what this repository's own storefront reads.

@@ -1594,6 +1594,22 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
     box-shadow var(--ds-transition-duration-slow, 0.3s) var(--ds-ease-in-out, cubic-bezier(0.4, 0, 0.2, 1));
 }
 
+/* A hover tip from this column is cut by the card clip.
+
+   The host draws a tooltip inline (its `Tooltip` only portals when asked, and the
+   footer indicators do not ask), so the chip lands INSIDE the column and the
+   card's `overflow: hidden` cuts it at the border: 「目标版本：0.2.3-alpha.4.2」
+   stopped mid-glyph on the card edge.
+
+   The clip has to stay — it is what clips the outgoing wide content while the
+   sidebar collapses to the rail, and a clip margin wide enough for a tip would
+   let that content spill during the whole collapse. So it is released only while
+   a tip is actually on screen, which is the one moment the card has nothing to
+   clip. `overflow` does not reflow, so nothing moves when it flips. ---------- */
+[data-dsh-float] [class*='sidebarCol']:has([role='tooltip']) {
+  overflow: visible;
+}
+
 [data-dsh-float] [class*='sidebarCol']::before {
   content: '';
   position: absolute;
@@ -2681,6 +2697,18 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-button-ghost-active-fill: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  /* The Appearance row's two cubes answer the pointer with a pair of aliases that
+     resolve at `body`, not here:
+
+       --dsw-alias-appearance-selected-fill:   var(--dsw-alias-button-ghost-active-fill)
+       --dsw-alias-appearance-selected-border: var(--dsw-static-neutral-bluish-700)
+
+     The first is substituted against the BODY's copy of the ghost-active fill, so
+     re-pointing that name here never reaches the cube; the second is a flat
+     `#61666b`, which is the dark grey ring around 「浅色」 in the screenshot. Both
+     are re-declared with literals, which is the only spelling that lands. */
+  --dsw-alias-appearance-selected-fill: color-mix(in srgb, rgb(255 255 255) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-appearance-selected-border: rgba(19, 45, 83, 0.22);
   /* The nav's selected row does not use a layer token at all: the settings
      panel paints it with `--dsw-specific-sidebar-nav-item-active`, which the
      float palette pins to a flat `#DEE9F8`. That is the grey pill in the
@@ -2814,6 +2842,8 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-button-ghost-active-fill: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-appearance-selected-fill: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-appearance-selected-border: rgba(148, 180, 220, 0.26);
   --dsw-specific-sidebar-nav-item-active: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-specific-sidebar-nav-item-active-accent: color-mix(in srgb, rgb(226 236 250) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
 }
