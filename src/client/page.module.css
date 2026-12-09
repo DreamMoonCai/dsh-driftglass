@@ -99,6 +99,11 @@
   box-sizing: border-box;
   flex: 0 1 760px;
   min-width: 0;
+  /* As tall as its content, not as tall as the page: the page is a stretched
+     row, and a stretched column puts its own bottom padding inside the box
+     rather than below the last card — the card met the edge and the padding
+     was never visible. The sheet lane keeps `stretch`. */
+  align-self: flex-start;
   margin: 0 auto;
   /* The gap at the end of the scroll belongs to this column. It used to be on
      the page box, which lifted the sheet lane with it — the pane stopped short

@@ -185,9 +185,14 @@ describe('the pane holds the whale customizations', () => {
 
 describe('the pane behaves like the host right sidebar', () => {
   it('keeps the end of the scroll off the frame', () => {
-    // The gap belongs to the content COLUMN, not the page box: on the page it
-    // lifted the sheet lane too, so the pane stopped short of the bottom edge.
-    expect(bodyOf('.pageBody')).toMatch(/padding: 4px 24px 56px/)
+    // The gap lives on the content column, and the column has to size itself to
+    // its content for that gap to land in the scroll. The page is a stretched
+    // row: a stretched column puts its padding INSIDE its box, so the card met
+    // the edge and the padding was never visible.
+    const body = bodyOf('.pageBody')
+    expect(body).toMatch(/align-self: flex-start/)
+    expect(body).toMatch(/padding: 4px 24px 56px/)
+    // …and it is not on the page box, which would lift the sheet lane with it.
     expect(bodyOf('.page')).not.toMatch(/padding-bottom/)
   })
 
