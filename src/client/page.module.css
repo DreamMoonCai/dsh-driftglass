@@ -599,41 +599,83 @@
   height: 40px;
 }
 
+/* The trough is a real pane of glass, which means it must actually refract: a
+ * translucent fill alone reads as a flat tinted bar no matter how the colour is
+ * tuned. `backdrop-filter` is what puts the card behind it slightly out of focus
+ * and lets a hint of it through, and the hairline plus the one top sheen is what
+ * describes the surface without embossing it. */
 .sliderTrack {
   position: absolute;
   inset: 10px 0;
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(32% * var(--dsh-aqua-frost, 1)), transparent);
-  /* A hairline, not a groove: `inset 0 0 0 1px` follows the radius, and there is
-     no blur-based inner shadow to imply depth. */
-  box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.55)) saturate(130%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 2px rgba(19, 45, 83, 0.06);
   overflow: hidden;
   pointer-events: none;
 }
 
 :global(body[data-ds-dark-theme]) .sliderTrack {
-  background: color-mix(in srgb, rgb(12 20 33) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: inset 0 0 0 1px rgba(148, 180, 220, 0.16);
+  border-color: rgba(148, 180, 220, 0.3);
+  background: color-mix(in srgb, rgb(12 20 33) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-/* The filled run: a column of water. One flat wash with a single 1px sheen along
-   the top edge and a soft outer glow — the glow is outside the element, so it
-   lights the trough instead of bevelling the water. */
+/* The filled run, as liquid.
+ *
+ * The hard horizontal three-stop gradient was the "plastic" tell: a liquid body
+ * has one soft vertical falloff, a broad highlight where light enters at the top
+ * left, and a rounded leading face. So this is two radial washes over a vertical
+ * gradient — no stop pair closer than a third of the height — with the leading
+ * edge rounded by the element's own radius and a highlight sitting on top of it.
+ *
+ * `backdrop-filter` on this element would be pointless here: the trough above it
+ * already carries one, and a filtered ancestor turns into a backdrop root, so
+ * the water would only ever sample the trough's own fill. The liquid reads from
+ * the washes and the meniscus instead. */
 .sliderWater {
+  position: relative;
   display: block;
   height: 100%;
-  border-radius: inherit;
+  border-radius: 9px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0.45) 1px, rgba(255, 255, 255, 0) 1px),
-    linear-gradient(90deg, #a9cdf6, #6da4e4 55%, #4b83cd);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent);
-  transition: width 0.08s linear;
+    radial-gradient(140% 220% at 8% 0%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0) 52%),
+    radial-gradient(120% 200% at 92% 100%, rgba(96, 160, 236, 0.55), rgba(96, 160, 236, 0) 60%),
+    linear-gradient(180deg, rgba(206, 230, 255, 0.9), rgba(126, 176, 236, 0.86) 48%, rgba(84, 140, 214, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(30, 74, 132, 0.28);
+  /* Slower and eased: water follows the grip, it does not snap to it. */
+  transition: width 0.28s cubic-bezier(0.33, 0.9, 0.24, 1);
+}
+
+/* The liquid's leading face: a soft vertical highlight just inside the edge,
+   which is what a meniscus looks like from the side. */
+.sliderWater::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 7px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.62));
+  pointer-events: none;
 }
 
 :global(body[data-ds-dark-theme]) .sliderWater {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0, rgba(255, 255, 255, 0.35) 1px, rgba(255, 255, 255, 0) 1px),
-    linear-gradient(90deg, #8fc0ff, #5f93e6 55%, #3d6cb4);
+    radial-gradient(140% 220% at 8% 0%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 52%),
+    radial-gradient(120% 200% at 92% 100%, rgba(70, 130, 214, 0.6), rgba(70, 130, 214, 0) 60%),
+    linear-gradient(180deg, rgba(158, 200, 250, 0.88), rgba(96, 150, 226, 0.84) 48%, rgba(58, 106, 176, 0.9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(6, 16, 30, 0.4);
 }
 
 /* The real control: transparent, on top, full hit area. */
@@ -659,41 +701,52 @@
   background: transparent;
 }
 
-/* Grip: a slim vertical bar of clear glass. Transparent white with a hairline,
-   and ONLY a downward cast shadow — an inset highlight pair here is what made
-   the previous one read as a 3D bead. Width is fixed so the browser's thumb
-   offset and the painted water agree. */
+/* Grip: a capsule of clear glass. It refracts the water and the trough behind
+   it (`backdrop-filter`), carries a hairline all the way round so the edge reads,
+   and has no inset highlight pair — that pair is what made the previous one read
+   as a bevelled bead. Width is fixed so the browser's thumb offset and the painted
+   water agree. */
 .slider::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 10px;
+  width: 12px;
   height: 30px;
   margin-top: -5px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.62);
-  box-shadow: 0 1px 4px rgba(19, 45, 83, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(6px) saturate(160%) brightness(1.12);
+  box-shadow:
+    0 1px 5px rgba(19, 45, 83, 0.26),
+    0 0 0 0.5px rgba(19, 45, 83, 0.12);
 }
 
 .slider::-moz-range-thumb {
-  width: 10px;
+  width: 12px;
   height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.62);
-  box-shadow: 0 1px 4px rgba(19, 45, 83, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(6px) saturate(160%) brightness(1.12);
+  box-shadow:
+    0 1px 5px rgba(19, 45, 83, 0.26),
+    0 0 0 0.5px rgba(19, 45, 83, 0.12);
 }
 
 :global(body[data-ds-dark-theme]) .slider::-webkit-slider-thumb {
-  border-color: rgba(210, 230, 255, 0.6);
-  background: rgba(214, 232, 255, 0.5);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  border-color: rgba(214, 232, 255, 0.8);
+  background: rgba(198, 222, 255, 0.28);
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.5),
+    0 0 0 0.5px rgba(0, 0, 0, 0.35);
 }
 
 :global(body[data-ds-dark-theme]) .slider::-moz-range-thumb {
-  border-color: rgba(210, 230, 255, 0.6);
-  background: rgba(214, 232, 255, 0.5);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  border-color: rgba(214, 232, 255, 0.8);
+  background: rgba(198, 222, 255, 0.28);
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.5),
+    0 0 0 0.5px rgba(0, 0, 0, 0.35);
 }
 
 .slider:focus-visible {

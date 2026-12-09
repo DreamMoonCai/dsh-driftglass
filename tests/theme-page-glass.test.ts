@@ -184,19 +184,43 @@ describe('the slider is poured glass, not a native bar', () => {
     expect(bodyOf('.sliderTrack')).toMatch(/border-radius: 10px/)
   })
 
+  it('refracts what is behind it, which is what makes it glass', () => {
+    // A translucent fill alone reads as a flat tinted bar no matter how the
+    // colour is tuned — that was the review's "没看到玻璃效果". The trough has to
+    // carry a backdrop-filter, and the grip has to refract the water it sits on.
+    expect(bodyOf('.sliderTrack')).toContain('backdrop-filter: blur(')
+    const grip = css.slice(css.indexOf('::-webkit-slider-thumb'), css.indexOf('.slider:focus-visible'))
+    expect(grip).toContain('backdrop-filter:')
+  })
+
   it('stays flat, so it does not read as a moulded part', () => {
     // The second pass used the neumorphism recipe — an inner shadow plus a
     // top/bottom highlight pair — and the trough read as plastic pressed into
-    // the card. Glass is flat translucency with one hairline for the edge.
+    // the card. Glass is flat translucency: a hairline border and one sheen.
     const track = bodyOf('.sliderTrack')
-    expect(track).toContain('inset 0 0 0 1px')
-    // No blurred inner shadow anywhere on the trough or the grip.
-    for (const selector of ['.sliderTrack', '.sliderWater']) {
-      expect(bodyOf(selector)).not.toMatch(/inset 0 [1-9]\d*px [1-9]/)
-    }
-    // And the grip carries no inset highlight pair.
+    expect(track).toMatch(/border: 1px solid rgba\(255, 255, 255/)
+    expect(track).toContain('inset 0 1px 0 rgba(255, 255, 255, 0.6)')
+    // No blurred inner shadow on the trough, and none on the grip either.
+    expect(track).not.toMatch(/inset 0 [1-9]\d*px [1-9]\d*px/)
     const grip = css.slice(css.indexOf('::-webkit-slider-thumb'), css.indexOf('.slider:focus-visible'))
     expect(grip).not.toMatch(/inset 0 [1-9]/)
+  })
+
+  it('shapes the water as liquid, not as a three-stop bar', () => {
+    // The hard horizontal gradient was the plastic tell. A liquid body has one
+    // soft vertical falloff plus a broad highlight where light enters.
+    const water = bodyOf('.sliderWater')
+    expect(water).toContain('radial-gradient')
+    expect(water).toContain('linear-gradient(180deg')
+    // No horizontal colour run: that is what made it look like a printed bar.
+    expect(water).not.toContain('linear-gradient(90deg, #')
+    // …and a meniscus at the leading face.
+    expect(css).toContain('.sliderWater::after')
+  })
+
+  it('eases the water instead of snapping it', () => {
+    // Water follows the grip. A 0.08s linear track reads as a mechanical slider.
+    expect(bodyOf('.sliderWater')).toMatch(/transition: width 0\.28s cubic-bezier/)
   })
 
   it('fills the run from the value, so the water and the number agree', () => {
@@ -219,9 +243,9 @@ describe('the slider is poured glass, not a native bar', () => {
     // A rounded bar taller than it is wide: a circle cannot read as a grip on a
     // 20px trough.
     const thumb = css.slice(css.indexOf('::-webkit-slider-thumb'))
-    expect(thumb).toContain('width: 10px')
+    expect(thumb).toContain('width: 12px')
     expect(thumb).toContain('height: 30px')
-    expect(thumb).toContain('border-radius: 5px')
+    expect(thumb).toContain('border-radius: 6px')
   })
 
   it('carries a dark pair for the trough and the grip', () => {
