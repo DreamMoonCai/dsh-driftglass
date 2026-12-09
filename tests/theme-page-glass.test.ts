@@ -123,14 +123,15 @@ describe('the cards answer the pointer', () => {
 })
 
 describe('the sample stage shows what the knobs do', () => {
-  it('builds a hard-edged test picture instead of a smooth gradient', () => {
+  it('builds a designed test card, with bars at several widths', () => {
     // A smooth gradient gives the blur knob nothing to blur and the frost knob
-    // nothing to veil; the first version measured as barely changing.
+    // nothing to veil; the first version measured as barely changing. The
+    // second used random discs, which read as confetti in a glass skin.
     expect(sections).toContain('const SAMPLE_STAGE')
-    expect(sections).toContain('circle')
-    expect(sections).toContain('rect')
-    // Deterministic: the picture must not change between renders.
-    expect(sections).toContain('(index * 9301 + 49297) % 233280')
+    expect(sections).toContain('const widths = [1, 2, 4, 8]')
+    // No random scatter: the picture has to be a design, not noise.
+    expect(sections).not.toContain('9301')
+    expect(sections).not.toContain('Math.random')
   })
 
   it('consumes the same two variables the real panes consume', () => {

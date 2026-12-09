@@ -256,14 +256,17 @@
   background: color-mix(in srgb, rgb(34 48 70) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
-/* Selected reads as lit glass: brand ring, brand-tinted fill, and a stronger
-   inner highline — the same language the sidebar's active row uses. */
+/* Selected reads as lit glass. The first version stacked `0 0 0 1px` on top of a
+   1px border, which draws a SQUARE ring around a rounded card — the ring's
+   corners stand proud of the fill and read as a stray box. The ring is now an
+   inset one (`inset 0 0 0 1px`), so it follows the card's radius exactly, and
+   the border only changes colour. */
 .choiceActive {
   border-color: var(--dsw-alias-state-business-primary);
   background: color-mix(in srgb, rgb(120 175 245) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent),
     0 8px 22px rgba(19, 45, 83, 0.16);
 }
 
@@ -272,7 +275,7 @@
   background: color-mix(in srgb, rgb(56 92 148) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 0 0 1px rgba(110, 155, 232, 0.4),
+    inset 0 0 0 1px rgba(110, 155, 232, 0.5),
     0 8px 22px rgba(2, 6, 14, 0.45);
 }
 
@@ -398,7 +401,7 @@
   font-weight: 600;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent),
     0 8px 22px rgba(19, 45, 83, 0.16);
 }
 
@@ -408,42 +411,19 @@
   color: #b9d3f5;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 0 0 1px rgba(110, 155, 232, 0.4),
+    inset 0 0 0 1px rgba(110, 155, 232, 0.5),
     0 8px 22px rgba(2, 6, 14, 0.45);
 }
 
-/* ---------- Wallpaper slot ---------- */
+/* ---------- Wallpaper card ---------- */
 
-/* One scheme only: the page already knows which scheme is painting, so a second
-   block for the other one is a control the user cannot see the effect of. */
-.slot {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid rgba(19, 45, 83, 0.18);
-  border-radius: 13px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-:global(body[data-ds-dark-theme]) .slot {
-  border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(22 33 48) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
+/* The card itself is the `.section` pane; there is no second frame inside it.
+   The old `.slot` box drew an outline 14px inside the section's own outline,
+   which is what "嵌了两层" was. */
 .slotHead {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.slotLabel {
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
 }
 
 /* A real preview of the chosen media: the picture itself (or the film's first
@@ -729,22 +709,4 @@
 
 .switchOn .switchKnob {
   transform: translateX(20px);
-}
-
-/* ---------- The page's empty state ---------- */
-
-.emptyState {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 18px;
-  border-radius: 16px;
-  border: 1px dashed rgba(19, 45, 83, 0.24);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-:global(body[data-ds-dark-theme]) .emptyState {
-  border-color: rgba(148, 180, 220, 0.24);
 }

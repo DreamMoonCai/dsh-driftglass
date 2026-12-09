@@ -16,61 +16,73 @@ import css from './page.module.css'
 /**
  * The sample stage's picture.
  *
- * The first version put the sample pane on a smooth gradient, so the blur knob
- * had almost nothing to blur and the frost knob had nothing to veil: dragging
- * either barely changed a pixel. This is the opposite — hard colour bands, a
- * dense field of small discs, and thin white stripes, all at very different
- * scales. Any blur radius and any frost amount now move the picture visibly,
- * which is the whole point of a sample.
+ * The stage has to show what the two knobs do, which needs detail at several
+ * scales — but the first attempt got there with 210 randomly placed, randomly
+ * coloured discs, and confetti is the wrong answer twice over: it reads as
+ * noise rather than as a backing picture, and its colours fight the skin. A
+ * second pass swapped them for a halftone screen, which was still dots.
+ *
+ * This is a designed test card with no dots at all. Two scales only:
+ *   - horizontal bands in the theme's own deep-blue to teal range, which give the
+ *     frost knob something to veil and the blur knob a large-scale edge to soften;
+ *   - vertical bars in four widths (1 / 2 / 4 / 8px) on a fixed rhythm, which
+ *     give a small blur and a large blur each something to eat.
+ * Plus two soft radial highlights so the pane has a light source instead of
+ * reading as a flat print.
  *
  * Built inline as an SVG data URL: no asset ships with the plugin, and the stage
  * works with no wallpaper configured.
  */
 const SAMPLE_STAGE = (() => {
-  const discs: string[] = []
-  const palette = ['#2f7bd8', '#7fc4f2', '#f2b53f', '#f27141', '#4bc39a', '#8f6ff0', '#ffffff']
-  for (let index = 0; index < 210; index += 1) {
-    // Deterministic pseudo-random: the picture must not change between renders.
-    const seed = (index * 9301 + 49297) % 233280
-    const rand = (offset: number): number => ((seed * (offset + 1)) % 233280) / 233280
-    const x = Math.round(rand(0) * 800)
-    const y = Math.round(rand(3) * 300)
-    const r = 3 + Math.round(rand(7) * 11)
-    const fill = palette[index % palette.length]
-    discs.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="0.78"/>`)
-  }
-  const stripes: string[] = []
-  for (let index = 0; index < 14; index += 1) {
-    const x = index * 58 + 12
-    stripes.push(`<rect x="${x}" y="0" width="2.5" height="300" fill="#ffffff" opacity="0.5"/>`)
+  // Four bar widths on a fixed pitch: the gaps stay wide enough that a 40px
+  // blur still reads as "the bars melted", not as a flat wash.
+  const bars: string[] = []
+  const widths = [1, 2, 4, 8]
+  let cursor = 14
+  let index = 0
+  while (cursor < 800) {
+    const width = widths[index % widths.length]
+    bars.push(
+      `<rect x="${cursor}" y="0" width="${width}" height="300" fill="#ffffff" opacity="${width >= 4 ? 0.3 : 0.46}"/>`,
+      // A dark twin one pitch over: a bar pair gives the blur a light/dark step
+      // rather than a one-way brightening.
+      `<rect x="${cursor + width + 6}" y="0" width="${Math.max(1, width / 2)}" height="300" fill="#06121f" opacity="0.22"/>`,
+    )
+    cursor += width + 46
+    index += 1
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
     <defs>
-      <linearGradient id="bands" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#123a6b"/>
-        <stop offset="18%" stop-color="#2f7bd8"/>
-        <stop offset="34%" stop-color="#7fc4f2"/>
-        <stop offset="48%" stop-color="#f2b53f"/>
-        <stop offset="62%" stop-color="#f27141"/>
-        <stop offset="76%" stop-color="#8f6ff0"/>
-        <stop offset="90%" stop-color="#4bc39a"/>
-        <stop offset="100%" stop-color="#0d2036"/>
+      <linearGradient id="bands" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0d2440"/>
+        <stop offset="18%" stop-color="#17416f"/>
+        <stop offset="36%" stop-color="#2b6fae"/>
+        <stop offset="54%" stop-color="#4f9bd4"/>
+        <stop offset="72%" stop-color="#2f7f9e"/>
+        <stop offset="88%" stop-color="#164a63"/>
+        <stop offset="100%" stop-color="#0a1f33"/>
       </linearGradient>
+      <radialGradient id="lamp" cx="0.24" cy="0.18" r="0.62">
+        <stop offset="0%" stop-color="#bfe1ff" stop-opacity="0.5"/>
+        <stop offset="100%" stop-color="#bfe1ff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="glow" cx="0.82" cy="0.88" r="0.5">
+        <stop offset="0%" stop-color="#7fd8e8" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#7fd8e8" stop-opacity="0"/>
+      </radialGradient>
     </defs>
     <rect width="800" height="300" fill="url(#bands)"/>
-    ${stripes.join('')}
-    ${discs.join('')}
+    ${bars.join('')}
+    <rect width="800" height="300" fill="url(#lamp)"/>
+    <rect width="800" height="300" fill="url(#glow)"/>
   </svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 })()
 
-/** Schemes whose wallpapers are stored separately. */
-const SCHEMES: readonly AquaScheme[] = ['light', 'dark']
-
 /**
  * Page 1 — glass material.
  *
- * A live sample pane sits on a hard-edged test picture and reads the two knobs
+ * A live sample pane sits on a hard-edged test card and reads the two knobs
  * exactly as the real panes do, so the numbers are never abstract.
  * @param props - the page's injected setters and store.
  * @returns the material page.
@@ -200,27 +212,22 @@ export function BackgroundPage(props: AquaPageComponentProps) {
             </div>
           </section>
 
-          <section className={css.section} data-dsh-theme-card>
-            <div className={css.sectionTitle}>
-              {t(activeScheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark')}
-            </div>
-            <div className={css.sectionHint}>{t('aqua.wallpaperHint')}</div>
-            <WallpaperSlot
-              scheme={activeScheme}
-              value={wallpapers[activeScheme]}
-              t={t}
-              setWallpaper={setWallpaper}
-              setBackground={setBackground}
-              setWallpaperBlur={setWallpaperBlur}
-              setWallpaperFrost={setWallpaperFrost}
-              setVideoBlur={setVideoBlur}
-              setVideoBrightness={setVideoBrightness}
-              brightness={shown}
-              brightnessMin={bgMin}
-              brightnessMax={bgMax}
-              setBgBrightness={setBgBrightness}
-            />
-          </section>
+          <WallpaperSlot
+            scheme={activeScheme}
+            value={wallpapers[activeScheme]}
+            hint={t('aqua.wallpaperHint')}
+            t={t}
+            setWallpaper={setWallpaper}
+            setBackground={setBackground}
+            setWallpaperBlur={setWallpaperBlur}
+            setWallpaperFrost={setWallpaperFrost}
+            setVideoBlur={setVideoBlur}
+            setVideoBrightness={setVideoBrightness}
+            brightness={shown}
+            brightnessMin={bgMin}
+            brightnessMax={bgMax}
+            setBgBrightness={setBgBrightness}
+          />
         </>
       )}
     </>
@@ -321,6 +328,8 @@ interface WallpaperSlotProps {
   scheme: AquaScheme
   /** Stored settings for this scheme's slot. */
   value: AquaWallpaperSettings
+  /** The one line under the title that explains the per-scheme split. */
+  hint: string
   t: AquaPageComponentProps['t']
   setWallpaper: AquaPageComponentProps['setWallpaper']
   setBackground: AquaPageComponentProps['setBackground']
@@ -346,7 +355,7 @@ interface WallpaperSlotProps {
  */
 function WallpaperSlot(props: WallpaperSlotProps) {
   const {
-    scheme, value, t, setWallpaper, setBackground,
+    scheme, value, hint, t, setWallpaper, setBackground,
     brightness, brightnessMin, brightnessMax, setBgBrightness,
   } = props
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -390,11 +399,15 @@ function WallpaperSlot(props: WallpaperSlotProps) {
   }
 
   return (
-    <div className={css.slot} role="group" aria-label={t(scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark')}>
+    // The card itself, not a card inside a card: the block used to render a
+    // `.slot` frame inside the section's own glass pane, so the wallpaper
+    // branch showed two nested outlines with the title printed twice.
+    <section className={css.section} data-dsh-theme-card role="group" aria-label={t(scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark')}>
       <div className={css.slotHead}>
-        <span className={css.slotLabel}>{t(scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark')}</span>
+        <span className={css.sectionTitle}>{t(scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark')}</span>
         <span className={css.badge}>{t('aqua.wallpaperActive')}</span>
       </div>
+      <div className={css.sectionHint}>{hint}</div>
 
       {/* The preview is the point of the knobs: it shows the same media under
           the same blur and frost the page will paint. */}
@@ -499,7 +512,7 @@ function WallpaperSlot(props: WallpaperSlotProps) {
         {t(scheme === 'dark' ? 'aqua.bgBrightnessHintDark' : 'aqua.bgBrightnessHintLight')}
       </div>
       {isVideo && <div className={css.sectionHint}>{t('aqua.videoHint')}</div>}
-    </div>
+    </section>
   )
 }
 
