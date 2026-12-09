@@ -97,12 +97,28 @@ describe('the cards are glass, not boxes', () => {
     // Both read the frost multiplier, so dragging 磨砂度 moves the whole page —
     // not just the cards that happen to be sections.
     expect(bodyOf('.choice,\n.choiceActive')).toContain('var(--dsh-aqua-frost, 1)')
-    expect(bodyOf('.appearance')).toContain('var(--dsh-aqua-frost, 1)')
+    expect(bodyOf('.appearance,\n.appearanceActive')).toContain('var(--dsh-aqua-frost, 1)')
     expect(bodyOf('.choiceActive')).toContain('var(--dsw-alias-state-business-primary)')
     expect(bodyOf('.appearanceActive')).toContain('var(--dsw-alias-state-business-primary)')
     // Selection reads as lit glass: a ring plus a tinted fill, not a flat block.
-    expect(bodyOf('.choiceActive')).toContain('0 0 0 1px')
-    expect(bodyOf('.appearanceActive')).toContain('0 0 0 1px')
+    expect(bodyOf('.choiceActive')).toContain('inset 0 0 0 1px')
+    expect(bodyOf('.appearanceActive')).toContain('inset 0 0 0 1px')
+  })
+
+  it('keeps the geometry in a rule that also names the selected class', () => {
+    // The JSX swaps one class for the other, so a base rule naming only
+    // `.appearance` disappears the moment the cell is selected — and the radius
+    // and `flex-direction: column` went with it: the selected cell turned into a
+    // square with its icon beside its label instead of above it.
+    const base = bodyOf('.appearance,\n.appearanceActive')
+    expect(base).toContain('border-radius: 13px')
+    expect(base).toContain('flex-direction: column')
+    // 直角: the ring has to follow the radius, so no outer 0 0 0 1px shadow.
+    for (const selector of ['.choiceActive', '.appearanceActive']) {
+      for (const shadow of bodyOf(selector).matchAll(/box-shadow:([^;}]*)/g)) {
+        expect(shadow[1]).not.toMatch(/(^|,)\s*0 0 0 1px\s/)
+      }
+    }
   })
 })
 
@@ -123,15 +139,24 @@ describe('the cards answer the pointer', () => {
 })
 
 describe('the sample stage shows what the knobs do', () => {
-  it('builds a designed test card, with bars at several widths', () => {
-    // A smooth gradient gives the blur knob nothing to blur and the frost knob
-    // nothing to veil; the first version measured as barely changing. The
-    // second used random discs, which read as confetti in a glass skin.
+  it('keeps the gradient as the subject and hides detail underneath it', () => {
+    // Three passes: a smooth gradient (pretty, but the knobs moved nothing), two
+    // hundred random discs (knobs moved, looked like confetti), a grey bar card
+    // (measured well, looked worse than the gradient). What ships is the
+    // gradient with a low-alpha lattice under it: a 2px blur washes the lattice
+    // out, a 30px blur erases it, and the picture stays worth looking at.
     expect(sections).toContain('const SAMPLE_STAGE')
-    expect(sections).toContain('const widths = [1, 2, 4, 8]')
-    // No random scatter: the picture has to be a design, not noise.
+    expect(sections).toContain('id="sea"')
+    expect(sections).toContain('lattice')
+    // Textured under, not drawn over: the lattice has to be faint enough to read
+    // as texture in the gradient rather than as a grid on it.
+    const lattice = sections.slice(sections.indexOf('const lattice'), sections.indexOf('const svg'))
+    expect(lattice).toContain('opacity="0.12"')
+    expect(lattice).toContain('opacity="0.1"')
+    // No random scatter, and no wide high-contrast bars.
     expect(sections).not.toContain('9301')
     expect(sections).not.toContain('Math.random')
+    expect(sections).not.toContain('const widths = [1, 2, 4, 8]')
   })
 
   it('consumes the same two variables the real panes consume', () => {

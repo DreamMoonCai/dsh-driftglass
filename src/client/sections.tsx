@@ -16,63 +16,54 @@ import css from './page.module.css'
 /**
  * The sample stage's picture.
  *
- * The stage has to show what the two knobs do, which needs detail at several
- * scales — but the first attempt got there with 210 randomly placed, randomly
- * coloured discs, and confetti is the wrong answer twice over: it reads as
- * noise rather than as a backing picture, and its colours fight the skin. A
- * second pass swapped them for a halftone screen, which was still dots.
+ * It went through three passes. A smooth gradient looked right but moved almost
+ * no pixel when either knob turned, so the sliders read as dead. Two hundred
+ * random discs fixed that and looked like confetti. A grey test card with bars
+ * measured well and looked worse than the gradient it replaced.
  *
- * This is a designed test card with no dots at all. Two scales only:
- *   - horizontal bands in the theme's own deep-blue to teal range, which give the
- *     frost knob something to veil and the blur knob a large-scale edge to soften;
- *   - vertical bars in four widths (1 / 2 / 4 / 8px) on a fixed rhythm, which
- *     give a small blur and a large blur each something to eat.
- * Plus two soft radial highlights so the pane has a light source instead of
- * reading as a flat print.
+ * This keeps the gradient as the subject — it is what makes the pane read as a
+ * piece of deep-sea glass rather than a calibration chart — and adds detail
+ * underneath it at a LOW alpha: one diagonal hairline lattice (24px pitch) plus
+ * two soft highlights. A 2px blur eats the lattice into a wash and a 30px blur
+ * erases it, so the knob still moves something visible; the frost knob veils a
+ * picture worth looking at.
  *
  * Built inline as an SVG data URL: no asset ships with the plugin, and the stage
  * works with no wallpaper configured.
  */
 const SAMPLE_STAGE = (() => {
-  // Four bar widths on a fixed pitch: the gaps stay wide enough that a 40px
-  // blur still reads as "the bars melted", not as a flat wash.
-  const bars: string[] = []
-  const widths = [1, 2, 4, 8]
-  let cursor = 14
-  let index = 0
-  while (cursor < 800) {
-    const width = widths[index % widths.length]
-    bars.push(
-      `<rect x="${cursor}" y="0" width="${width}" height="300" fill="#ffffff" opacity="${width >= 4 ? 0.3 : 0.46}"/>`,
-      // A dark twin one pitch over: a bar pair gives the blur a light/dark step
-      // rather than a one-way brightening.
-      `<rect x="${cursor + width + 6}" y="0" width="${Math.max(1, width / 2)}" height="300" fill="#06121f" opacity="0.22"/>`,
-    )
-    cursor += width + 46
-    index += 1
+  // Diagonal hairlines, drawn low-contrast and far apart so they read as texture
+  // rather than as a grid. Both directions cross the gradient, which is what
+  // gives any blur radius an edge to soften in every direction.
+  const lattice: string[] = []
+  for (let offset = -300; offset < 1100; offset += 24) {
+    lattice.push(`<line x1="${offset}" y1="0" x2="${offset + 300}" y2="300" stroke="#ffffff" stroke-width="1" opacity="0.12"/>`)
+    lattice.push(`<line x1="${offset}" y1="300" x2="${offset + 300}" y2="0" stroke="#061426" stroke-width="1" opacity="0.1"/>`)
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
     <defs>
-      <linearGradient id="bands" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#0d2440"/>
-        <stop offset="18%" stop-color="#17416f"/>
-        <stop offset="36%" stop-color="#2b6fae"/>
-        <stop offset="54%" stop-color="#4f9bd4"/>
-        <stop offset="72%" stop-color="#2f7f9e"/>
-        <stop offset="88%" stop-color="#164a63"/>
-        <stop offset="100%" stop-color="#0a1f33"/>
+      <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0a1a30"/>
+        <stop offset="14%" stop-color="#123a6b"/>
+        <stop offset="30%" stop-color="#2f7bd8"/>
+        <stop offset="44%" stop-color="#7fc4f2"/>
+        <stop offset="56%" stop-color="#e8c37a"/>
+        <stop offset="66%" stop-color="#f2a06b"/>
+        <stop offset="78%" stop-color="#8f6ff0"/>
+        <stop offset="90%" stop-color="#4bc39a"/>
+        <stop offset="100%" stop-color="#0a2033"/>
       </linearGradient>
-      <radialGradient id="lamp" cx="0.24" cy="0.18" r="0.62">
-        <stop offset="0%" stop-color="#bfe1ff" stop-opacity="0.5"/>
-        <stop offset="100%" stop-color="#bfe1ff" stop-opacity="0"/>
+      <radialGradient id="lamp" cx="0.18" cy="0.12" r="0.7">
+        <stop offset="0%" stop-color="#dcefff" stop-opacity="0.42"/>
+        <stop offset="100%" stop-color="#dcefff" stop-opacity="0"/>
       </radialGradient>
-      <radialGradient id="glow" cx="0.82" cy="0.88" r="0.5">
-        <stop offset="0%" stop-color="#7fd8e8" stop-opacity="0.34"/>
-        <stop offset="100%" stop-color="#7fd8e8" stop-opacity="0"/>
+      <radialGradient id="glow" cx="0.84" cy="0.9" r="0.55">
+        <stop offset="0%" stop-color="#61e0d8" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="#61e0d8" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <rect width="800" height="300" fill="url(#bands)"/>
-    ${bars.join('')}
+    <rect width="800" height="300" fill="url(#sea)"/>
+    ${lattice.join('')}
     <rect width="800" height="300" fill="url(#lamp)"/>
     <rect width="800" height="300" fill="url(#glow)"/>
   </svg>`

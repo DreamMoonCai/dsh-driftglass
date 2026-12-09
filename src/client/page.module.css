@@ -344,7 +344,13 @@
   gap: 10px;
 }
 
-.appearance {
+/* The base rule must list BOTH class names. The JSX swaps one for the other
+   (`preference === id ? active : base`), so a rule that only names `.appearance`
+   stops applying the moment the cell is selected: the radius went with it (the
+   selected cell rendered as a square) and so did `flex-direction: column` (the
+   icon and label flipped from stacked to side by side). */
+.appearance,
+.appearanceActive {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -361,7 +367,8 @@
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
-:global(body[data-ds-dark-theme]) .appearance {
+:global(body[data-ds-dark-theme]) .appearance,
+:global(body[data-ds-dark-theme]) .appearanceActive {
   border-color: rgba(148, 180, 220, 0.2);
   background: color-mix(in srgb, rgb(22 33 48) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
