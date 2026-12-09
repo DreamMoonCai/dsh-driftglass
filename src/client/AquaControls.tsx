@@ -1,9 +1,9 @@
 /**
- * Shared controls for the Aqua General-settings appearance row: the Knob
- * (stepless slider + number box), a two-option Segmented picker, and the
- * wallpaper file reader. Kept in one file so the row stays a single surface.
+ * Shared controls for the theme page: the Knob (slider + number box), the
+ * wallpaper file readers, and the small inline glyphs. Kept in one file so the
+ * page's five sections stay about layout and copy rather than input plumbing.
  */
-import css from './AquaAppearanceRow.module.css'
+import css from './page.module.css'
 
 /** One slider + number box, wired to a single value. */
 export interface KnobProps {
@@ -19,11 +19,15 @@ export interface KnobProps {
 /** Render one knob row. */
 export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? n : min))
+  // The wrapping `<label>` holds TWO controls, which the label association
+  // cannot disambiguate on its own; each input carries the name explicitly so
+  // the slider and the box are separately addressable.
   return (
-    <label className={css.knob}>
+    <div className={css.knob}>
       <span className={css.knobLabel}>{label}</span>
       <input
         type="range"
+        aria-label={label}
         className={css.slider}
         min={min}
         max={max}
@@ -34,6 +38,7 @@ export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps
       <span className={css.numberWrap}>
         <input
           type="number"
+          aria-label={`${label} (${unit})`}
           className={css.number}
           min={min}
           max={max}
@@ -43,39 +48,6 @@ export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps
         />
         <span className={css.unit}>{unit}</span>
       </span>
-    </label>
-  )
-}
-
-/** One segment of a Segmented picker. */
-export interface SegmentedOption<T extends string> {
-  id: T
-  label: string
-}
-
-export interface SegmentedProps<T extends string> {
-  /** Accessible name for the button group. */
-  label: string
-  value: T
-  options: readonly SegmentedOption<T>[]
-  onSelect: (value: T) => void
-}
-
-/** Render a two-button segmented picker. */
-export function Segmented<T extends string>({ label, value, options, onSelect }: SegmentedProps<T>) {
-  return (
-    <div className={css.segmented} role="group" aria-label={label}>
-      {options.map(option => (
-        <button
-          key={option.id}
-          type="button"
-          className={option.id === value ? css.segActive : css.seg}
-          aria-pressed={option.id === value}
-          onClick={() => { onSelect(option.id) }}
-        >
-          {option.label}
-        </button>
-      ))}
     </div>
   )
 }
@@ -109,4 +81,11 @@ export async function fileToDataUrl(file: File): Promise<string> {
   if (ctx === null) return raw
   ctx.drawImage(image, 0, 0, w, h)
   return canvas.toDataURL('image/jpeg', 0.82)
+}
+
+/** Tick mark inside a switch pill. */
+export function CheckIcon() {
+  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <path d="M3.5 8l3 3 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
 }

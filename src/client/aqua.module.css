@@ -1701,7 +1701,6 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    aligning the rail with the header card's top and the composer's bottom.
    Padding must be zeroed explicitly: the expanded rule's 12px horizontal
    padding would otherwise shove the rail buttons out of the narrow column.
-   Compat mode has no data-dsh-float, so it keeps the stock rail untouched.
    Windows desktop draws no rail at all — the next rule takes over there. */
 [data-dsh-float]:not([data-windows-titlebar]) [data-dsh-frame][data-sidebar-collapsed] [class*='sidebarCol'] {
   margin: 12px -12px 12px 12px;
@@ -2749,8 +2748,8 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   isolation: isolate;
 }
 
-/* The injected glow div must never affect layout: inert by default (compat
-   mode / toggle off), absolute-positioned only while the glow is on. */
+/* The injected glow div must never affect layout: inert while the glow is
+   off, absolute-positioned only while it is on. */
 [data-dsh-aqua] [data-dsh-aqua-glow] {
   display: none;
 }
@@ -2823,7 +2822,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
    The blur stays at the sheet's own 50px — these sit over a dimmed page, and
    the cards' 14px would let the transcript read straight through them. The
-   `body` hop out-ranks the compat generic glass (blur 12px on `panel`
+   `body` hop out-ranks the host panel recipe (blur 12px on `panel`
    classes). ---------- */
 /* The image viewer's `role='dialog'` is the full-viewport dim, not a plate, so
    every rule below skips it. Styling it washed the whole window with the sheet
@@ -4807,25 +4806,6 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 @keyframes dsh-aqua-dialog-in {
   from { opacity: 0; }
-}
-
-/* ---------- Compatibility mode: stock layout, generic glass material.
-   The layout rules above are gated on data-dsh-float, so in compat mode the
-   stock layout stays byte-for-byte. The translucent surface fill comes from
-   the compat token layer (every surface consuming the shared design tokens
-   turns glass automatically); these rules add the frosted blur on the
-   conservative surface families — menus, cards, bubbles, dropdowns,
-   tooltips, panels — so OTHER plugins' UI gets the same glass with zero
-   coordination. Dialogs keep their stock surface (no blur: a backdrop-filter
-   on [role='dialog'] scrambles its fixed-position layout). ---------- */
-[data-dsh-compat] [role='menu'],
-[data-dsh-compat] [role='tooltip'],
-[data-dsh-compat] [class*='card'],
-[data-dsh-compat] [class*='bubble'],
-[data-dsh-compat] [class*='panel'],
-[data-dsh-compat] [class*='popover'],
-[data-dsh-compat] [class*='dropdown'] {
-  backdrop-filter: blur(12px);
 }
 
 /* ---------- Reduced motion: keep the static look, drop every effect. ---------- */

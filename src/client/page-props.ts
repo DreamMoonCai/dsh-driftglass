@@ -1,0 +1,59 @@
+/**
+ * The prop contract every page component shares.
+ *
+ * Kept in its own module so `sections.tsx` and `panel-page.tsx` can both name
+ * it without importing each other (which would make the module graph cyclic and
+ * the type unreferenceable).
+ */
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+// Type-only: pulls the `settings.general.item` SlotMap merge.
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { createAquaRowStore } from './settings-store.ts'
+import type { AquaScheme } from './theme-layer.ts'
+
+/** Injected business face for the master switch and every knob. */
+export interface AquaPageInjected {
+  /** Switch the glass layer on or off. */
+  setEnabled: (value: boolean) => void
+  /** Set the glass blur radius, px. */
+  setBlur: (value: number) => void
+  /** Set the glass frost amount, 0-100. */
+  setFrost: (value: number) => void
+  /** Set the fluid hue, degrees (0-360, continuous). */
+  setFluidHue: (value: number) => void
+  /** Set the fluid depth, 0-100 (continuous). */
+  setFluidDepth: (value: number) => void
+  /** Set one scheme's background brightness, 0-100. */
+  setBgBrightness: (value: number, scheme?: AquaScheme) => void
+  /** Switch DSH's own appearance preference. */
+  setPreference: (value: 'light' | 'dark' | 'system') => void
+  /** Set the backdrop source. */
+  setBackground: (value: 'fluid' | 'wallpaper') => void
+  /** Set a scheme's wallpaper image (a data URL, `idb:` blob, or `fsa:` handle). */
+  setWallpaper: (value: string, scheme?: AquaScheme) => void
+  /** Set the particle-whale flag. */
+  setWhale: (value: boolean) => void
+  /** Set the ambient marine-life flag. */
+  setCritters: (value: boolean) => void
+  /** Set the interactive-mesh flag. */
+  setMesh: (value: boolean) => void
+  /** Set the cursor-spotlight flag. */
+  setSpotlight: (value: boolean) => void
+  /** Set the hover-press flag. */
+  setPress: (value: boolean) => void
+  /** Set the page edge-fade flag. */
+  setEdgeFade: (value: boolean) => void
+  /** Set a scheme's wallpaper blur radius, px. */
+  setWallpaperBlur: (value: number, scheme?: AquaScheme) => void
+  /** Set a scheme's wallpaper frost veil, 0-100. */
+  setWallpaperFrost: (value: number, scheme?: AquaScheme) => void
+  /** Set a scheme's video wallpaper blur radius, px. */
+  setVideoBlur: (value: number, scheme?: AquaScheme) => void
+  /** Set a scheme's video wallpaper brightness, 0-100. */
+  setVideoBrightness: (value: number, scheme?: AquaScheme) => void
+}
+
+/** Full component props: runtime share + store share + locale seat + injected face. */
+export type AquaPageComponentProps =
+  PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createAquaRowStore>>
+  & PropsLocale<'settings.aqua'> & AquaPageInjected

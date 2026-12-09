@@ -104,6 +104,11 @@ const SEAMS: readonly Seam[] = [
   // happens to contain an image is never picked up.
   { attribute: 'data-dsh-aqua-spot', selector: '[class*="backdrop"] img', first: true },
   { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-surface]' },
+  // The glass theme's own page: its head card and each section card are glass,
+  // so they answer the pointer like every other pane. Marked by the page's own
+  // `data-dsh-theme-card` attribute — the page is plain DOM this plugin owns,
+  // so no host selector is involved.
+  { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-theme-card]' },
   // The "edited N files" card the transcript prints after a turn writes to
   // disk. It is a self-contained glass card sitting in the conversation, so it
   // takes the same glow and press as the floating panes. `data-changed-files`

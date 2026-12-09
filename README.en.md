@@ -41,7 +41,7 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 | **Glow reaching the edge** | The glow overlay should fill its pane through `inset: 0`, but a main panel's `.page > *` pins it to `max-width: 960px` — the light stopped on a line down the middle, and past that line the cursor fell outside the element and lit nothing. It takes `width: auto` back; the radius stays at 180px. |
 | **Task dock** | The "Tasks - 6 done - 1 running" strip above the composer was painted with the menu family's 70% white and the menu blur, so over the composer's own glass it read as another pale slab stacked on top. It takes the card material, the same top highline and shoulders that line up with the fused slab below it; the seam is the host's `data-testid`, not a hashed class that changes every release. |
 | **Press inside its margin** | The press's travel scales with the pane's width, so a wide pane threw its edge tens of pixels into the frame's clip and came back as a straight cut. The angle and the scale now share one budget: a card keeps its gesture, and a wide pane gets the same one at a magnitude its geometry can hold. |
-| **Tests** | 7 files / 52 checks → 42 files / 391 checks, covering every seam, the scope of every recipe, and the invariant that switching the theme off restores the stock UI exactly. |
+| **Tests** | 7 files / 52 checks → 53 files / 574 checks, covering every seam, the scope of every recipe, and the invariant that switching the theme off restores the stock UI exactly. |
 
 ## What the v1.5.0 baseline changed since v1.3.0
 
@@ -58,22 +58,18 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 | **Type and details** | A serif CJK face with Space Grotesk for Latin, a white cursor glow, blue checked switches, real glass on the slash-command popover, and sidebar glass aligned with the cards. |
 | **Multi-window** | Theme, wallpaper and ambience settings stay in sync across windows. |
 
-## Two layouts, one material
+## The glass theme page
 
-<p align="center">
-  <img src="assets/readme-modes.webp" alt="Diagram comparing Mica and Compatibility modes: Mica uses floating cards, Compatibility keeps the stock geometry" width="100%">
-</p>
+The theme has a page of its own: the glass icon in the left rail's panel list. A large glass card sits at the top — the **Glass theme** title and the current page's subtitle on the left, the master switch for the whole theme on the right. Below it, four pages:
 
-Switch modes live in **Settings → General → Appearance**; no restart is needed.
+| Page | What it holds |
+| --- | --- |
+| **Glass material** | A live sample pane that reads the blur and frost knobs directly, so the numbers are visible as you drag |
+| **Backdrop** | Fluid and wallpaper as two cards; picking wallpaper adds Appearance (light / dark / system) and one slot per scheme |
+| **Ambient** | Particle whale, fish, interactive grid |
+| **Hover effects** | Cursor glow, hover press, edge fade |
 
-| | Mica | Compatibility |
-| --- | --- | --- |
-| **Layout** | Floating cards: 20px corners, 16px inset around the shell | Stock geometry: no moved panes, no new insets |
-| **Material** | The full frosted-pane recipe over the backdrop | Token-level glass applied to the stock layout |
-| **Coverage** | Header, sidebar, composer + stats, trajectory, and all three main panels | Cards, menus, bubbles, popovers, toasts, the settings panel, and third-party plugin surfaces |
-| **Extras** | Hover tilt and cursor glow | Conservative blur on menus, cards, bubbles, popovers, and panels |
-
-Mica is the full treatment. Compatibility is the escape hatch for a layout-sensitive day, or for plugins that expect the stock shell.
+The **Appearance** row writes DSH's own light/dark preference — the same state as the switch in Settings, not a private copy the theme keeps.
 
 ## One card language
 
@@ -124,7 +120,6 @@ The composer and statistics line share one pane of glass, so the divider lands e
 
 | Feature | What you get |
 | --- | --- |
-| **Two modes** | Mica for the floating-card layout, Compatibility for the stock geometry with generic glass. |
 | **Backdrop studio** | Fluid shader, image wallpaper, or video wallpaper — with per-scheme media and independent knobs. |
 | **Glass everywhere** | Menus, context menus, cards, bubbles, popovers, toasts, and the settings panel. |
 | **Deep-sea ambience** | A particle whale (a 2D port of the deepseek.com/harness engine), fish and bubbles, an interactive mesh, soft page-edge fades, and a glossy Harness badge in dark mode. |
@@ -132,19 +127,18 @@ The composer and statistics line share one pane of glass, so the divider lands e
 | **Typography** | Space Grotesk for Latin and digits, a serif CJK face for body and display (Noto Serif SC, Songti/STSong, SimSun), serif headings and conversation tree, and a 14/10/8px radius language. |
 | **One switch** | Turn the theme off and the stock UI comes back; uninstall removes the layer with the plugin. |
 | **Multi-window** | Settings stay in sync when more than one window is open. |
-| **Tested** | 391 checks across 42 files: package contract, appearance, backdrops, panels, wallpaper selection, hover cards, the transcript block cards, the terminal and code blocks, and the fullscreen panel. |
+| **Tested** | 574 checks across 53 files: the package contract, the theme page's four sections and its paging, appearance, backdrops, panels, wallpaper selection, hover cards, the transcript block cards, the terminal and code blocks, and the fullscreen panel. |
 
 ## Controls
 
-Everything lives under **Settings → General → Appearance → Glass theme**. Defaults are in parentheses; wallpaper knobs appear once media is set.
+Everything lives on the **Glass theme** page in the left rail's panel list, split into four pages. Defaults are in parentheses; wallpaper knobs appear once media is set.
 
-| Group | Controls |
+| Page | Controls |
 | --- | --- |
-| **Material** | Mode: Mica / Compatibility · Glass blur 0–40px (20) · Frost 0–100% (7) — blur and frost appear in Mica only |
-| **Backdrop** | Fluid / Wallpaper · Hue 0–360° (320) · Color depth 0–100% (25) · Background brightness 0–50 in dark / 50–100 in light (50) |
-| **Wallpaper** | One slot per scheme · image or video · image blur 0–40px and frost 0–100% · video blur 0–40px and brightness 0–100% · delete · empty falls back to fluid |
-| **Ambience** | Particle whale · Fish · Interactive mesh — all on by default |
-| **Hover** | Cursor glow · Hover tilt — both on by default, Mica only |
+| **Glass material** | Sample pane · Glass blur 0–40px (20) · Frost 0–100% (7) |
+| **Backdrop** | Fluid / Wallpaper · fluid: hue 0–360° (320), color depth 0–100% (25) · wallpaper: Appearance (light / dark / system), one slot per scheme, image blur 0–40px, image frost 0–100%, video blur 0–40px, video brightness 0–100%, delete, empty falls back to fluid · background brightness 0–50 in dark and 50–100 in light, one value per scheme |
+| **Ambient** | Particle whale · Fish · Interactive grid — all on by default |
+| **Hover effects** | Cursor glow · Hover press · Edge fade — all on by default |
 
 ## Install
 
@@ -199,10 +193,11 @@ Reinstall the same source and restart DSH to update. Keep `#main` to follow the 
 
 ## Use
 
-Open **Settings → General → Appearance**. The master switch sits under **Glass theme** and stays visible when the theme is off, so you can always bring it back.
+Open the **Glass theme** page from the left rail's panel list; the master switch sits on the right of the big card at the top and stays visible when the theme is off.
 
-- **Mode** changes the layout treatment; **Backdrop** chooses fluid or wallpaper.
-- **Wallpaper** has a separate block for light and dark. The block painting the page is marked **In use**; edit either block, then choose an image or video.
+- **Glass material** is where blur and frost live; the sample pane moves as you drag.
+- **Backdrop** picks fluid or wallpaper. The wallpaper branch holds **Appearance** (light / dark / system) — clicking it is the same as changing Appearance in Settings.
+- **Wallpaper** has a separate slot for light and dark. The slot painting the page is marked **In use**; edit either one, then choose an image or video.
 - If a video does not start after a reload, click **Choose video** once — the host needs a fresh file grant.
 - If the theme is installed but invisible, check the master switch before reinstalling.
 

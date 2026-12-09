@@ -1,52 +1,213 @@
 // @vitest-environment jsdom
+/**
+ * The master switch and the four-page navigation.
+ *
+ * The page is a head card plus a tab strip: the switch has to stay reachable
+ * from every page, and each page has to be one click away without a reload.
+ * The old row rendered every group at once, so these assertions are the reason
+ * the page was rebuilt — a regression that collapses the pages back into one
+ * column would still pass a "controls exist" test.
+ */
 import React from 'react'
-import { fireEvent, render, screen, cleanup } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AquaAppearanceRow } from '../src/client/AquaAppearanceRow.tsx'
+import { AquaPanelPage } from '../src/client/panel-page.tsx'
 import { zh } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
-function renderRow(enabled: boolean) {
-  const setEnabled = vi.fn()
-  const state = {
-    enabled, mode: 'mica', blur: 20, frost: 7, fluidHue: 320, fluidDepth: 25,
-    bgBrightness: 50, dark: false, background: 'fluid',
+/** Default store state: everything on, fluid board, system appearance. */
+function state(overrides: Record<string, unknown> = {}) {
+  return {
+    enabled: true,
+    blur: 20,
+    frost: 7,
+    fluidHue: 320,
+    fluidDepth: 25,
+    bgBrightness: { light: 50, dark: 50 },
+    dark: false,
+    preference: 'system',
+    background: 'fluid',
     wallpapers: {
       light: { image: '', blur: 0, frost: 0, videoBlur: 6, videoBrightness: 45 },
       dark: { image: '', blur: 0, frost: 0, videoBlur: 6, videoBrightness: 45 },
     },
-    whale: true, critters: true, mesh: true, spotlight: true, press: true,
+    whale: true, critters: true, mesh: true, spotlight: true, press: true, edgeFade: true,
+    ...overrides,
   }
-  const noop = () => {}
-  render(<AquaAppearanceRow {...({
-    t: (key: keyof typeof zh) => zh[key],
-    useStore: (select: (s: typeof state) => unknown) => select(state),
-    setEnabled, setMode: noop, setBlur: noop, setFrost: noop, setFluidHue: noop,
-    setFluidDepth: noop, setBgBrightness: noop, setBackground: noop, setWallpaper: noop,
-    setWhale: noop, setCritters: noop, setMesh: noop, setSpotlight: noop, setPress: noop,
-    setWallpaperBlur: noop, setWallpaperFrost: noop, setVideoBlur: noop,
-    setVideoBrightness: noop, authorizeVideo: noop,
-  } as unknown as React.ComponentProps<typeof AquaAppearanceRow>)} />)
-  return setEnabled
 }
 
-describe('Aqua master switch in General settings', () => {
-  it('remains available when the theme is off and turns it on', () => {
-    const setEnabled = renderRow(false)
+function renderPage(overrides: Record<string, unknown> = {}) {
+  const store = state(overrides)
+  const setters = {
+    setEnabled: vi.fn(),
+    setBackground: vi.fn(),
+    setPreference: vi.fn(),
+    setBgBrightness: vi.fn(),
+  }
+  const noop = () => {}
+  render(<AquaPanelPage {...({
+    t: (key: keyof typeof zh) => zh[key],
+    useStore: (select: (s: typeof store) => unknown) => select(store),
+    ...setters,
+    setBlur: noop, setFrost: noop, setFluidHue: noop, setFluidDepth: noop, setWallpaper: noop,
+    setWhale: noop, setCritters: noop, setMesh: noop, setSpotlight: noop, setPress: noop,
+    setEdgeFade: noop, setWallpaperBlur: noop, setWallpaperFrost: noop, setVideoBlur: noop,
+    setVideoBrightness: noop,
+  } as unknown as React.ComponentProps<typeof AquaPanelPage>)} />)
+  return setters
+}
+
+describe('the head card', () => {
+  it('keeps the master switch reachable while the theme is off', () => {
+    const { setEnabled } = renderPage({ enabled: false })
     const toggle = screen.getByRole('switch', { name: '玻璃主题' })
     expect(toggle.getAttribute('aria-checked')).toBe('false')
-    expect(screen.queryByText('模式')).toBeNull()
     fireEvent.click(toggle)
     expect(setEnabled).toHaveBeenCalledWith(true)
   })
 
-  it('shows the controls when on and turns the theme off', () => {
-    const setEnabled = renderRow(true)
-    const toggle = screen.getByRole('switch', { name: '玻璃主题' })
-    expect(toggle.getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('模式')).toBeTruthy()
-    fireEvent.click(toggle)
+  it('switches the theme off from the head card', () => {
+    const { setEnabled } = renderPage()
+    fireEvent.click(screen.getByRole('switch', { name: '玻璃主题' }))
     expect(setEnabled).toHaveBeenCalledWith(false)
+  })
+
+  it('shows the current page subtitle under the title', () => {
+    renderPage()
+    // Page 1 is active on first paint, so its subtitle is the one on screen.
+    expect(screen.getByText(zh['aqua.subMaterial'])).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
+    expect(screen.getByText(zh['aqua.subHover'])).toBeTruthy()
+    expect(screen.queryByText(zh['aqua.subMaterial'])).toBeNull()
+  })
+})
+
+describe('paging', () => {
+  it('opens on the material page and swaps one page at a time', () => {
+    renderPage()
+    expect(screen.getByRole('tab', { name: zh['aqua.tabMaterial'] }).getAttribute('aria-selected')).toBe('true')
+    // Only the active page is mounted; the ambient rows are not in the tree.
+    expect(screen.queryByRole('switch', { name: zh['aqua.mesh'] })).toBeNull()
+
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabAmbient'] }))
+    expect(screen.getByRole('switch', { name: zh['aqua.mesh'] })).toBeTruthy()
+    expect(screen.queryByText(zh['aqua.materialSampleText'])).toBeNull()
+  })
+
+  it('renders four tabs', () => {
+    renderPage()
+    expect(screen.getAllByRole('tab')).toHaveLength(4)
+  })
+
+  it('hides the page body while the theme is off', () => {
+    renderPage({ enabled: false })
+    // The tabs stay so the page still explains itself, but no knob renders.
+    expect(screen.queryByText(zh['aqua.materialSampleText'])).toBeNull()
+    expect(screen.getByText(zh['aqua.description'])).toBeTruthy()
+  })
+})
+
+describe('the material page', () => {
+  it('renders the live sample and both knobs', () => {
+    renderPage()
+    expect(screen.getByText(zh['aqua.materialSampleText'])).toBeTruthy()
+    expect(screen.getByLabelText(zh['aqua.blur'])).toBeTruthy()
+    expect(screen.getByLabelText(zh['aqua.frost'])).toBeTruthy()
+  })
+})
+
+describe('the backdrop page', () => {
+  it('shows the two source cards and each one description', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    expect(screen.getByRole('button', { name: new RegExp(zh['aqua.backgroundFluid']) })).toBeTruthy()
+    expect(screen.getByText(zh['aqua.backgroundFluidDesc'])).toBeTruthy()
+    expect(screen.getByText(zh['aqua.backgroundWallpaperDesc'])).toBeTruthy()
+  })
+
+  it('writes the source through the injected setter', () => {
+    const { setBackground } = renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(zh['aqua.backgroundWallpaper']) }))
+    expect(setBackground).toHaveBeenCalledWith('wallpaper')
+  })
+
+  it('shows the fluid knobs only on the fluid branch', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    expect(screen.getByLabelText(zh['aqua.fluidHue'])).toBeTruthy()
+    expect(screen.getByLabelText(zh['aqua.fluidDepth'])).toBeTruthy()
+  })
+
+  it('puts the appearance picker inside the wallpaper branch only', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    expect(screen.queryByRole('button', { name: zh['aqua.appearanceSystem'] })).toBeNull()
+
+    cleanup()
+    renderPage({ background: 'wallpaper' })
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    const group = screen.getByRole('group', { name: zh['aqua.appearance'] })
+    expect(within(group).getByRole('button', { name: zh['aqua.appearanceLight'] })).toBeTruthy()
+    expect(within(group).getByRole('button', { name: zh['aqua.appearanceDark'] })).toBeTruthy()
+    expect(within(group).getByRole('button', { name: zh['aqua.appearanceSystem'] })).toBeTruthy()
+  })
+
+  it('writes the appearance preference through the theme service setter', () => {
+    const { setPreference } = renderPage({ background: 'wallpaper' })
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    fireEvent.click(screen.getByRole('button', { name: zh['aqua.appearanceDark'] }))
+    expect(setPreference).toHaveBeenCalledWith('dark')
+  })
+
+  it('passes the painted scheme with the brightness, so the other one keeps its value', () => {
+    const { setBgBrightness } = renderPage({ background: 'wallpaper', dark: true, bgBrightness: { light: 50, dark: 40 } })
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    // The knob lives in the scheme's own wallpaper block, next to blur and
+    // frost, so it names its scheme on every write.
+    const knob = screen.getByLabelText(zh['aqua.bgBrightness'])
+    fireEvent.change(knob, { target: { value: '30' } })
+    expect(setBgBrightness).toHaveBeenCalledWith(30, 'dark')
+  })
+
+  it('shows only the slot of the scheme that paints the page', () => {
+    renderPage({ background: 'wallpaper', dark: true })
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    // One block, marked in use: with two blocks the user edits a slot whose
+    // effect they cannot see.
+    expect(screen.getByRole('group', { name: zh['aqua.wallpaperDark'] })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: zh['aqua.wallpaperLight'] })).toBeNull()
+  })
+
+  it('sits the brightness knob with the media knobs it acts on', () => {
+    renderPage({ background: 'wallpaper' })
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    const slot = screen.getByRole('group', { name: zh['aqua.wallpaperLight'] })
+    expect(within(slot).getByLabelText(zh['aqua.bgBrightness'])).toBeTruthy()
+    expect(within(slot).getByLabelText(zh['aqua.wallpaperBlur'])).toBeTruthy()
+    expect(within(slot).getByLabelText(zh['aqua.wallpaperFrost'])).toBeTruthy()
+  })
+})
+
+describe('the ambient page', () => {
+  it('renders one row per decoration, with its description', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabAmbient'] }))
+    for (const name of [zh['aqua.whale'], zh['aqua.critters'], zh['aqua.mesh']]) {
+      expect(screen.getByRole('switch', { name })).toBeTruthy()
+    }
+    expect(screen.getByText(zh['aqua.meshDesc'])).toBeTruthy()
+  })
+})
+
+describe('the hover page', () => {
+  it('renders the three hover effects and no ambient switch', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
+    for (const name of [zh['aqua.spotlight'], zh['aqua.press'], zh['aqua.edgeFade']]) {
+      expect(screen.getByRole('switch', { name })).toBeTruthy()
+    }
+    expect(screen.queryByRole('switch', { name: zh['aqua.mesh'] })).toBeNull()
   })
 })

@@ -1,0 +1,191 @@
+// @vitest-environment jsdom
+/**
+ * The theme page's own glass: the switch's shape, the cards' material, and the
+ * fact that the cards answer the pointer.
+ *
+ * The first build of this page shipped a form: pill buttons that printed
+ * 开启/关闭, flat card fills off the host's layer tokens, and no hover at all —
+ * the page sat inside a liquid-glass skin while being the one surface in it that
+ * looked like a settings form. These assertions pin the four things that were
+ * wrong, because each of them is invisible to a "does it render" test.
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+
+const css = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
+const sections = readFileSync(resolve(process.cwd(), 'src/client/sections.tsx'), 'utf8')
+const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
+const stamper = readFileSync(resolve(process.cwd(), 'src/client/seam-stamper.ts'), 'utf8')
+
+/**
+ * One rule body, comments stripped.
+ *
+ * Parsed as a rule list rather than string-searched: `.choiceActive` also
+ * appears in the grouped `.choice, .choiceActive` head, and a naive
+ * `indexOf` finds that one first and silently asserts against the wrong body.
+ */
+function bodyOf(selector: string): string {
+  const flat = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  let depth = 0
+  let start = -1
+  const rules: Array<{ selector: string; body: string }> = []
+  for (let index = 0; index < flat.length; index += 1) {
+    const char = flat[index]
+    if (char === '{') {
+      if (depth === 0) start = index
+      depth += 1
+    } else if (char === '}') {
+      depth -= 1
+      if (depth === 0 && start >= 0) {
+        const head = flat.slice(0, start)
+        const open = head.lastIndexOf('}')
+        rules.push({ selector: head.slice(open + 1).trim(), body: flat.slice(start + 1, index) })
+        start = -1
+      }
+    }
+  }
+  const match = rules.find(rule => rule.selector === selector)
+  if (match === undefined) throw new Error(`no rule for ${selector}`)
+  return match.body
+}
+
+afterEach(() => {
+  document.head.innerHTML = ''
+  document.body.innerHTML = ''
+})
+
+describe('the switch looks like a switch', () => {
+  it('is a track and a knob, not a pill that prints state', () => {
+    // The pill printed 开启/关闭 next to a tick, which reads as a button. A
+    // switch has to be a track with something sliding along it.
+    expect(bodyOf('.switch')).toMatch(/width: 44px/)
+    expect(bodyOf('.switch')).toMatch(/height: 24px/)
+    expect(bodyOf('.switch')).toMatch(/border-radius: 12px/)
+    expect(sections).toContain('css.switchKnob')
+    expect(page).toContain('css.switchKnob')
+  })
+
+  it('moves the knob rather than swapping glyphs', () => {
+    expect(bodyOf('.switchOn .switchKnob')).toMatch(/transform: translateX\(20px\)/)
+    // No 开启/关闭 text inside the switch any more.
+    expect(page).not.toContain("t('aqua.enable')}</span>")
+    expect(sections).not.toContain("t('aqua.enable')")
+  })
+
+  it('lights the track with the brand fill when on', () => {
+    expect(bodyOf('.switchOn')).toContain('var(--dsw-alias-state-business-primary)')
+  })
+})
+
+describe('the cards are glass, not boxes', () => {
+  it('shares one recipe across the head card and every section', () => {
+    const recipe = bodyOf('.headCard,\n.section')
+    expect(recipe).toContain('backdrop-filter: blur(var(--dsh-aqua-blur, 14px))')
+    // The frost multiplier is what the material page's own knob drives, so the
+    // page has to read the same variable the rest of the skin does.
+    expect(recipe).toContain('var(--dsh-aqua-frost, 1)')
+    expect(recipe).toContain('inset 0 1px 0 rgba(255, 255, 255, 0.5)')
+  })
+
+  it('carries a dark-scheme pair for every card', () => {
+    expect(css).toContain(':global(body[data-ds-dark-theme]) .headCard,')
+    expect(css).toContain(':global(body[data-ds-dark-theme]) .section {')
+  })
+
+  it('paints the choice cards and the appearance cards in the same language', () => {
+    // Both read the frost multiplier, so dragging 磨砂度 moves the whole page —
+    // not just the cards that happen to be sections.
+    expect(bodyOf('.choice,\n.choiceActive')).toContain('var(--dsh-aqua-frost, 1)')
+    expect(bodyOf('.appearance')).toContain('var(--dsh-aqua-frost, 1)')
+    expect(bodyOf('.choiceActive')).toContain('var(--dsw-alias-state-business-primary)')
+    expect(bodyOf('.appearanceActive')).toContain('var(--dsw-alias-state-business-primary)')
+    // Selection reads as lit glass: a ring plus a tinted fill, not a flat block.
+    expect(bodyOf('.choiceActive')).toContain('0 0 0 1px')
+    expect(bodyOf('.appearanceActive')).toContain('0 0 0 1px')
+  })
+})
+
+describe('the cards answer the pointer', () => {
+  it('marks every card as a spotlight target', () => {
+    // The page is plain DOM this plugin owns, so it stamps its own hook.
+    const marks = [...sections.matchAll(/data-dsh-theme-card/g)].length
+      + [...page.matchAll(/data-dsh-theme-card/g)].length
+    expect(marks).toBeGreaterThanOrEqual(5)
+  })
+
+  it('teaches the seam stamper that hook', () => {
+    // Without this the attribute is inert: the glow and the press both key off
+    // `data-dsh-aqua-spot`.
+    expect(stamper).toContain("selector: '[data-dsh-theme-card]'")
+    expect(stamper).toContain("attribute: 'data-dsh-aqua-spot'")
+  })
+})
+
+describe('the sample stage shows what the knobs do', () => {
+  it('builds a hard-edged test picture instead of a smooth gradient', () => {
+    // A smooth gradient gives the blur knob nothing to blur and the frost knob
+    // nothing to veil; the first version measured as barely changing.
+    expect(sections).toContain('const SAMPLE_STAGE')
+    expect(sections).toContain('circle')
+    expect(sections).toContain('rect')
+    // Deterministic: the picture must not change between renders.
+    expect(sections).toContain('(index * 9301 + 49297) % 233280')
+  })
+
+  it('consumes the same two variables the real panes consume', () => {
+    expect(bodyOf('.samplePane')).toContain('backdrop-filter: blur(var(--dsh-aqua-blur, 14px))')
+    expect(bodyOf('.samplePane')).toContain('var(--dsh-aqua-frost, 1)')
+  })
+
+  it('names the card 玻璃组件 and the pane inside it 玻璃组件示例', () => {
+    // The card title and the sample's own title are two different strings: the
+    // card holds the knobs, the pane is the thing being measured.
+    expect(sections).toContain("t('aqua.materialCard')")
+    expect(sections).toContain("t('aqua.materialSample')")
+  })
+})
+
+describe('the wallpaper branch edits the scheme on screen', () => {
+  it('renders one slot, chosen by the resolved scheme', () => {
+    // Two blocks meant editing a slot whose effect could not be seen.
+    expect(sections).toContain('scheme={activeScheme}')
+    expect(sections).not.toContain('SCHEMES.map')
+  })
+
+  it('previews the media so blur, frost and brightness have something to show', () => {
+    expect(bodyOf('.slotPreview')).toContain('height: 92px')
+    expect(bodyOf('.slotMedia')).toContain('filter: blur(var(--dsh-aqua-wallpaper-blur, 0px))')
+    expect(css).toContain('.slotVeil')
+  })
+
+  it('keeps brightness with the media knobs it acts on', () => {
+    // Splitting it into its own card made it read as a global setting applied to
+    // both schemes at once, which it never was.
+    const slot = sections.slice(sections.indexOf('function WallpaperSlot'))
+    expect(slot).toContain("t('aqua.bgBrightness')")
+    expect(slot).toContain("t('aqua.wallpaperBlur')")
+    expect(slot).toContain("t('aqua.wallpaperFrost')")
+    // …and the standalone brightness card is gone.
+    expect(sections).not.toMatch(/<section[^>]*>\s*<div className=\{css\.sectionTitle\}>\{t\('aqua\.bgBrightness'\)\}/)
+  })
+})
+
+describe('the appearance cards carry glyphs', () => {
+  it('gives each of the three preferences an icon', () => {
+    // Bare words in three equal cells read as a segmented control, which is what
+    // the brief rejected.
+    expect(sections).toContain('function SunIcon')
+    expect(sections).toContain('function MoonIcon')
+    expect(sections).toContain('function AutoIcon')
+    const appearance = sections.slice(sections.indexOf('const APPEARANCE'))
+    expect(appearance.slice(0, 500)).toContain('icon: <SunIcon />')
+    expect(appearance.slice(0, 500)).toContain('icon: <MoonIcon />')
+    expect(appearance.slice(0, 500)).toContain('icon: <AutoIcon />')
+  })
+
+  it('puts the glyph in a glass tile', () => {
+    expect(bodyOf('.appearanceGlyph')).toContain('border-radius: 10px')
+    expect(bodyOf('.appearanceGlyph')).toContain('inset 0 1px 0 rgba(255, 255, 255, 0.6)')
+  })
+})

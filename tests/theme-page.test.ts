@@ -4,7 +4,7 @@
  *
  * The knobs used to live only in Settings → General, which meant the theme had no
  * surface of its own in the app. They now sit on a page reached from the left
- * rail's panel list.
+ * rail's panel list, split into four pages behind a head card.
  *
  * The mechanics are the host's: `sidebar.panellist` is a root-scoped LIST (one
  * icon row per entry, carrying `id` / `order` / `label`), and `main` is a
@@ -23,8 +23,8 @@ import { describe, expect, it } from 'vitest'
 const entry = readFileSync(resolve(process.cwd(), 'src/client/index.ts'), 'utf8')
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
 const store = readFileSync(resolve(process.cwd(), 'src/client/settings-store.ts'), 'utf8')
-const row = readFileSync(resolve(process.cwd(), 'src/client/AquaAppearanceRow.tsx'), 'utf8')
 const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
+const sections = readFileSync(resolve(process.cwd(), 'src/client/sections.tsx'), 'utf8')
 const contract = readFileSync(resolve(process.cwd(), 'src/slot-contract.d.ts'), 'utf8')
 const locales = readFileSync(resolve(process.cwd(), 'src/client/locales.ts'), 'utf8')
 
@@ -56,12 +56,20 @@ describe('the theme has its own page', () => {
     expect(code).not.toContain('selectPanel')
   })
 
-  it('leaves the knobs in one component', () => {
-    // The page mounts the row rather than copying it: one implementation, so the
-    // two cannot drift.
-    const body = bare(page)
-    expect(body).toContain('AquaAppearanceRow')
-    expect(body).not.toMatch(/setBlur|setFrost|setFluidHue/)
+  it('keeps the four pages in the page module, not in the shell', () => {
+    // The shell owns the head card and the tab strip; each page renders one
+    // group of knobs. A regression that puts the knobs back in the shell would
+    // make the tab strip meaningless.
+    const shell = bare(page)
+    expect(shell).toContain('MaterialPage')
+    expect(shell).toContain('BackgroundPage')
+    expect(shell).toContain('AmbientPage')
+    expect(shell).toContain('HoverPage')
+    expect(shell).not.toMatch(/setBlur|setFrost|setFluidHue\(/)
+    // …and the pages do carry the setters.
+    const body = bare(sections)
+    expect(body).toContain('setBlur')
+    expect(body).toContain('setBgBrightness')
   })
 
   it('takes the rail label from the dictionary', () => {
@@ -95,8 +103,64 @@ describe('the theme has its own page', () => {
 
   it('no longer registers into the General section', () => {
     // The knobs moved to the page; keeping both would give two live copies of the
-    // same state, and the row writes on every pointer move of a slider.
+    // same state, and the page writes on every pointer move of a slider.
     expect(code).not.toContain('settings.general.item')
+  })
+})
+
+describe('the head card', () => {
+  const shell = bare(page)
+
+  it('carries the title, the current page subtitle and the master switch', () => {
+    expect(shell).toContain("t('aqua.title')")
+    expect(shell).toContain('t(page.subtitle)')
+    expect(shell).toContain('setEnabled(!enabled)')
+    expect(shell).toContain('role="switch"')
+  })
+
+  it('declares one subtitle per page', () => {
+    // The subtitle is the reason the tab strip exists: it says what the page
+    // below it does, so a page without one would read as a bare column of knobs.
+    for (const key of ['aqua.subMaterial', 'aqua.subBackground', 'aqua.subAmbient', 'aqua.subHover']) {
+      expect(shell).toContain(key)
+      expect(locales).toContain(`'${key}'`)
+    }
+  })
+})
+
+describe('the appearance picker owns no state of its own', () => {
+  it('writes through the theme service, not a private flag', () => {
+    // The brief is explicit: this row is the same switch as Settings →
+    // Appearance. A private copy would drift the moment either surface moved.
+    expect(bare(sections)).toContain('setPreference(option.id)')
+    expect(bare(layer)).toContain('this.ctx.theme.setTheme(value)')
+    expect(bare(layer)).toContain('this.ctx.theme.getTheme().preference')
+  })
+
+  it('surfaces the preference in the store so the page can mark the active cell', () => {
+    expect(bare(store)).toContain('preference: \'light\' | \'dark\' | \'system\'')
+    expect(bare(entry)).toContain('preference: layer.getPreference()')
+  })
+})
+
+describe('background brightness is kept per scheme', () => {
+  it('stores one value per scheme and migrates the old shared key', () => {
+    // The knob used to share one number and flip its half-range with the
+    // resolved scheme, so tuning light also moved dark.
+    expect(bare(layer)).toContain('bgBrightness: Record<AquaScheme, number>')
+    expect(bare(layer)).toContain('dsh.ui-aqua.bgBrightnessLight')
+    expect(bare(layer)).toContain('dsh.ui-aqua.bgBrightnessDark')
+    expect(bare(layer)).toContain('LEGACY_BG_BRIGHTNESS_KEY')
+  })
+
+  it('reads the resolved scheme slot when painting', () => {
+    expect(bare(layer)).toMatch(/const brightness = this\.settings\.bgBrightness\[dark \? 'dark' : 'light'\]/)
+  })
+
+  it('writes the scheme the knob belongs to', () => {
+    // The knob lives inside the scheme's own wallpaper block, so the write
+    // names the scheme that block is about.
+    expect(bare(sections)).toContain('setBgBrightness(next, scheme)')
   })
 })
 
@@ -130,14 +194,35 @@ describe('the edge-fade switch', () => {
     expect(code).toMatch(/this\.enabled && this\.settings\.edgeFade/)
   })
 
-  it('is mirrored into the row store and written back through the layer', () => {
+  it('is mirrored into the page store and written back through the layer', () => {
     expect(bare(store)).toContain('edgeFade: boolean')
     expect(bare(entry)).toContain('edgeFade: s.edgeFade')
     expect(bare(entry)).toContain('layer.setEdgeFade(edgeFade)')
   })
 
-  it('has a toggle in the row and copy for it', () => {
-    expect(bare(row)).toContain("setEdgeFade(!edgeFade)")
+  it('has a toggle on the hover page and copy for it', () => {
+    expect(bare(sections)).toContain("setEdgeFade")
     expect(locales).toContain("'aqua.edgeFade'")
+  })
+})
+
+describe('the removed mode switch', () => {
+  it('leaves no compatibility mode behind', () => {
+    // The mode picker and everything behind it (the compat token layer, the
+    // data-dsh-compat rules) were removed rather than hidden: two code paths
+    // that both claim to render the skin is how they drift.
+    for (const source of [bare(layer), bare(store), bare(entry), bare(sections), bare(page)]) {
+      expect(source).not.toContain("'compat'")
+      expect(source).not.toContain('COMPAT_')
+      expect(source).not.toContain('setMode')
+    }
+    expect(locales).not.toContain('modeCompat')
+  })
+
+  it('always sets the floating-layout attribute it replaced', () => {
+    // `data-dsh-float` used to be the mica half of the pair; every layout rule in
+    // the sheet is gated on it, so it is now unconditional.
+    expect(bare(layer)).toContain("document.documentElement.setAttribute('data-dsh-float', '')")
+    expect(bare(layer)).not.toContain('data-dsh-compat')
   })
 })

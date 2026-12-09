@@ -1,8 +1,7 @@
 /**
  * Aqua client plugin body: the toggleable glassmorphism skin. Owns the durable
  * enable flag (localStorage), applies/retracts the theme layer through
- * {@link AquaLayer}, and registers the master switch and glass controls in
- * the General section's Appearance area (`settings.general.item`).
+ * {@link AquaLayer}, and registers the theme's own page in the left rail.
  * One click on the master switch returns the stock UI (every layer is an
  * effect, disposed on flip).
  */
@@ -11,8 +10,8 @@ import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots'
 // Type-only: pulls the `settings.general.item` SlotMap merge.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { AquaAppearanceRow, type AquaAppearanceRowInjected } from './AquaAppearanceRow.tsx'
 import { AquaPanelIcon, AquaPanelPage } from './panel-page.tsx'
+import type { AquaPageInjected } from './page-props.ts'
 import { createAquaRowStore, type AquaSettingsPayload } from './settings-store.ts'
 import { en, NS, zh } from './locales.ts'
 import { AquaLayer } from './theme-layer.ts'
@@ -38,7 +37,7 @@ export function apply(ctx: ClientContext): void {
   // are all effects released on disable/dispose.
   const layer = new AquaLayer(ctx)
 
-  // The switch and controls share one mirror of the layer state.
+  // The switch and the knobs share one mirror of the layer state.
   const appearanceStore = createAquaRowStore()
   let appearanceBound: BoundActions<typeof appearanceStore> | undefined
   let revision = 0
@@ -46,13 +45,13 @@ export function apply(ctx: ClientContext): void {
     const s = layer.getSettings()
     return {
       enabled: layer.getEnabled(),
-      mode: s.mode,
       blur: s.blur,
       frost: s.frost,
       fluidHue: s.fluidHue,
       fluidDepth: s.fluidDepth,
       bgBrightness: s.bgBrightness,
       dark: layer.getDark(),
+      preference: layer.getPreference(),
       background: s.background,
       wallpapers: s.wallpapers,
       whale: s.whale,
@@ -69,20 +68,16 @@ export function apply(ctx: ClientContext): void {
     revision += 1
   }
   ctx.effect(() => layer.subscribe(sync), 'ui-aqua: shared settings sync')
-  // The Appearance switch flips the brightness knob's half-range; re-sync
-  // the row so it re-renders with the new range.
+  // The Appearance switch flips which brightness slot paints and which half of
+  // its knob is offered; re-sync the page so it re-renders with the new range.
   ctx.effect(() => ctx.on('theme/change', () => { sync() }), 'ui-aqua: appearance scheme sync')
 
-  const appearanceInjected = (actions: BoundActions<typeof appearanceStore>): AquaAppearanceRowInjected => {
+  const appearanceInjected = (actions: BoundActions<typeof appearanceStore>): AquaPageInjected => {
     appearanceBound = actions
     sync()
     return {
       setEnabled: (enabled) => {
         layer.setEnabled(enabled)
-        sync()
-      },
-      setMode: (mode) => {
-        layer.setMode(mode)
         sync()
       },
       setBlur: (blur) => {
@@ -101,8 +96,12 @@ export function apply(ctx: ClientContext): void {
         layer.setFluidDepth(fluidDepth)
         sync()
       },
-      setBgBrightness: (bgBrightness) => {
-        layer.setBgBrightness(bgBrightness)
+      setBgBrightness: (bgBrightness, scheme) => {
+        layer.setBgBrightness(bgBrightness, scheme)
+        sync()
+      },
+      setPreference: (preference) => {
+        layer.setPreference(preference)
         sync()
       },
       setBackground: (background) => {
@@ -158,8 +157,7 @@ export function apply(ctx: ClientContext): void {
 
   // The theme's own page: an icon in the left rail, and the main column under
   // the same key. The host does the navigation, so no `selectPanel` call is
-  // needed; the settings themselves stay in ONE component, mounted here and in
-  // the General section.
+  // needed.
   const PANEL_ID = 'aqua'
   // The rail reads `label` for the tooltip; binding the namespace keeps it in
   // step with the rest of the copy instead of pinning a literal here.
@@ -178,6 +176,4 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     inject: appearanceInjected,
   }, AquaPanelPage))
-
-
 }

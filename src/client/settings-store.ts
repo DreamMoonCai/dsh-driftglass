@@ -1,7 +1,7 @@
 /**
- * Aqua row slot store: a mirror of the layer's state (enable flag plus the
- * knobs and the backdrop source). The plugin's apply-world change listener is
- * the only writer; the row component reads via props.useStore.
+ * Aqua page slot store: a mirror of the layer's state (enable flag plus every
+ * knob). The plugin's apply-world change listener is the only writer; the page
+ * reads via props.useStore.
  */
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
@@ -16,8 +16,6 @@ const EMPTY_WALLPAPERS: Record<AquaScheme, AquaWallpaperSettings> = {
 export interface AquaRowState {
   /** Persisted layer enable flag. */
   enabled: boolean
-  /** Rendering mode: mica or stock layout with generic glass. */
-  mode: 'mica' | 'compat'
   /** Glass blur radius, px. */
   blur: number
   /** Glass frost amount, 0-100. */
@@ -26,10 +24,12 @@ export interface AquaRowState {
   fluidHue: number
   /** Fluid depth, 0-100 (continuous). */
   fluidDepth: number
-  /** Background brightness, 0-100. */
-  bgBrightness: number
-  /** Resolved palette is dark (brightness knob = darkening half). */
+  /** Background brightness, one value per scheme. */
+  bgBrightness: Record<AquaScheme, number>
+  /** Resolved palette is dark (decides which brightness slot paints). */
   dark: boolean
+  /** DSH's own appearance preference, the same state Settings → Appearance owns. */
+  preference: 'light' | 'dark' | 'system'
   /** Backdrop source: fluid board or custom wallpaper. */
   background: 'fluid' | 'wallpaper'
   /** Per-scheme wallpaper slots; the active scheme decides which one paints. */
@@ -50,16 +50,16 @@ export interface AquaRowState {
   revision: number
 }
 
-/** The full payload the layer pushes into the row store on every change. */
+/** The full payload the layer pushes into the page store on every change. */
 export interface AquaSettingsPayload {
   enabled: boolean
-  mode: 'mica' | 'compat'
   blur: number
   frost: number
   fluidHue: number
   fluidDepth: number
-  bgBrightness: number
+  bgBrightness: Record<AquaScheme, number>
   dark: boolean
+  preference: 'light' | 'dark' | 'system'
   background: 'fluid' | 'wallpaper'
   wallpapers: Record<AquaScheme, AquaWallpaperSettings>
   whale: boolean
@@ -76,20 +76,20 @@ type AquaRowActions = {
 }
 
 /**
- * Declares the Aqua row state and write surface.
+ * Declares the Aqua page state and write surface.
  * @returns the store handle.
  */
 export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowActions> {
   return defineStore({
     init: (): AquaRowState => ({
       enabled: true,
-      mode: 'mica',
       blur: 20,
       frost: 7,
       fluidHue: 320,
       fluidDepth: 25,
-      bgBrightness: 50,
+      bgBrightness: { light: 50, dark: 50 },
       dark: false,
+      preference: 'system',
       background: 'fluid',
       wallpapers: { light: { ...EMPTY_WALLPAPERS.light }, dark: { ...EMPTY_WALLPAPERS.dark } },
       whale: true,
@@ -104,13 +104,13 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       sync: (d, next: AquaSettingsPayload, revision: number) => {
         if (revision <= d.revision) return
         d.enabled = next.enabled
-        d.mode = next.mode
         d.blur = next.blur
         d.frost = next.frost
         d.fluidHue = next.fluidHue
         d.fluidDepth = next.fluidDepth
         d.bgBrightness = next.bgBrightness
         d.dark = next.dark
+        d.preference = next.preference
         d.background = next.background
         d.wallpapers = next.wallpapers
         d.whale = next.whale

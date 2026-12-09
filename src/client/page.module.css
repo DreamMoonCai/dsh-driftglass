@@ -1,0 +1,750 @@
+/* The glass theme's own page.
+ *
+ * Every block here is a pane of the same glass the rest of the skin draws, so
+ * the page reads as part of the theme: frost fill, hairline, inner highline,
+ * soft elevation, and a backdrop blur that samples whatever is behind it. The
+ * cards carry `data-dsh-theme-card`, which the seam stamper turns into a
+ * spotlight/tilt target — the same glow and press every other floating pane
+ * answers the pointer with. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 24px 40px;
+}
+
+/* ---------- The glass recipe, shared by every card ---------- */
+
+.headCard,
+.section {
+  position: relative;
+  box-sizing: border-box;
+  border: 1px solid rgba(19, 45, 83, 0.26);
+  background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 30px rgba(19, 45, 83, 0.14);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px)) saturate(140%);
+}
+
+:global(body[data-ds-dark-theme]) .headCard,
+:global(body[data-ds-dark-theme]) .section {
+  border-color: rgba(148, 180, 220, 0.28);
+  background: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 30px rgba(2, 6, 14, 0.45);
+}
+
+/* ---------- Head card ---------- */
+
+.headCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 20px;
+  border-radius: 18px;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.headTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.headSub {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  border-radius: 14px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.8));
+}
+
+:global(body[data-ds-dark-theme]) .tabs {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(22 33 48) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tab,
+.tabActive {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.tab:hover {
+  background: rgba(255, 255, 255, 0.4);
+  color: var(--dsw-alias-label-primary);
+}
+
+:global(body[data-ds-dark-theme]) .tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tabActive {
+  background: color-mix(in srgb, rgb(255 255 255) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-state-business-primary);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 4px rgba(19, 45, 83, 0.14);
+}
+
+:global(body[data-ds-dark-theme]) .tabActive {
+  background: color-mix(in srgb, rgb(60 92 140) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  color: #b9d3f5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 4px rgba(2, 6, 14, 0.4);
+}
+
+/* ---------- Section cards ---------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+}
+
+.sectionTitle {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.sectionHint {
+  margin-top: -6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* ---------- The glass sample ---------- */
+
+/* The stage is a dense, high-frequency picture: colour bands, hundreds of
+   small discs, and thin white stripes. A smooth gradient would hide every
+   small blur step, which is exactly what made the first version useless. The
+   image arrives inline (built in `sections.tsx`), so no asset is shipped and
+   the stage works with no wallpaper configured. */
+.sampleStage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 148px;
+  padding: 20px;
+  border-radius: 14px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.18);
+}
+
+/* The pane under test: the two knobs, consumed exactly as the real panes
+   consume them, so dragging a slider moves this block and nothing else. */
+.samplePane {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 10px 30px rgba(19, 45, 83, 0.18);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px)) saturate(150%);
+}
+
+:global(body[data-ds-dark-theme]) .samplePane {
+  border-color: rgba(148, 180, 220, 0.32);
+  background: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 30px rgba(2, 6, 14, 0.5);
+}
+
+.sampleTitle {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.sampleBody {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* ---------- Choice cards (source / appearance) ---------- */
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.choice,
+.choiceActive {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  border-radius: 13px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+:global(body[data-ds-dark-theme]) .choice,
+:global(body[data-ds-dark-theme]) .choiceActive {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(22 33 48) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.choice:hover {
+  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: rgba(19, 45, 83, 0.3);
+}
+
+:global(body[data-ds-dark-theme]) .choice:hover {
+  background: color-mix(in srgb, rgb(34 48 70) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* Selected reads as lit glass: brand ring, brand-tinted fill, and a stronger
+   inner highline — the same language the sidebar's active row uses. */
+.choiceActive {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, rgb(120 175 245) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+    0 8px 22px rgba(19, 45, 83, 0.16);
+}
+
+:global(body[data-ds-dark-theme]) .choiceActive {
+  border-color: rgba(110, 155, 232, 0.85);
+  background: color-mix(in srgb, rgb(56 92 148) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(110, 155, 232, 0.4),
+    0 8px 22px rgba(2, 6, 14, 0.45);
+}
+
+.choiceIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+:global(body[data-ds-dark-theme]) .choiceIcon {
+  border-color: rgba(148, 180, 220, 0.28);
+  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: #b9d3f5;
+}
+
+.choiceMark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--dsw-alias-state-business-primary);
+}
+
+:global(body[data-ds-dark-theme]) .choiceMark {
+  color: #b9d3f5;
+}
+
+.choiceText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.choiceTitle {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.choiceDesc {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* The appearance row is three picture cards rather than three labels: the
+   glyph carries the meaning at a glance, which is what a bare word cannot. */
+.appearanceChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.appearance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  border-radius: 13px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+:global(body[data-ds-dark-theme]) .appearance {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(22 33 48) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.appearance:hover {
+  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: rgba(19, 45, 83, 0.3);
+}
+
+:global(body[data-ds-dark-theme]) .appearance:hover {
+  background: color-mix(in srgb, rgb(34 48 70) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.appearanceGlyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+:global(body[data-ds-dark-theme]) .appearanceGlyph {
+  border-color: rgba(148, 180, 220, 0.28);
+  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.appearanceActive {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, rgb(120 175 245) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-state-business-primary);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+    0 8px 22px rgba(19, 45, 83, 0.16);
+}
+
+:global(body[data-ds-dark-theme]) .appearanceActive {
+  border-color: rgba(110, 155, 232, 0.85);
+  background: color-mix(in srgb, rgb(56 92 148) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  color: #b9d3f5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(110, 155, 232, 0.4),
+    0 8px 22px rgba(2, 6, 14, 0.45);
+}
+
+/* ---------- Wallpaper slot ---------- */
+
+/* One scheme only: the page already knows which scheme is painting, so a second
+   block for the other one is a control the user cannot see the effect of. */
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  border-radius: 13px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+:global(body[data-ds-dark-theme]) .slot {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(22 33 48) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.slotHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slotLabel {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+/* A real preview of the chosen media: the picture itself (or the film's first
+   frame), blurred and frosted by the same knobs below it. Without it the blur
+   and frost sliders describe an image the user cannot see. */
+.slotPreview {
+  position: relative;
+  height: 92px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.16);
+}
+
+.slotMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: blur(var(--dsh-aqua-wallpaper-blur, 0px));
+  transform: scale(1.06);
+}
+
+.slotVeil {
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255);
+  opacity: var(--dsh-aqua-wallpaper-frost, 0);
+}
+
+:global(body[data-ds-dark-theme]) .slotVeil {
+  background: rgb(10, 16, 26);
+}
+
+.slotEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92px;
+  border-radius: 10px;
+  border: 1px dashed rgba(19, 45, 83, 0.24);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+:global(body[data-ds-dark-theme]) .slotEmpty {
+  border-color: rgba(148, 180, 220, 0.24);
+}
+
+.badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.pickRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fileInput {
+  display: none;
+}
+
+.pickButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+:global(body[data-ds-dark-theme]) .pickButton {
+  border-color: rgba(148, 180, 220, 0.24);
+  background: color-mix(in srgb, rgb(34 48 70) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.pickButton:hover {
+  background: color-mix(in srgb, rgb(255 255 255) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: rgba(19, 45, 83, 0.3);
+}
+
+:global(body[data-ds-dark-theme]) .pickButton:hover {
+  background: color-mix(in srgb, rgb(48 68 96) calc(75% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.deleteButton {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-error-primary);
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.deleteButton:hover {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 20%, transparent);
+}
+
+/* ---------- Knob ---------- */
+
+.knob {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.knobLabel {
+  flex: none;
+  width: 84px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--dsw-alias-state-business-primary);
+}
+
+.numberWrap {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.number {
+  width: 54px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  border-radius: 8px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+  text-align: right;
+}
+
+:global(body[data-ds-dark-theme]) .number {
+  border-color: rgba(148, 180, 220, 0.24);
+  background: color-mix(in srgb, rgb(34 48 70) calc(65% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.number::-webkit-outer-spin-button,
+.number::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.unit {
+  flex: none;
+  width: 16px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* ---------- Switch rows (ambient / hover) ---------- */
+
+.rowList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.row + .row {
+  border-top: 0.5px solid rgba(19, 45, 83, 0.14);
+}
+
+:global(body[data-ds-dark-theme]) .row + .row {
+  border-top-color: rgba(148, 180, 220, 0.14);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rowLabel {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.rowDesc {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* ---------- The switch ---------- */
+
+/* A track-and-knob switch in the same liquid language as the rest of the skin:
+   the track is a translucent well, the knob a small glass bead with a highline.
+   The old pill printed 开启/关闭 next to a tick, which read as a button — a
+   switch has to look like a switch. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(19, 45, 83, 0.24);
+  border-radius: 12px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 3px rgba(19, 45, 83, 0.18);
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease;
+}
+
+:global(body[data-ds-dark-theme]) .switch {
+  border-color: rgba(148, 180, 220, 0.24);
+  background: color-mix(in srgb, rgb(14 22 34) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.switchOn {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 70%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, white),
+    var(--dsw-alias-state-business-primary)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 12px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
+}
+
+.switchKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #e8eef7);
+  box-shadow:
+    0 1px 3px rgba(19, 45, 83, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.switchOn .switchKnob {
+  transform: translateX(20px);
+}
+
+/* ---------- The page's empty state ---------- */
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px dashed rgba(19, 45, 83, 0.24);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+:global(body[data-ds-dark-theme]) .emptyState {
+  border-color: rgba(148, 180, 220, 0.24);
+}

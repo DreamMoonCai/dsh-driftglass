@@ -1,18 +1,42 @@
 /**
- * The theme's own page in the left sidebar's panel list.
+ * The glass theme's own page in the left sidebar's panel list.
  *
  * The host owns the click behaviour: a `sidebar.panellist` registration puts an
  * icon in the rail, and a `main` registration under the SAME key is what the
  * main column swaps to when that icon is pressed. Neither half navigates on its
  * own, so there is no `layout.selectPanel` call anywhere in this plugin.
  *
- * The body is {@link AquaAppearanceRow} unchanged — it already renders the
- * master switch and every knob — so the settings have one implementation and the
- * page is only the chrome around it.
+ * Layout: one head card carrying the title, the current page's subtitle and the
+ * master switch; a tab strip; then the page body. The head is a card rather
+ * than a bare title row because the master switch lives in it — the one control
+ * that has to be reachable from every page.
  */
+import { useState } from 'react'
 import type { ReactElement } from 'react'
-import css from './AquaAppearanceRow.module.css'
-import { AquaAppearanceRow, type AquaAppearanceRowComponentProps } from './AquaAppearanceRow.tsx'
+import { AmbientPage, BackgroundPage, HoverPage, MaterialPage } from './sections.tsx'
+import type { AquaPageComponentProps } from './page-props.ts'
+import type { AquaLocaleKey } from './locales.ts'
+import css from './page.module.css'
+
+/** One page in the tab strip. */
+interface PageDef {
+  /** Stable id, also the React key. */
+  id: 'material' | 'background' | 'ambient' | 'hover'
+  /** Label in the tab strip. */
+  label: AquaLocaleKey
+  /** Subtitle under the title; changes with the page, per the brief. */
+  subtitle: AquaLocaleKey
+  /** Body renderer. */
+  render: (props: AquaPageComponentProps) => ReactElement
+}
+
+/** The four pages, in the order the brief listed them. */
+const PAGES: readonly PageDef[] = [
+  { id: 'material', label: 'aqua.tabMaterial', subtitle: 'aqua.subMaterial', render: props => <MaterialPage {...props} /> },
+  { id: 'background', label: 'aqua.tabBackground', subtitle: 'aqua.subBackground', render: props => <BackgroundPage {...props} /> },
+  { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: props => <AmbientPage {...props} /> },
+  { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: props => <HoverPage {...props} /> },
+]
 
 /**
  * Sidebar icon for the panel list.
@@ -58,7 +82,7 @@ export function AquaPanelIcon({ size }: { size?: number }): ReactElement {
 }
 
 /** Injected face the page needs from the plugin body. */
-export type AquaPanelPageInjected = AquaAppearanceRowComponentProps
+export type AquaPanelPageInjected = AquaPageComponentProps
 
 /**
  * Render the theme page.
@@ -66,9 +90,51 @@ export type AquaPanelPageInjected = AquaAppearanceRowComponentProps
  * @returns the panel page.
  */
 export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
+  const { t, setEnabled, useStore } = props
+  const enabled = useStore(s => s.enabled)
+  const [active, setActive] = useState<PageDef['id']>('material')
+  const page = PAGES.find(entry => entry.id === active) ?? PAGES[0]
+
   return (
-    <div className={css.panelPage}>
-      <AquaAppearanceRow {...props} />
+    <div className={css.page}>
+      <div className={css.headCard} data-dsh-theme-card>
+        <div className={css.headText}>
+          <h1 className={css.headTitle}>{t('aqua.title')}</h1>
+          <div className={css.headSub}>{t(page.subtitle)}</div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-label={t('aqua.title')}
+          aria-checked={enabled}
+          className={enabled ? `${css.switch} ${css.switchOn}` : css.switch}
+          onClick={() => { setEnabled(!enabled) }}
+        >
+          <span className={css.switchKnob} />
+        </button>
+      </div>
+
+      <div className={css.tabs} role="tablist" aria-label={t('aqua.title')}>
+        {PAGES.map(entry => (
+          <button
+            key={entry.id}
+            type="button"
+            role="tab"
+            aria-selected={entry.id === active}
+            className={entry.id === active ? css.tabActive : css.tab}
+            onClick={() => { setActive(entry.id) }}
+          >
+            {t(entry.label)}
+          </button>
+        ))}
+      </div>
+
+      {enabled ? page.render(props) : (
+        <section className={css.section} data-dsh-theme-card>
+          <div className={css.sectionTitle}>{t('aqua.title')}</div>
+          <div className={css.sectionHint}>{t('aqua.description')}</div>
+        </section>
+      )}
     </div>
   )
 }

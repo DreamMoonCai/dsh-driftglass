@@ -200,39 +200,6 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
   },
 }
 
-/**
- * Compatibility-mode token set: the same palette as the floating mode, but
- * every surface token turns translucent, so the fluid/wallpaper backdrop
- * shows through the STOCK layout. This is what makes the material generic —
- * any plugin that consumes the shared design tokens gets the glass for free.
- */
-const COMPAT_SURFACE_OVERRIDES: ThemeTokenOverrides = {
-  '--dsw-alias-bg-layer-1': { light: 'rgba(255, 255, 255, 0.55)', dark: 'rgba(17, 26, 39, 0.55)' },
-  '--dsw-alias-bg-layer-2': { light: 'rgba(236, 242, 250, 0.5)', dark: 'rgba(22, 33, 48, 0.55)' },
-  '--dsw-alias-bg-layer-3': { light: 'rgba(226, 235, 247, 0.45)', dark: 'rgba(28, 42, 61, 0.5)' },
-  '--dsw-alias-bg-overlay': { light: 'rgba(220, 231, 244, 0.6)', dark: 'rgba(34, 51, 74, 0.6)' },
-  '--dsw-alias-bg-module-platform': { light: 'rgba(255, 255, 255, 0.55)', dark: 'rgba(17, 26, 39, 0.55)' },
-  '--dsw-alias-bg-multi-select': { light: 'rgba(255, 255, 255, 0.55)', dark: 'rgba(22, 33, 48, 0.55)' },
-  '--dsw-specific-menu': { light: 'rgba(234, 241, 249, 0.6)', dark: 'rgba(22, 33, 48, 0.6)' },
-  '--dsw-specific-selector': { light: 'rgba(234, 241, 249, 0.55)', dark: 'rgba(28, 42, 61, 0.55)' },
-  '--dsw-specific-bubble': { light: 'rgba(240, 245, 252, 0.55)', dark: 'rgba(18, 28, 42, 0.55)' },
-  '--dsw-specific-bubble-highlight': { light: 'rgba(220, 233, 251, 0.55)', dark: 'rgba(26, 40, 58, 0.55)' },
-  '--dsw-specific-tip': { light: 'rgba(234, 241, 249, 0.6)', dark: 'rgba(19, 29, 43, 0.6)' },
-  '--dsw-specific-input-major': { light: 'rgba(255, 255, 255, 0.5)', dark: 'rgba(16, 25, 39, 0.5)' },
-  '--dsw-specific-login-input': { light: 'rgba(240, 245, 251, 0.5)', dark: 'rgba(13, 20, 31, 0.5)' },
-  '--dsw-alias-markdown-code-block': { light: 'rgba(240, 245, 251, 0.5)', dark: 'rgba(13, 20, 31, 0.5)' },
-  '--dsw-alias-markdown-code-block-banner': { light: 'rgba(245, 248, 253, 0.55)', dark: 'rgba(18, 27, 41, 0.55)' },
-  '--dsw-alias-markdown-inline-code': { light: 'rgba(228, 237, 248, 0.5)', dark: 'rgba(23, 35, 52, 0.5)' },
-  '--dsw-alias-markdown-citation': { light: 'rgba(234, 241, 249, 0.55)', dark: 'rgba(26, 37, 52, 0.55)' },
-  '--dsw-alias-markdown-tag': { light: 'rgba(228, 237, 248, 0.5)', dark: 'rgba(22, 33, 48, 0.5)' },
-  '--dsw-alias-markdown-placeholder': { light: 'rgba(234, 241, 249, 0.55)', dark: 'rgba(19, 29, 43, 0.55)' },
-  '--dsw-alias-toast-bg': { light: 'rgba(27, 50, 86, 0.85)', dark: 'rgba(28, 42, 61, 0.85)' },
-  '--dsw-alias-tooltip-bg': { light: 'rgba(19, 36, 62, 0.88)', dark: 'rgba(22, 33, 48, 0.88)' },
-}
-
-/** Compatibility token layer: the palette plus the translucent surfaces. */
-const COMPAT_TOKEN_OVERRIDES: ThemeTokenOverrides = { ...AQUA_TOKEN_OVERRIDES, ...COMPAT_SURFACE_OVERRIDES }
-
 /** Read the persisted enable flag (absent storage means on). */
 function readEnabled(): boolean {
   try {
@@ -271,8 +238,6 @@ export interface AquaWallpaperSettings {
 
 /** Tunable layer knobs, persisted independently of the enable flag. */
 export interface AquaSettings {
-  /** Rendering mode: mica (frosted floating cards) or the stock layout with a generic glass material. */
-  mode: 'mica' | 'compat'
   /** Glass backdrop blur radius, px. */
   blur: number
   /** Glass fill opacity, 0-100 (50 = the shipped look; drives the frost multiplier). */
@@ -281,8 +246,16 @@ export interface AquaSettings {
   fluidHue: number
   /** Fluid depth, 0-100 (0 = deep saturated, 100 = pale light, continuous). */
   fluidDepth: number
-  /** Background brightness, 0-100 (0 = pure black, 50 = transparent, 100 = pure white). */
-  bgBrightness: number
+  /**
+   * Background brightness, 0-100, one value per scheme (0 = pure black,
+   * 50 = transparent, 100 = pure white).
+   *
+   * It used to be a single number driving one knob that flipped its half-range
+   * with the resolved scheme, which meant tuning light also moved dark. The two
+   * schemes are tuned against different boards, so they keep separate values
+   * now and each knob only offers the half that makes sense for its scheme.
+   */
+  bgBrightness: Record<AquaScheme, number>
   /** Backdrop source: the living fluid board or a custom wallpaper. */
   background: 'fluid' | 'wallpaper'
   /** Per-scheme wallpapers: light mode draws one, dark mode the other. */
@@ -312,10 +285,9 @@ const WALLPAPER_DEFAULTS: AquaWallpaperSettings = {
 
 /** Shipped defaults — what a first-time install sees (the tuned look). */
 const SETTINGS_DEFAULTS: AquaSettings = {
-  mode: 'mica',
   blur: 20,
   frost: 7,
-  bgBrightness: 50,
+  bgBrightness: { light: 50, dark: 50 },
   background: 'fluid',
   wallpapers: { light: { ...WALLPAPER_DEFAULTS }, dark: { ...WALLPAPER_DEFAULTS } },
   whale: true,
@@ -334,15 +306,24 @@ const NUMERIC_KEYS = {
   frost: 'dsh.ui-aqua.frost',
   fluidHue: 'dsh.ui-aqua.fluidHue',
   fluidDepth: 'dsh.ui-aqua.fluidDepth',
-  bgBrightness: 'dsh.ui-aqua.bgBrightness',
 } as const
 type NumericKey = keyof typeof NUMERIC_KEYS
 
 /** Wallpaper knob names: the numeric keys owned by one scheme's slot. */
 type WallpaperKnob = 'blur' | 'frost' | 'videoBlur' | 'videoBrightness'
 
-const MODE_KEY = 'dsh.ui-aqua.mode'
 const BACKGROUND_KEY = 'dsh.ui-aqua.background'
+/**
+ * Background brightness, one key per scheme. The single shared
+ * `dsh.ui-aqua.bgBrightness` is still read once as the seed for both, so an
+ * upgrade keeps the value the user had tuned instead of snapping to 50.
+ */
+const BG_BRIGHTNESS_KEYS: Record<AquaScheme, string> = {
+  light: 'dsh.ui-aqua.bgBrightnessLight',
+  dark: 'dsh.ui-aqua.bgBrightnessDark',
+}
+/** The pre-split single key, read as the first-run seed for both slots. */
+const LEGACY_BG_BRIGHTNESS_KEY = 'dsh.ui-aqua.bgBrightness'
 /** Wallpaper slots: dark keeps the historic key, because before the split it
  *  owned the only wallpaper (an upgrade therefore lands as the dark one). */
 const WALLPAPER_KEYS: Record<AquaScheme, string> = {
@@ -365,10 +346,13 @@ const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 
 /** Clamp a numeric knob into its sane range. */
 function clampSetting(key: NumericKey, value: number): number {
-  const max = key === 'blur' ? 40
-    : key === 'frost' || key === 'fluidDepth' || key === 'bgBrightness' ? 100
-      : 360
+  const max = key === 'blur' ? 40 : key === 'fluidHue' ? 360 : 100
   return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : SETTINGS_DEFAULTS[key]
+}
+
+/** Clamp the background brightness (0-100). */
+function clampBrightness(value: number): number {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 50
 }
 
 /** Clamp a wallpaper slot knob into its sane range. */
@@ -414,22 +398,30 @@ function writeBackground(value: 'fluid' | 'wallpaper'): void {
   }
 }
 
-/** Read the rendering mode ('mica' or 'compat'; legacy 'float'/'liquid'
- *  values migrate to 'mica'). */
-function readMode(): 'mica' | 'compat' {
+/**
+ * Read one scheme's background brightness.
+ *
+ * Order: that scheme's own key, then the pre-split shared key (so an upgrade
+ * keeps the number the user had tuned), then 50.
+ * @param scheme - which scheme's value to read.
+ * @returns the clamped brightness.
+ */
+function readBgBrightness(scheme: AquaScheme): number {
   try {
-    const stored = localStorage.getItem(MODE_KEY)
-    if (stored === 'compat') return 'compat'
-    return 'mica'
+    const own = localStorage.getItem(BG_BRIGHTNESS_KEYS[scheme])
+    if (own !== null) return clampBrightness(Number(own))
+    const legacy = localStorage.getItem(LEGACY_BG_BRIGHTNESS_KEY)
+    if (legacy !== null) return clampBrightness(Number(legacy))
+    return SETTINGS_DEFAULTS.bgBrightness[scheme]
   } catch {
-    return 'mica'
+    return SETTINGS_DEFAULTS.bgBrightness[scheme]
   }
 }
 
-/** Persist the rendering mode. */
-function writeMode(value: 'mica' | 'compat'): void {
+/** Persist one scheme's background brightness. */
+function writeBgBrightness(scheme: AquaScheme, value: number): void {
   try {
-    localStorage.setItem(MODE_KEY, value)
+    localStorage.setItem(BG_BRIGHTNESS_KEYS[scheme], String(value))
   } catch {
     /* in-memory state still applies */
   }
@@ -684,7 +676,8 @@ export class AquaLayer {
         }
         const settingsChanged = key === null || Object.values<string>(NUMERIC_KEYS).includes(key)
           || key === WALLPAPER_KEYS.light || key === WALLPAPER_KEYS.dark
-          || key === BACKGROUND_KEY || key === MODE_KEY || key === WHALE_KEY
+          || key === BG_BRIGHTNESS_KEYS.light || key === BG_BRIGHTNESS_KEYS.dark
+          || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
           || key === EDGE_FADE_KEY
         if (settingsChanged) {
@@ -694,9 +687,9 @@ export class AquaLayer {
         if (settingsChanged || key === AQUA_ENABLED_KEY) this.listeners.forEach(listener => { listener() })
       }
       window.addEventListener('storage', onStorage)
-      // Follow the Appearance switch: the brightness knob's half-range and
-      // the overlay direction flip with the resolved scheme (`system` follows
-      // the OS). Runs even while disabled so the settings row stays correct.
+      // Follow the Appearance switch: the brightness overlay direction flips
+      // with the resolved scheme (`system` follows the OS). Runs even while
+      // disabled so the settings page stays correct.
       this.themeListener = this.ctx.on('theme/change', () => {
         this.dark = this.resolveScheme()
         this.whaleHandle?.setDark(this.dark)
@@ -734,6 +727,32 @@ export class AquaLayer {
   getSettings(): AquaSettings {
     const { light, dark } = this.settings.wallpapers
     return { ...this.settings, wallpapers: { light: { ...light }, dark: { ...dark } } }
+  }
+
+  /**
+   * The DSH appearance preference the theme service holds.
+   * @returns `light`, `dark`, or `system`.
+   */
+  getPreference(): 'light' | 'dark' | 'system' {
+    try {
+      return this.ctx.theme.getTheme().preference
+    } catch {
+      return this.dark ? 'dark' : 'light'
+    }
+  }
+
+  /**
+   * Switch the DSH appearance preference. This is the theme service's own
+   * write entry, so the bubble in Settings → Appearance follows immediately.
+   * @param value - `light`, `dark`, or `system`.
+   */
+  setPreference(value: 'light' | 'dark' | 'system'): void {
+    if (value === this.getPreference()) return
+    try {
+      this.ctx.theme.setTheme(value)
+    } catch {
+      /* the service rejects unknown ids; the three built-ins never are */
+    }
   }
 
   /** Whether the resolved palette is dark (the brightness knob darkens). */
@@ -788,12 +807,11 @@ export class AquaLayer {
       /* ignore */
     }
     this.settings = {
-      mode: readMode(),
       blur: readSetting('blur'),
       frost: readSetting('frost'),
       fluidHue: readSetting('fluidHue'),
       fluidDepth: readSetting('fluidDepth'),
-      bgBrightness: readSetting('bgBrightness'),
+      bgBrightness: { light: readBgBrightness('light'), dark: readBgBrightness('dark') },
       background: readBackground(),
       wallpapers: readWallpapers(),
       whale: readWhale(),
@@ -811,14 +829,6 @@ export class AquaLayer {
     this.enabled = value
     writeEnabled(value)
     this.sync()
-  }
-
-  /** Set the rendering mode ('mica' or 'compat'). */
-  setMode(value: 'mica' | 'compat'): void {
-    if (value === this.settings.mode) return
-    this.settings.mode = value
-    writeMode(value)
-    if (this.enabled) { this.applySettings(); this.applyTokens() }
   }
 
   /** Set the glass blur radius (px). */
@@ -860,12 +870,21 @@ export class AquaLayer {
     if (this.enabled) this.applyFluidPalettes()
   }
 
-  /** Set the background brightness (0-100: 0 = pure black, 50 = transparent, 100 = pure white). */
-  setBgBrightness(value: number): void {
-    const next = clampSetting('bgBrightness', value)
-    if (next === this.settings.bgBrightness) return
-    this.settings.bgBrightness = next
-    writeSetting('bgBrightness', next)
+  /**
+   * Set one scheme's background brightness (0-100: 0 = pure black,
+   * 50 = transparent, 100 = pure white).
+   *
+   * Each scheme keeps its own value: the two boards are lit differently, so a
+   * number tuned in one is wrong in the other. The default reads the painter's
+   * scheme, which is what a single-knob caller wants.
+   * @param value - the brightness, clamped to 0-100.
+   * @param scheme - whose slot to write.
+   */
+  setBgBrightness(value: number, scheme: AquaScheme = this.scheme()): void {
+    const next = clampBrightness(value)
+    if (next === this.settings.bgBrightness[scheme]) return
+    this.settings.bgBrightness = { ...this.settings.bgBrightness, [scheme]: next }
+    writeBgBrightness(scheme, next)
     if (this.enabled) this.applySettings()
   }
 
@@ -994,22 +1013,21 @@ export class AquaLayer {
     style.setProperty('--dsh-aqua-video-blur', `${wallpaper.videoBlur}px`)
     style.setProperty('--dsh-aqua-video-dim', String(((100 - wallpaper.videoBrightness) / 100) * 0.65))
     // Background brightness: dark mode darkens (0 = pure black, 50 = off),
-    // light mode brightens (50 = off, 100 = pure white) — the knob's range
-    // and the overlay direction both follow the resolved scheme.
+    // light mode brightens (50 = off, 100 = pure white). The overlay reads the
+    // resolved scheme's own slot; the knob's half-range follows the same slot.
     const dark = this.dark
-    style.setProperty('--dsh-aqua-brightness-black', String(dark ? Math.max(0, (50 - this.settings.bgBrightness) / 50) : 0))
-    style.setProperty('--dsh-aqua-brightness-white', String(dark ? 0 : Math.max(0, (this.settings.bgBrightness - 50) / 50)))
+    const brightness = this.settings.bgBrightness[dark ? 'dark' : 'light']
+    style.setProperty('--dsh-aqua-brightness-black', String(dark ? Math.max(0, (50 - brightness) / 50) : 0))
+    style.setProperty('--dsh-aqua-brightness-white', String(dark ? 0 : Math.max(0, (brightness - 50) / 50)))
 
-    // Rendering mode: the float rules key off data-dsh-float; the compat
-    // (generic glass) rules key off data-dsh-compat.
-    const compat = this.settings.mode === 'compat'
-    document.documentElement.toggleAttribute('data-dsh-float', !compat)
-    document.documentElement.toggleAttribute('data-dsh-compat', compat)
+    // The floating-card layout is the only one; this attribute is what every
+    // layout rule in the sheet is gated on, so it is always set while the
+    // layer is mounted.
+    document.documentElement.setAttribute('data-dsh-float', '')
 
-    // Cursor spotlight and hover press ride the floating glass only —
-    // compat keeps the stock layout, so neither effect applies there.
-    document.documentElement.toggleAttribute(SPOTLIGHT_ATTRIBUTE, !compat && this.settings.spotlight)
-    document.documentElement.toggleAttribute(PRESS_ATTRIBUTE, !compat && this.settings.press)
+    // Cursor spotlight and hover press ride the floating glass.
+    document.documentElement.toggleAttribute(SPOTLIGHT_ATTRIBUTE, this.settings.spotlight)
+    document.documentElement.toggleAttribute(PRESS_ATTRIBUTE, this.settings.press)
     // The edge bands are DOM nodes rather than CSS, so a live flip has to
     // mount or drop them here; `mount()` calls the same helper.
     this.syncEdgeFade()
@@ -1146,13 +1164,10 @@ export class AquaLayer {
     return true
   }
 
-  /** Apply the mode's token layer (floating palette, or translucent compat). */
+  /** Apply the palette token layer. */
   private applyTokens(): void {
     this.tokenDisposer?.()
-    this.tokenDisposer = this.ctx.theme.overrideTokens(
-      OVERRIDE_SOURCE,
-      this.settings.mode === 'compat' ? COMPAT_TOKEN_OVERRIDES : AQUA_TOKEN_OVERRIDES,
-    )
+    this.tokenDisposer = this.ctx.theme.overrideTokens(OVERRIDE_SOURCE, AQUA_TOKEN_OVERRIDES)
   }
 
   private mount(): void {
@@ -1214,7 +1229,6 @@ export class AquaLayer {
   private unmount(): void {
     document.documentElement.removeAttribute(AQUA_ATTRIBUTE)
     document.documentElement.removeAttribute('data-dsh-float')
-    document.documentElement.removeAttribute('data-dsh-compat')
     document.documentElement.removeAttribute('data-dsh-aqua-wallpaper')
     document.documentElement.removeAttribute('data-dsh-aqua-media')
     document.documentElement.removeAttribute(SPOTLIGHT_ATTRIBUTE)
