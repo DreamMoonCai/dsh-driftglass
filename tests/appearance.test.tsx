@@ -191,7 +191,7 @@ describe('the backdrop page', () => {
 })
 
 describe('the ambient page', () => {
-  it('gives each decoration its own card, with a sample and a switch', () => {
+  it('gives each decoration its own card, with a live sample and a switch', () => {
     // One card holding three rows made three separate features look like one
     // setting with three options.
     renderPage()
@@ -199,9 +199,11 @@ describe('the ambient page', () => {
     for (const name of [zh['aqua.whale'], zh['aqua.critters'], zh['aqua.mesh']]) {
       const card = screen.getByRole('region', { name })
       expect(within(card).getByRole('switch', { name })).toBeTruthy()
-      // The sample is the reason the card is worth its own pane.
-      expect(card.querySelector('[data-dsh-theme-card]')).toBeNull()
-      expect(card.querySelector('svg')).toBeTruthy()
+      // The sample is the reason the card is worth its own pane, and it is the
+      // real renderer: the whale and the grid mount their engines into a host
+      // div, the critters are real markup. jsdom has no 2D context, so the
+      // canvases themselves are removed on mount — the host is what to assert.
+      expect(card.querySelector('[aria-hidden="true"]')).toBeTruthy()
     }
   })
 
@@ -214,20 +216,30 @@ describe('the ambient page', () => {
 })
 
 describe('the hover page', () => {
-  it('gives each effect its own card, with a sample and a switch', () => {
+  it('gives each effect its own card, with a live sample and a switch', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
-    for (const name of [zh['aqua.spotlight'], zh['aqua.press'], zh['aqua.edgeFade']]) {
+    for (const name of [zh['aqua.spotlight'], zh['aqua.press']]) {
       const card = screen.getByRole('region', { name })
       expect(within(card).getByRole('switch', { name })).toBeTruthy()
-      expect(card.querySelector('svg')).toBeTruthy()
+      // The glow and the press are scripted loops over real CSS, so their
+      // sample is markup rather than a canvas.
+      expect(card.querySelector('[aria-hidden]')).toBeTruthy()
     }
     expect(screen.queryByRole('switch', { name: zh['aqua.mesh'] })).toBeNull()
   })
 
-  it('drops the group card the three used to share', () => {
+  it('leaves the edge fade to the backdrop page', () => {
+    // It is a backdrop treatment with nothing to preview, so it moved to the
+    // bottom of 背景效果 instead of holding a third hover card.
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
-    expect(screen.getAllByRole('region')).toHaveLength(3)
+    expect(screen.queryByRole('switch', { name: zh['aqua.edgeFade'] })).toBeNull()
+    expect(screen.getAllByRole('region')).toHaveLength(2)
+
+    cleanup()
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    expect(screen.getByRole('switch', { name: zh['aqua.edgeFade'] })).toBeTruthy()
   })
 })

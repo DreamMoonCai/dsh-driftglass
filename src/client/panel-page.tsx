@@ -97,44 +97,48 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
 
   return (
     <div className={css.page}>
-      <div className={css.headCard} data-dsh-theme-card>
-        <div className={css.headText}>
-          <h1 className={css.headTitle}>{t('aqua.title')}</h1>
-          <div className={css.headSub}>{t(page.subtitle)}</div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-label={t('aqua.title')}
-          aria-checked={enabled}
-          className={enabled ? `${css.switch} ${css.switchOn}` : css.switch}
-          onClick={() => { setEnabled(!enabled) }}
-        >
-          <span className={css.switchKnob} />
-        </button>
-      </div>
-
-      <div className={css.tabs} role="tablist" aria-label={t('aqua.title')}>
-        {PAGES.map(entry => (
+      <div className={css.pageBody}>
+        <div className={css.headCard} data-dsh-theme-card>
+          <div className={css.headText}>
+            <h1 className={css.headTitle}>{t('aqua.title')}</h1>
+            <div className={css.headSub}>{enabled ? t(page.subtitle) : t('aqua.description')}</div>
+          </div>
           <button
-            key={entry.id}
             type="button"
-            role="tab"
-            aria-selected={entry.id === active}
-            className={entry.id === active ? css.tabActive : css.tab}
-            onClick={() => { setActive(entry.id) }}
+            role="switch"
+            aria-label={t('aqua.title')}
+            aria-checked={enabled}
+            className={enabled ? `${css.switch} ${css.switchOn}` : css.switch}
+            onClick={() => { setEnabled(!enabled) }}
           >
-            {t(entry.label)}
+            <span className={css.switchKnob} />
           </button>
-        ))}
-      </div>
+        </div>
 
-      {enabled ? page.render(props) : (
-        <section className={css.section} data-dsh-theme-card>
-          <div className={css.sectionTitle}>{t('aqua.title')}</div>
-          <div className={css.sectionHint}>{t('aqua.description')}</div>
-        </section>
-      )}
+        {/* Off means off: no tab strip and no page body. The switcher is a
+            control for a theme that is not running, so it stays hidden until the
+            master switch is back on — the head card alone carries the state and
+            the way back. */}
+        {enabled && (
+          <>
+            <div className={css.tabs} role="tablist" aria-label={t('aqua.title')}>
+              {PAGES.map(entry => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={entry.id === active}
+                  className={entry.id === active ? css.tabActive : css.tab}
+                  onClick={() => { setActive(entry.id) }}
+                >
+                  {t(entry.label)}
+                </button>
+              ))}
+            </div>
+            {page.render(props)}
+          </>
+        )}
+      </div>
     </div>
   )
 }

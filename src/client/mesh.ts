@@ -6,12 +6,10 @@
  * the ambient scene behind the app content; pointer-events pass through.
  */
 
-const SPACING = 90
-const REPEL_RADIUS = 140
-const REPEL_FORCE = 30
+import { MESH_PARAMS, paramsChanged, readParams } from './effect-params.ts'
+
 const SPRING = 0.05
 const DAMPING = 0.85
-const LINE_GAP = 10
 const MIN_LINE_DIST = 20
 /**
  * Strokes and nodes.
@@ -27,8 +25,6 @@ const MIN_LINE_DIST = 20
  */
 const LINE_ALPHA = 0.14
 const DOT_ALPHA = 0.32
-/** Node base radius (px, CSS). Interaction grows it to +2 near the pointer. */
-const DOT_RADIUS = 2
 const FPS = 30
 
 /**
@@ -88,8 +84,17 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
    */
   let alphaScale = 1
   const ink = (): { line: string; dot: string } => (darkMode ? MESH_INK.dark : MESH_INK.light)
-  const lineAlpha = (): number => LINE_ALPHA * alphaScale
-  const dotAlpha = (): number => DOT_ALPHA * alphaScale
+
+  /**
+   * Live geometry, read off the host as CSS custom properties.
+   *
+   * The host is the ambient scene, or the sample frame inside the theme page;
+   * whichever it is, the page writes the properties on it and this renderer picks
+   * them up. Spacing changes a rebuild; the rest is read per frame.
+   */
+  let params = readParams(host, MESH_PARAMS)
+  const lineAlpha = (): number => LINE_ALPHA * alphaScale * params.ink
+  const dotAlpha = (): number => DOT_ALPHA * alphaScale * params.ink
 
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   const coarse = typeof matchMedia !== 'undefined' && matchMedia('(hover: none), (pointer: coarse)').matches
@@ -107,18 +112,31 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
   const mouse = { x: NaN, y: NaN }
 
   const build = (): void => {
-    cols = Math.ceil(w / SPACING) + 1
-    rows = Math.ceil(h / SPACING) + 1
-    const startX = (w - (cols - 1) * SPACING) / 2
-    const startY = (h - (rows - 1) * SPACING) / 2
+    const spacing = params.spacing
+    cols = Math.ceil(w / spacing) + 1
+    rows = Math.ceil(h / spacing) + 1
+    const startX = (w - (cols - 1) * spacing) / 2
+    const startY = (h - (rows - 1) * spacing) / 2
     dots = []
     for (let ry = 0; ry < rows; ry++) {
       for (let rx = 0; rx < cols; rx++) {
-        const x = startX + SPACING * rx
-        const y = startY + SPACING * ry
+        const x = startX + spacing * rx
+        const y = startY + spacing * ry
         dots.push({ restX: x, restY: y, x, y, vx: 0, vy: 0 })
       }
     }
+  }
+
+  /**
+   * Re-read the tunables and act on what changed.
+   * @returns whether a rebuild is needed (spacing moved).
+   */
+  const refreshParams = (): boolean => {
+    const next = readParams(host, MESH_PARAMS)
+    if (!paramsChanged(params, next)) return false
+    const spacingMoved = next.spacing !== params.spacing
+    params = next
+    return spacingMoved
   }
 
   const resize = (): void => {
@@ -159,6 +177,7 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
       return
     }
     last = now - ((now - last) % (1000 / FPS))
+    if (refreshParams()) build()
     const cw = canvas.clientWidth
     const ch = canvas.clientHeight
     if (cw !== w || ch !== h) resize()
@@ -171,8 +190,8 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
         const dx = dot.x - mx
         const dy = dot.y - my
         const dist = Math.sqrt(dx * dx + dy * dy)
-        if (dist < REPEL_RADIUS && dist > 0.1) {
-          const force = (1 - dist / REPEL_RADIUS) * REPEL_FORCE
+        if (dist < params.repelRadius && dist > 0.1) {
+          const force = (1 - dist / params.repelRadius) * params.repelForce
           const nx = dx / dist
           const ny = dy / dist
           dot.vx += nx * force * 0.1
@@ -203,8 +222,8 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
         const ux = dx / dist
         const uy = dy / dist
         ctx.beginPath()
-        ctx.moveTo(a.x + LINE_GAP * ux, a.y + LINE_GAP * uy)
-        ctx.lineTo(b.x - LINE_GAP * ux, b.y - LINE_GAP * uy)
+        ctx.moveTo(a.x + params.lineGap * ux, a.y + params.lineGap * uy)
+        ctx.lineTo(b.x - params.lineGap * ux, b.y - params.lineGap * uy)
         ctx.stroke()
       }
     }
@@ -219,22 +238,22 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
         const ux = dx / dist
         const uy = dy / dist
         ctx.beginPath()
-        ctx.moveTo(a.x + LINE_GAP * ux, a.y + LINE_GAP * uy)
-        ctx.lineTo(b.x - LINE_GAP * ux, b.y - LINE_GAP * uy)
+        ctx.moveTo(a.x + params.lineGap * ux, a.y + params.lineGap * uy)
+        ctx.lineTo(b.x - params.lineGap * ux, b.y - params.lineGap * uy)
         ctx.stroke()
       }
     }
     ctx.fillStyle = `${ink().dot}${dotAlpha()})`
     for (const dot of dots) {
-      let r = DOT_RADIUS
-      let alpha = DOT_ALPHA * alphaScale
+      let r = params.dotRadius
+      let alpha = DOT_ALPHA * alphaScale * params.ink
       if (!Number.isNaN(mx) && !Number.isNaN(my)) {
         const dx = dot.x - mx
         const dy = dot.y - my
         const dist = Math.sqrt(dx * dx + dy * dy)
-        const near = Math.max(0, 1 - dist / REPEL_RADIUS)
-        r = DOT_RADIUS + 2 * near
-        alpha = DOT_ALPHA * alphaScale + 0.4 * near
+        const near = Math.max(0, 1 - dist / params.repelRadius)
+        r = params.dotRadius + 2 * near
+        alpha = DOT_ALPHA * alphaScale * params.ink + 0.4 * near
       }
       ctx.globalAlpha = alpha
       const size = 2 * r
@@ -260,8 +279,8 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
         const a = dots[ry * cols + rx]
         const b = dots[ry * cols + rx + 1]
         ctx.beginPath()
-        ctx.moveTo(a.x + LINE_GAP, a.y)
-        ctx.lineTo(b.x - LINE_GAP, b.y)
+        ctx.moveTo(a.x + params.lineGap, a.y)
+        ctx.lineTo(b.x - params.lineGap, b.y)
         ctx.stroke()
       }
     }
@@ -270,14 +289,15 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
         const a = dots[ry * cols + rx]
         const b = dots[(ry + 1) * cols + rx]
         ctx.beginPath()
-        ctx.moveTo(a.x, a.y + LINE_GAP)
-        ctx.lineTo(b.x, b.y - LINE_GAP)
+        ctx.moveTo(a.x, a.y + params.lineGap)
+        ctx.lineTo(b.x, b.y - params.lineGap)
         ctx.stroke()
       }
     }
     ctx.fillStyle = `${c.dot}${dotAlpha()})`
     for (const dot of dots) {
-      ctx.fillRect(dot.x - DOT_RADIUS, dot.y - DOT_RADIUS, DOT_RADIUS * 2, DOT_RADIUS * 2)
+      const r = params.dotRadius
+    ctx.fillRect(dot.x - r, dot.y - r, r * 2, r * 2)
     }
   }
 

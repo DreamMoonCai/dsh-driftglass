@@ -8,6 +8,78 @@
  * answers the pointer with. */
 
 .page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  /* The scroll viewport. The host's `mainPanel` is `flex:1; min-height:0;
+     display:flex; flex-direction:column`, so the page has to claim the leftover
+     height and scroll inside it or the content is simply cut off.
+     `overflow-x: clip` rather than `hidden`: the cards take the hover press,
+     whose transform carries `scale(1.01)`, and a transform counts toward the
+     scrollable overflow region — an `auto` x-axis would grow a horizontal
+     scrollbar and shave height, the same jump the composer had. `clip` next to
+     an `auto` y-axis is valid and drops the sliver without a second scroller. */
+  overflow-x: clip;
+  overflow-y: auto;
+  /* A scrollbar here would be a native grey strip laid over a glass card. It is
+     hidden until the pointer is on the page, then fades in as a thin rounded
+     thumb with no track — see below. `scrollbar-width` covers Firefox. */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.page:hover {
+  scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
+}
+
+/* WebKit: a 10px lane holding an 8px thumb inset by 2px, so the visible bar is
+   6px — narrow enough to read as an overlay, wide enough to grab. The track is
+   transparent (a tinted track over glass looks like a stripe); the thumb is
+   invisible at rest and only appears while the page is hovered. */
+.page::-webkit-scrollbar {
+  width: 10px;
+  height: 0;
+}
+
+.page::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.page::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-color: transparent;
+  background-clip: padding-box;
+  transition: background-color 0.2s ease;
+}
+
+.page:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(19, 45, 83, 0.22);
+}
+
+.page::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(19, 45, 83, 0.38);
+}
+
+:global(body[data-ds-dark-theme]) .page:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(174, 202, 235, 0.24);
+}
+
+:global(body[data-ds-dark-theme]) .page::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(174, 202, 235, 0.42);
+}
+
+:global(body[data-ds-dark-theme]) .page:hover {
+  scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
+}
+
+/* The measured column: gutters, the 760px cap and the stack of cards. It is a
+   child of the scroll viewport above, so it can be as tall as the content and
+   the viewport is what scrolls. */
+.pageBody {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -856,6 +928,230 @@
   display: flex;
   justify-content: flex-end;
 }
+
+/* ---------- Live samples ----------
+ *
+ * What is in the frame is the real renderer at small scale, not a drawing of it.
+ * The whale and the grid mount the same engines the ambient scene runs; the
+ * critters are the same markup and keyframes; the glow and the press carry the
+ * same gradient and the same transform formula, with a scripted pointer.
+ *
+ * Two consequences worth stating, because they are why a sample can be tuned
+ * later like any other knob:
+ *   - every geometry value is a CSS custom property from `effect-params.ts`, and
+ *     the frame sets its own smaller values, so the ambient scene and the sample
+ *     are tuned independently through the same mechanism;
+ *   - the glow and press samples do NOT read the real pointer. They loop, so the
+ *     value a slider writes is what the loop demonstrates. */
+
+/* The canvas host inside a card. */
+.liveSample {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* Samples tune their own copy of the effect, so a 70px window shows two rows
+     of a grid instead of a fragment of one 90px cell. */
+  --dsh-aqua-mesh-spacing: 26px;
+  --dsh-aqua-mesh-repel-radius: 46px;
+  --dsh-aqua-mesh-repel-force: 26;
+  --dsh-aqua-mesh-line-gap: 4px;
+  --dsh-aqua-mesh-dot-radius: 1.6px;
+  --dsh-aqua-mesh-ink: 1.6;
+  --dsh-aqua-whale-size: 1;
+  --dsh-aqua-whale-opacity: 1;
+}
+
+/* The whale engine draws into a canvas it appends itself; the sample only has to
+   give it a box. Its own wrapper already fills this one (see `data-preview`). */
+.liveSample canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Critters sample ---------- */
+
+/* The real scene's animation classes, at a third of the size. `overflow: hidden`
+   keeps the swim inside the frame; the critters translate up to ~44px. */
+.critterScene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--dsh-aqua-critter-color, #5b86c4);
+}
+
+:global(body[data-ds-dark-theme]) .critterScene {
+  color: var(--dsh-aqua-critter-color-dark, #96c4ff);
+}
+
+.critterFish {
+  position: absolute;
+  opacity: 0.5;
+  animation-name: dsh-aqua-fish-swim;
+  animation-timing-function: var(--ds-ease-in-out, ease-in-out);
+  animation-iteration-count: infinite;
+}
+
+.critterBubble {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  animation-name: dsh-aqua-bubble-rise;
+  animation-timing-function: ease-in;
+  animation-iteration-count: infinite;
+}
+
+.critterPlankton {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dsh-aqua-plankton 5s ease-in-out infinite;
+}
+
+/* ---------- Glow sample ---------- */
+
+/* The stage is the card; the pane inside it is the glass the light lands on. The
+   glow is a `::after` so it sits over the pane's fill exactly as the real
+   overlay sits behind the real card's content (there the overlay is behind the
+   fill, which is the same light seen from the other side). */
+.glowStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.glowPane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  overflow: hidden;
+}
+
+:global(body[data-ds-dark-theme]) .glowPane {
+  border-color: rgba(148, 180, 220, 0.26);
+  background: color-mix(in srgb, rgb(20 30 44) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* The light itself: the same radial the controller writes, with its centre
+   driven along a horizontal loop. `180px` is `GLOW_RADIUS`, kept in step by the
+   parameter table so a future slider moves both. */
+.glowPane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    var(--dsh-aqua-glow-radius, 180px)
+    at var(--glow-x, 15%) 50%,
+    var(--dsh-aqua-spot-color, rgba(255, 255, 255, 0.16)),
+    transparent 70%
+  );
+  animation: dsh-aqua-sample-glow 5.4s ease-in-out infinite;
+}
+
+.glowLine {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.glowLine:last-child {
+  width: 62%;
+}
+
+@keyframes dsh-aqua-sample-glow {
+  0%, 100% { --glow-x: 12%; }
+  50% { --glow-x: 88%; }
+}
+
+/* ---------- Press sample ---------- */
+
+.pressStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 800px;
+}
+
+/* The resting outline the pressed pane is compared against. */
+.pressGhost {
+  position: absolute;
+  inset: 9px 10px;
+  border-radius: 10px;
+  border: 1px dashed rgba(19, 45, 83, 0.24);
+}
+
+:global(body[data-ds-dark-theme]) .pressGhost {
+  border-color: rgba(148, 180, 220, 0.24);
+}
+
+/* The pressed pane. The keyframes carry the real formula — `rotateX(-2*dy*TILT)`
+   and `rotateY(2*dx*TILT)` with `TILT_MAX = 0.0175` — with `dx`/`dy` sweeping the
+   way a pointer crossing the card would. `perspective(800px)` matches
+   `TILT_PERSPECTIVE`. */
+.pressPane {
+  position: relative;
+  width: calc(100% - 20px);
+  height: calc(100% - 18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: color-mix(in srgb, rgb(255 255 255) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  transform-style: preserve-3d;
+  animation: dsh-aqua-sample-press 5.4s ease-in-out infinite;
+}
+
+:global(body[data-ds-dark-theme]) .pressPane {
+  border-color: rgba(148, 180, 220, 0.3);
+  background: color-mix(in srgb, rgb(26 38 56) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.pressDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-business-primary);
+  opacity: 0.55;
+}
+
+@keyframes dsh-aqua-sample-press {
+  0%, 100% {
+    transform: perspective(800px) rotateX(0.0175rad) rotateY(-0.0175rad);
+  }
+  25% {
+    transform: perspective(800px) rotateX(0.0175rad) rotateY(0.0175rad);
+  }
+  50% {
+    transform: perspective(800px) rotateX(-0.0175rad) rotateY(0.0175rad);
+  }
+  75% {
+    transform: perspective(800px) rotateX(-0.0175rad) rotateY(-0.0175rad);
+  }
+}
+
 
 /* ---------- The switch ---------- */
 

@@ -994,6 +994,20 @@
   height: 100%;
 }
 
+/* The same whale, drawn as a sample inside the theme page's card. It fills the
+   box its caller gives it instead of centring on the conversation column at a
+   floor of 220px, and it keeps `mix-blend-mode: normal` — `screen` over a glass
+   card washed the particles into the card's own fill. */
+[data-dsh-aqua] [data-dsh-aqua-whale][data-preview] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+
 /* Backdrop source: hide whichever board is not the active one. */
 [data-dsh-aqua] [data-dsh-aqua-ambient][data-background='wallpaper'] [data-dsh-aqua-fluid-canvas] {
   display: none;

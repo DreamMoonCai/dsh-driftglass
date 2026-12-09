@@ -6,8 +6,15 @@
  * aqua.module.css (and silences under prefers-reduced-motion).
  */
 
-/** The DeepSeek brand fish silhouette (exact figma extract, scaled down). */
-const FISH_PATH = 'M22.9168 1.43018C22.6713 1.31018 22.5658 1.53918 22.4223 1.65519C22.3733 1.69269 22.3318 1.74169 '
+/**
+ * The DeepSeek brand fish silhouette (exact figma extract, scaled down).
+ *
+ * Exported because it is the identity of both decorations that draw a fish: the
+ * drifting critters and the particle whale (which samples this same path). The
+ * page's samples must draw THIS shape — a generic fish outline is a different
+ * animal, and the review caught the difference immediately.
+ */
+export const FISH_PATH = 'M22.9168 1.43018C22.6713 1.31018 22.5658 1.53918 22.4223 1.65519C22.3733 1.69269 22.3318 1.74169 '
   + '22.2903 1.78669C21.9317 2.1697 21.5127 2.42121 20.9657 2.39121C20.1657 2.34621 19.4827 2.59771 18.8787 3.20973'
   + 'C18.7502 2.45521 18.3236 2.0047 17.6746 1.71569C17.3351 1.56568 16.9916 1.41518 16.7536 1.08867C16.5876 0.856163 '
   + '16.5421 0.597155 16.4591 0.341647C16.4061 0.187643 16.3536 0.0301382 16.1761 0.00363739C15.9836 -0.0263635 15.9081 '
