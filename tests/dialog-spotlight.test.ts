@@ -38,6 +38,34 @@ describe('dialogs join the spotlight panes', () => {
     expect(stamper).toContain('body > [role="dialog"]')
     expect(stamper).toContain('body > [role="presentation"] > [role="dialog"]')
   })
+
+  it('stamps the dialog the document portal wraps', () => {
+    // 0.2.3-alpha.4 grew a third shape: the renderer's `createDocumentPortal`
+    // mounts a `div[data-document-portal]` (display: contents) on <body> and
+    // puts the presentation layer inside it. Every selector above is a
+    // direct-child chain, so all of them stopped matching at once and the
+    // settings sheet silently lost its glow AND its press. Measured live: the
+    // sheet's ancestors are
+    // `body > div[data-document-portal] > div[role='presentation'] >
+    // div[role='dialog'][aria-modal]`.
+    expect(stamper).toContain('body > [data-document-portal] > [role="presentation"] > [role="dialog"]')
+  })
+
+  it('matches the live portal chain', () => {
+    // Keep the selector honest against jsdom, not just the source text: stamp
+    // the sheet through the real chain and assert the attribute lands.
+    document.body.innerHTML = `
+      <div data-document-portal>
+        <div role="presentation">
+          <div role="dialog" aria-modal="true"></div>
+        </div>
+      </div>`
+    const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!
+    const selector = /body > \[data-document-portal\] > \[role="presentation"\] > \[role="dialog"\][^']*'/
+      .exec(stamper)
+    expect(selector).not.toBeNull()
+    expect(sheet.matches(selector![0].replace(/'$/, ''))).toBe(true)
+  })
   it('keeps the dialog material on ::before', () => {
     // The glow overlay is a z-index -1 child of the pane. A fill painted on
     // the element itself would cover it, so the glass has to sit behind —

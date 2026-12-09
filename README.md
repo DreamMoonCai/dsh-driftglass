@@ -5,7 +5,7 @@
 **给 DeepSeek Harness 桌面端与网页端的一层深海玻璃。** Driftglass 把界面变成浮在实时流体背景上的磨砂玻璃片，也可以换成你自己的图片或视频壁纸。它是一个插件：DSH 源码一行不改，一个开关就能回到原生界面。
 
 <p align="center">
-  <img alt="DSH 0.2.3-alpha.2" src="https://img.shields.io/badge/DSH-0.2.3--alpha.2-0f766e?style=flat-square">
+  <img alt="DSH 0.2.2+" src="https://img.shields.io/badge/DSH-0.2.2%2B-0f766e?style=flat-square">
   <img alt="版本 1.6.4" src="https://img.shields.io/badge/version-1.6.4-0b3b4a?style=flat-square">
   <img alt="AGPL-3.0 许可" src="https://img.shields.io/badge/license-AGPL--3.0-0f766e?style=flat-square">
   <img alt="Desktop 与 Web" src="https://img.shields.io/badge/platform-Desktop%20%2B%20Web-134e4a?style=flat-square">
@@ -26,7 +26,7 @@ Driftglass 是一个 fork 链的末端：[WYH66666666 的 Aqua v1.3.0](https://g
 
 | 方面 | 相对 v1.5.0 基线 |
 | --- | --- |
-| **DSH 0.2.3** | 从 0.2.2-rc.1 适配到 0.2.3-alpha.2：dockkit 把 CSS Module 改名，右侧工作台的 seam 改为读 `data-dockkit-*` 属性；manifest 的 `engines.dsh` 提到 `>=0.2.3-alpha.2 <0.3.0-0`，并加了双向边界测试。 |
+| **DSH 0.2.3** | 从 0.2.2-rc.1 适配到 0.2.3：dockkit 把 CSS Module 改名，右侧工作台的 seam 改为读 `data-dockkit-*` 属性。`engines.dsh` 保持 `>=0.2.2-rc.1 <0.3.0-0`，0.2.2 及其后的每次发布都能装；验证通过的版本是 0.2.3-alpha.4。 |
 | **侧栏压感** | 左侧大卡片加入悬停倾斜。它的两个 `position: fixed` 标题栏按钮在按压期间被临时挂到 `<body>`，因此不会跟着卡片旋转错位；松开与归位在同一帧完成。 |
 | **会话面板** | 环境卡片从两张拼图变成一张玻璃：共用一套材质、悬停用阴影表达按压而不是加 transform，右侧滚动条槽保留自己的宽度。 |
 | **原生下拉框** | `<select>` 弹出层原本是系统白板。用 `appearance: base-select`（`@supports` 守卫）把它拉进页面，`::picker(select)`、`option`、`::checkmark` 套上同一套磨砂配方，展开时从 0.96 升起。 |
@@ -49,7 +49,7 @@ Driftglass 是一个 fork 链的末端：[WYH66666666 的 Aqua v1.3.0](https://g
 
 | 方面 | 相对 v1.3.0 基线 |
 | --- | --- |
-| **DSH 0.2.3-alpha.2** | 适配重做后的通用设置（入口排在字号大小之后）和右侧工作台，右侧面板也变成同款玻璃卡片；安装与主题切换路径有回归测试。 |
+| **DSH 0.2.3-alpha.4** | 适配重做后的通用设置（入口排在字号大小之后）和右侧工作台，右侧面板也变成同款玻璃卡片；安装与主题切换路径有回归测试。 |
 | **桌面背景** | 遮住流体/壁纸的不透明中栏没了：背景现在铺到悬浮卡片后面的页面边缘。 |
 | **主面板** | 定时任务页和插件管理页加入悬浮卡片家族。插件页保留自己的滚动容器和稳定的滚动条槽。 |
 | **壁纸** | 浅色和深色各自保存图片或视频，也各自有一套模糊、磨砂和亮度参数。 |
@@ -150,7 +150,7 @@ Chromium 可以记住视频文件的授权；其他浏览器会回落到本地�
 
 ### 要求
 
-- **DSH 0.2.3-alpha.2 或更高，但低于 0.3.0**（manifest 声明 `>=0.2.3-alpha.2 <0.3.0-0`），桌面端或网页端。已在 0.2.3-alpha.2 上验证安装。
+- **DSH 0.2.2 或更高，但低于 0.3.0**（manifest 声明 `>=0.2.2-rc.1 <0.3.0-0`），桌面端或网页端。从 0.2.2 起的每个版本都能安装；验证通过的版本是 0.2.3-alpha.4。
 - 用户机器不需要构建工具：编译好的客户端已提交在 `lib/`。
 - 只有开发才需要 Node.js 24。
 
@@ -209,7 +209,7 @@ powershell -ExecutionPolicy Bypass -Command "Invoke-WebRequest 'https://github.c
 
 | | |
 | --- | --- |
-| **DSH** | 0.2.3-alpha.2 或更高，低于 0.3.0（`>=0.2.3-alpha.2 <0.3.0-0`） |
+| **DSH** | 0.2.2 或更高，低于 0.3.0（`>=0.2.2-rc.1 <0.3.0-0`）；已在 0.2.3-alpha.4 上验证 |
 | **宿主** | 桌面端和网页端 |
 | **浏览器** | 视频壁纸推荐 Chromium；其他浏览器回落到存储副本 |
 | **其他插件** | 兼容模式会把玻璃材质扩展到第三方界面 |

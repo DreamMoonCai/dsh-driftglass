@@ -85,11 +85,20 @@ const SEAMS: readonly Seam[] = [
   // <body> that this skin paints as glass, so they take the same glow and
   // press as the cards.
   //
+  // The portal chain is `body > [data-document-portal] > [role='presentation']
+  // > [role='dialog']`. That middle wrapper is the host's `createDocumentPortal`
+  // layer (`display: contents`), and it is what the shapes below have to allow
+  // for: 0.2.3-alpha.4 added it, and the old `body > [role='presentation'] >
+  // [role='dialog']` form is a direct-child chain, so it stopped matching and the
+  // sheet lost both its glow and its press. `:not([role='dialog'])` keeps the
+  // selector anchored to the outermost layer, so a dialog nested inside another
+  // dialog's body is not stamped twice.
+  //
   // The image viewer is excluded here. Its `role='dialog'` is a full-viewport
   // backdrop (`XwvSfW_backdrop`, `position: fixed; inset: 0`) that owns nothing
   // but the dim; washing it with the sheet fill painted the whole window. The
   // pane the pointer should answer is the picture inside it, stamped below.
-  { attribute: 'data-dsh-aqua-spot', selector: 'body > [role="dialog"]:not([class*="backdrop"]), body > [role="presentation"] > [role="dialog"]:not([class*="backdrop"])' },
+  { attribute: 'data-dsh-aqua-spot', selector: 'body > [role="dialog"]:not([class*="backdrop"]), body > [data-document-portal] > [role="presentation"] > [role="dialog"]:not([class*="backdrop"]), body > [role="presentation"] > [role="dialog"]:not([class*="backdrop"])' },
   // The image viewer's picture: the surface the pointer should answer in that
   // layer. Scoped through the backdrop's own class so a settings dialog that
   // happens to contain an image is never picked up.
@@ -113,7 +122,9 @@ const SEAMS: readonly Seam[] = [
   // card, which is already a spot, and pressing the list separately would fight
   // the card's own press mid-gesture.
   { attribute: 'data-dsh-aqua-pressable', selector: '[role="menu"]:not([data-composer-card] *), [role="listbox"]:not([data-composer-card] *)' },
-  { attribute: 'data-dsh-aqua-pressable', selector: 'body > [role="dialog"][style*="position-anchor"], body > [role="dialog"][style*="positionAnchor"]' },
+  // An anchored sheet (`position-anchor`, i.e. a CSS-anchor-positioned popup)
+  // reaches <body> through the same document portal the dialogs use.
+  { attribute: 'data-dsh-aqua-pressable', selector: 'body > [role="dialog"][style*="position-anchor"], body > [role="dialog"][style*="positionAnchor"], body > [data-document-portal] > [role="dialog"][style*="position-anchor"], body > [data-document-portal] > [role="dialog"][style*="positionAnchor"]' },
 ]
 
 function stamp(seam: Seam): void {

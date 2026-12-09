@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- Stamp the dialog the document portal wraps. 0.2.3-alpha.4 put a new
+  `div[data-document-portal]` (`display: contents`, the renderer's
+  `createDocumentPortal` layer) between `<body>` and the presentation wrapper, so
+  the sheet's ancestors became
+  `body > [data-document-portal] > [role='presentation'] > [role='dialog']`.
+  Every dialog seam was a direct-child chain, so all of them stopped matching at
+  once: the settings sheet lost its cursor glow and its hover press, and an
+  anchored sheet lost its press. Both portal shapes are now listed, so the sheet
+  answers the pointer again on every release that has either layout.
+- Widen the install range to `>=0.2.2-rc.1 <0.3.0-0`. The client is built
+  against the 0.2.2-rc.1 packages, so 0.2.2 and everything after it installs;
+  the build the skin is verified on is 0.2.3-alpha.4. The README badges, the
+  requirement lines and the boundary test follow the same range.
 - Let the plugin page keep its own scrollport and its own title row. The card
   put a second `overflow: auto` between the host's page body and the sticky
   title bar, and it re-padded that bar's `<header>`. The host measures that row

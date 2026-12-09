@@ -5,7 +5,7 @@ English | [中文](README.md)
 **Deep-sea glass for the DeepSeek Harness desktop and web UI.** Driftglass turns the shell into floating frosted panes over a living fluid backdrop — or over your own image or video wallpaper. It is a plugin: DSH's source stays untouched, and one switch puts the stock interface back.
 
 <p align="center">
-  <img alt="DSH 0.2.3-alpha.2" src="https://img.shields.io/badge/DSH-0.2.3--alpha.2-0f766e?style=flat-square">
+  <img alt="DSH 0.2.2+" src="https://img.shields.io/badge/DSH-0.2.2%2B-0f766e?style=flat-square">
   <img alt="Version 1.6.4" src="https://img.shields.io/badge/version-1.6.4-0b3b4a?style=flat-square">
   <img alt="AGPL-3.0 license" src="https://img.shields.io/badge/license-AGPL--3.0-0f766e?style=flat-square">
   <img alt="Desktop and Web" src="https://img.shields.io/badge/platform-Desktop%20%2B%20Web-134e4a?style=flat-square">
@@ -26,7 +26,7 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 
 | Area | Since the v1.5.0 baseline |
 | --- | --- |
-| **DSH 0.2.3** | Adapted from 0.2.2-rc.1 to 0.2.3-alpha.2: dockkit renamed its CSS modules, so the right workbench seams now key off the `data-dockkit-*` attributes; `engines.dsh` moves to `>=0.2.3-alpha.2 <0.3.0-0` with a two-sided boundary test. |
+| **DSH 0.2.3** | Adapted from 0.2.2-rc.1 to 0.2.3: dockkit renamed its CSS modules, so the right workbench seams now key off the `data-dockkit-*` attributes. `engines.dsh` stays `>=0.2.2-rc.1 <0.3.0-0`, so 0.2.2 and every release after it install; the verified build is 0.2.3-alpha.4. |
 | **Sidebar press** | The left card tilts with the others. Its two `position: fixed` titlebar buttons are lifted to `<body>` during a press so they keep resolving against the viewport, and the release and the restore land in the same frame. |
 | **Session panel** | The environment card becomes one pane of glass: one material, a press expressed by shadow instead of a transform, and the host's scrollbar lane kept at its own width. |
 | **Native selects** | The `<select>` popup was a system white sheet. `appearance: base-select` (behind `@supports`) renders it in the page so `::picker(select)`, `option` and `::checkmark` take the same frosted recipe, rising from 0.96 on open. |
@@ -49,7 +49,7 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 
 | Area | Since the v1.3.0 baseline |
 | --- | --- |
-| **DSH 0.2.3-alpha.2** | Rebuilt for the redesigned General settings (the row sits right after Font size) and the new right workbench, which now shares the same glass card; installation and the theme switch are covered by regression tests. |
+| **DSH 0.2.3-alpha.4** | Rebuilt for the redesigned General settings (the row sits right after Font size) and the new right workbench, which now shares the same glass card; installation and the theme switch are covered by regression tests. |
 | **Desktop backdrop** | The opaque center column is gone: the fluid or wallpaper now reaches the page edge behind the floating cards. |
 | **Main panels** | Scheduled tasks and the plugin manager join the floating-card family. The plugin page keeps its own scrollport and a stable scrollbar gutter. |
 | **Wallpapers** | Light and dark each keep their own image or video, plus their own blur, frost and brightness. |
@@ -150,7 +150,7 @@ Everything lives under **Settings → General → Appearance → Glass theme**. 
 
 ### Requirements
 
-- **DSH 0.2.3-alpha.2 or later but below 0.3.0** (the manifest declares `>=0.2.3-alpha.2 <0.3.0-0`), Desktop or Web. Install-verified on 0.2.3-alpha.2.
+- **DSH 0.2.2 or later but below 0.3.0** (the manifest declares `>=0.2.2-rc.1 <0.3.0-0`), Desktop or Web. Every release from 0.2.2 on installs; the verified build is 0.2.3-alpha.4.
 - No build tools on the user machine: the compiled client in `lib/` is committed.
 - Node.js 24 only for development.
 
@@ -210,7 +210,7 @@ Open **Settings → General → Appearance**. The master switch sits under **Gla
 
 | | |
 | --- | --- |
-| **DSH** | 0.2.3-alpha.2 or later, below 0.3.0 (`>=0.2.3-alpha.2 <0.3.0-0`) |
+| **DSH** | 0.2.2 or later, below 0.3.0 (`>=0.2.2-rc.1 <0.3.0-0`); verified on 0.2.3-alpha.4 |
 | **Hosts** | Desktop and Web |
 | **Browsers** | Chromium recommended for video wallpapers; other browsers fall back to a stored copy |
 | **Other plugins** | Compatibility mode extends the glass material to third-party surfaces |
