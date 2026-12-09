@@ -1854,7 +1854,12 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 10px 34px rgba(19, 45, 83, 0.16);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
-  overflow: hidden;
+  /* `clip`, not `hidden`: the corner has to cut the page body's scrollbar and
+     its rows, but `hidden` would also make the card a scroll container of its
+     own — programmatically scrollable, so anything that scrolls an offscreen
+     child into view (focus, `scrollIntoView`) could shift the page sideways
+     inside the card. `clip` forbids scrolling outright. */
+  overflow: clip;
 }
 
 [data-dsh-float] body[data-ds-dark-theme] section[data-plugin-panel] {

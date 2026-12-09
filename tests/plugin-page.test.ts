@@ -95,10 +95,10 @@ describe('plugin manager page card', () => {
 
   it('clips instead of scrolling, so the page body stays the only scrollport', () => {
     const style = getComputedStyle(mount())
-    expect(style.overflow).toBe('hidden')
+    expect(style.overflow).toBe('clip')
     // The host's page body is the scroller; it reserves the gutter itself.
     const rule = declarationsOf('[data-dsh-float] section[data-plugin-panel] {')
-    expect(rule).not.toMatch(/overflow:\s*auto/)
+    expect(rule).not.toMatch(/overflow:\s*(auto|hidden)/)
     expect(rule).not.toMatch(/scrollbar-gutter/)
   })
 
