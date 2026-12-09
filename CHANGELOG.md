@@ -1,6 +1,31 @@
 # Changelog
 
 ## Unreleased
+- Draw the theme page's samples with the real renderers, and take the effect
+  tunables out of the build. The six samples were static SVG drawings; a drawing
+  drifts away from the effect the moment either is tuned.
+  - 粒子鲸鱼 and 网状交互 mount the same `mountWhale` / `mountMesh` the ambient
+    scene runs. `mountWhale` grew a `preview` flag: without it the engine centres
+    on `[data-phase]` at a 220px floor and screen-blends, which inside a card
+    throws the particles out of the frame.
+  - 小魚 is real markup, built from the same `FISH_PATH` the critters drift with
+    and reusing the shared swim / bubble / plankton keyframes. (A generic fish
+    outline was the first attempt — it is a different animal.)
+  - 鼠标辉光 and 悬停下压 are scripted loops over the real CSS: the same
+    `radial-gradient(180px at …)` with `--dsh-aqua-spot-color`, and the same
+    `perspective(800px) rotateX(-2*dy*TILT) rotateY(2*dx*TILT)` at
+    `TILT_MAX = 0.0175`. Neither reads the pointer, so the loop demonstrates one
+    position instead of fighting the cursor.
+  - The edge fade moved to the bottom of 背景效果: a backdrop treatment with
+    nothing to preview does not need a third card on the hover page.
+  - Every tunable is a CSS custom property now (`effect-params.ts`), read off the
+    element the renderer was mounted into. `SPACING`, `REPEL_RADIUS`,
+    `REPEL_FORCE`, `LINE_GAP`, `DOT_RADIUS` and the whale's size share were
+    module constants, and a constant can only change by editing a build. The mesh
+    re-reads every frame and rebuilds only when spacing moves; the sample frame
+    sets its own smaller values, so a 78px window shows two rows of a 26px grid.
+    A future slider writes the property the way `--dsh-aqua-blur` is written, and
+    both the decoration and every sample follow it live.
 - Rebuild the theme page around four pages, behind a head card. The page used to
   be the Settings row carried onto a page: every group stacked in one column, a
   mode picker on top, and two wallpaper blocks side by side. It is now a head
