@@ -172,6 +172,49 @@ describe('the sample stage shows what the knobs do', () => {
   })
 })
 
+describe('the slider is poured glass, not a native bar', () => {
+  it('paints its own trough, water and grip', () => {
+    // `accent-color` draws a flat 4px bar with a round cap on one end: the one
+    // control on the page that still looked like a browser default.
+    expect(css).toContain('.sliderTrack')
+    expect(css).toContain('.sliderWater')
+    // Taller and rounded, as asked.
+    expect(bodyOf('.sliderTrack')).toMatch(/inset: 8px 0/)
+    expect(bodyOf('.sliderTrack')).toMatch(/border-radius: 6px/)
+  })
+
+  it('fills the run from the value, so the water and the number agree', () => {
+    const controls = readFileSync(resolve(process.cwd(), 'src/client/AquaControls.tsx'), 'utf8')
+    // Measured from the value rather than from the thumb position, so typing in
+    // the number box moves the water too.
+    expect(controls).toContain('(value - min) / (max - min)')
+    expect(controls).toContain('width: `${share * 100}%`')
+  })
+
+  it('keeps the native input on top for the whole interaction surface', () => {
+    // Drag, arrow keys and click-to-jump all still come from the real input; it
+    // is only made invisible.
+    expect(bodyOf('.slider')).toMatch(/appearance: none/)
+    expect(bodyOf('.slider')).toMatch(/z-index: 1/)
+    expect(bodyOf('.sliderTrack')).toMatch(/pointer-events: none/)
+  })
+
+  it('uses a vertical grip instead of a dot', () => {
+    // 12x22 rounded bar, not a circle: a circle cannot read as a grip on a
+    // 10px-tall trough.
+    const thumb = css.slice(css.indexOf('::-webkit-slider-thumb'))
+    expect(thumb).toContain('width: 12px')
+    expect(thumb).toContain('height: 22px')
+    expect(thumb).toContain('border-radius: 6px')
+  })
+
+  it('carries a dark pair for the trough and the grip', () => {
+    expect(css).toContain(':global(body[data-ds-dark-theme]) .sliderTrack')
+    expect(css).toContain(':global(body[data-ds-dark-theme]) .slider::-webkit-slider-thumb')
+    expect(css).toContain(':global(body[data-ds-dark-theme]) .sliderWater')
+  })
+})
+
 describe('the wallpaper branch edits the scheme on screen', () => {
   it('renders one slot, chosen by the resolved scheme', () => {
     // Two blocks meant editing a slot whose effect could not be seen.

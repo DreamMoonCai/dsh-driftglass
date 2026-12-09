@@ -572,10 +572,147 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.slider {
+/* ---------- Slider ---------- */
+
+/* A poured-glass trough, not a native input.
+ *
+ * `accent-color` draws a flat 4px bar with a round cap on one end — the one
+ * control on the page that still looked like a browser default. The trough here
+ * is a translucent well with an inner shadow (so it reads as a recess in the
+ * card), the filled run is water in that well, and the grip is a vertical bar
+ * rather than a dot.
+ *
+ * The native input stays on top and keeps the whole interaction surface (drag,
+ * arrow keys, click-to-jump); it is only made invisible. Its thumb is still
+ * given a width so the browser's own 0-100% mapping lines up with the painted
+ * water, otherwise the two would drift apart by half a thumb. */
+.sliderWrap {
+  position: relative;
   flex: 1;
   min-width: 0;
-  accent-color: var(--dsw-alias-state-business-primary);
+  display: flex;
+  align-items: center;
+  height: 26px;
+}
+
+.sliderTrack {
+  position: absolute;
+  inset: 8px 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 3px rgba(19, 45, 83, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:global(body[data-ds-dark-theme]) .sliderTrack {
+  background: color-mix(in srgb, rgb(8 15 26) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* The filled run: a lit column of water with a highline along its top and a
+   brighter meniscus at the leading edge. */
+.sliderWater {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, #7fb4f2, var(--dsw-alias-state-business-primary) 58%, #2f6cc4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 0 10px color-mix(in srgb, var(--dsw-alias-state-business-primary) 42%, transparent);
+  transition: width 0.08s linear;
+}
+
+:global(body[data-ds-dark-theme]) .sliderWater {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, #8fc0ff, #5c8fe0 58%, #335f9e);
+}
+
+/* The real control: transparent, on top, full hit area. */
+.slider {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 26px;
+  background: transparent;
+}
+
+.slider::-moz-range-track {
+  height: 26px;
+  background: transparent;
+}
+
+/* Grip: a vertical bar with a glass bead's shading, not a dot. Width is fixed
+   so the browser's thumb offset and the painted water agree. */
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 12px;
+  height: 22px;
+  margin-top: 2px;
+  border: 1px solid rgba(19, 45, 83, 0.28);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, #ffffff, #eaf1fa 48%, #cfdcee);
+  box-shadow:
+    0 1px 3px rgba(19, 45, 83, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(19, 45, 83, 0.18);
+}
+
+.slider::-moz-range-thumb {
+  width: 12px;
+  height: 22px;
+  border: 1px solid rgba(19, 45, 83, 0.28);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, #ffffff, #eaf1fa 48%, #cfdcee);
+  box-shadow:
+    0 1px 3px rgba(19, 45, 83, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+:global(body[data-ds-dark-theme]) .slider::-webkit-slider-thumb {
+  border-color: rgba(148, 180, 220, 0.4);
+  background: linear-gradient(180deg, #e8f1ff, #b9cde8 48%, #8fa9c9);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+:global(body[data-ds-dark-theme]) .slider::-moz-range-thumb {
+  border-color: rgba(148, 180, 220, 0.4);
+  background: linear-gradient(180deg, #e8f1ff, #b9cde8 48%, #8fa9c9);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+    0 1px 3px rgba(19, 45, 83, 0.4);
 }
 
 .numberWrap {

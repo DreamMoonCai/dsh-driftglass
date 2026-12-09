@@ -19,22 +19,31 @@ export interface KnobProps {
 /** Render one knob row. */
 export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? n : min))
+  // The filled part of the track is painted by us rather than by the native
+  // `accent-color`, which only ever draws a flat bar. The share is measured from
+  // the value itself, so it stays right while the number box is being typed in.
+  const share = max === min ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min)))
   // The wrapping `<label>` holds TWO controls, which the label association
   // cannot disambiguate on its own; each input carries the name explicitly so
   // the slider and the box are separately addressable.
   return (
     <div className={css.knob}>
       <span className={css.knobLabel}>{label}</span>
-      <input
-        type="range"
-        aria-label={label}
-        className={css.slider}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => { onChange(clamp(Number(e.target.value))) }}
-      />
+      <span className={css.sliderWrap}>
+        <span className={css.sliderTrack} aria-hidden="true">
+          <span className={css.sliderWater} style={{ width: `${share * 100}%` }} />
+        </span>
+        <input
+          type="range"
+          aria-label={label}
+          className={css.slider}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => { onChange(clamp(Number(e.target.value))) }}
+        />
+      </span>
       <span className={css.numberWrap}>
         <input
           type="number"
