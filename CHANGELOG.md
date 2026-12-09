@@ -1,6 +1,38 @@
 # Changelog
 
 ## Unreleased
+- Rebuild the theme page around four pages, behind a head card. The page used to
+  be the Settings row carried onto a page: every group stacked in one column, a
+  mode picker on top, and two wallpaper blocks side by side. It is now a head
+  card (title, the current page's subtitle, the master switch on its right), a
+  tab strip, and four pages: 玻璃材质 / 背景效果 / 环境装饰 / 悬停效果.
+  - 玻璃材质 puts a live sample pane on a test picture and reads the blur and
+    frost knobs into it. The picture is the fix: the first build used a smooth
+    gradient, where a blur step and a frost step both moved almost no pixel, so
+    the knobs looked dead. The stage is now hard colour bands, a dense field of
+    discs and thin white stripes at three scales, built inline as an SVG data URL
+    so no asset ships and the stage works with no backdrop configured.
+  - 背景效果 picks fluid or wallpaper and shows that branch only. The wallpaper
+    branch opens with the appearance picker (light / dark / system), which writes
+    through the theme service — the same state Settings → Appearance owns — then
+    shows the ONE scheme's slot, the one painting the page. Two side-by-side
+    blocks meant editing a slot whose effect could not be seen. Brightness moves
+    into that slot and becomes the third knob on the same picture, per scheme,
+    instead of a separate card holding one number for both.
+  - 环境装饰 and 悬停效果 are one row per switch, each with the sentence that says
+    what it paints.
+  - The mode picker and the whole compatibility path are gone: the compat token
+    layer, the `data-dsh-compat` rules, `setMode`, and the mode copy. Two code
+    paths that both claim to render the skin is how they drift; `data-dsh-float`
+    is now set unconditionally. Stored background brightness migrates from the
+    single shared key to one key per scheme.
+  - The page stops looking like a form. The switch is a track and a knob rather
+    than a pill printing 开启/关闭; the cards use the skin's own glass recipe with
+    dark pairs; selected cards read as lit glass with a brand ring and a tinted
+    fill; the three appearance cells carry sun / moon / half-circle glyphs in
+    glass tiles; the wallpaper slot previews its media under its own blur and
+    frost. Every card carries `data-dsh-theme-card`, which the seam stamper turns
+    into a spotlight and press target, so the cards answer the pointer.
 - Stamp the dialog the document portal wraps. 0.2.3-alpha.4 put a new
   `div[data-document-portal]` (`display: contents`, the renderer's
   `createDocumentPortal` layer) between `<body>` and the presentation wrapper, so
