@@ -576,11 +576,15 @@
 
 /* A poured-glass trough, not a native input.
  *
- * `accent-color` draws a flat 4px bar with a round cap on one end — the one
- * control on the page that still looked like a browser default. The trough here
- * is a translucent well with an inner shadow (so it reads as a recess in the
- * card), the filled run is water in that well, and the grip is a vertical bar
- * rather than a dot.
+ * `accent-color` drew a flat 4px bar with a round cap on one end — the one
+ * control on the page that still looked like a browser default.
+ *
+ * The second pass made it worse in a different way: an inner shadow plus a
+ * top/bottom highlight pair is the neumorphism recipe, so the trough read as a
+ * plastic part pressed INTO the card and the grip as a bevelled bead sitting ON
+ * it. Liquid glass is flat translucency with one thin sheen and a soft cast, so
+ * that is what this is now: no inner shadow anywhere, one hairline to define the
+ * edge, and the only elevation is the grip's own drop shadow.
  *
  * The native input stays on top and keeps the whole interaction surface (drag,
  * arrow keys, click-to-jump); it is only made invisible. Its thumb is still
@@ -592,47 +596,44 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  height: 26px;
+  height: 40px;
 }
 
 .sliderTrack {
   position: absolute;
-  inset: 8px 0;
-  border-radius: 6px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow:
-    inset 0 1px 3px rgba(19, 45, 83, 0.22),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  inset: 10px 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(32% * var(--dsh-aqua-frost, 1)), transparent);
+  /* A hairline, not a groove: `inset 0 0 0 1px` follows the radius, and there is
+     no blur-based inner shadow to imply depth. */
+  box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.13);
   overflow: hidden;
   pointer-events: none;
 }
 
 :global(body[data-ds-dark-theme]) .sliderTrack {
-  background: color-mix(in srgb, rgb(8 15 26) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.55),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, rgb(12 20 33) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 0 0 1px rgba(148, 180, 220, 0.16);
 }
 
-/* The filled run: a lit column of water with a highline along its top and a
-   brighter meniscus at the leading edge. */
+/* The filled run: a column of water. One flat wash with a single 1px sheen along
+   the top edge and a soft outer glow — the glow is outside the element, so it
+   lights the trough instead of bevelling the water. */
 .sliderWater {
   display: block;
   height: 100%;
   border-radius: inherit;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 62%),
-    linear-gradient(180deg, #7fb4f2, var(--dsw-alias-state-business-primary) 58%, #2f6cc4);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 0 10px color-mix(in srgb, var(--dsw-alias-state-business-primary) 42%, transparent);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0.45) 1px, rgba(255, 255, 255, 0) 1px),
+    linear-gradient(90deg, #a9cdf6, #6da4e4 55%, #4b83cd);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, transparent);
   transition: width 0.08s linear;
 }
 
 :global(body[data-ds-dark-theme]) .sliderWater {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 62%),
-    linear-gradient(180deg, #8fc0ff, #5c8fe0 58%, #335f9e);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0, rgba(255, 255, 255, 0.35) 1px, rgba(255, 255, 255, 0) 1px),
+    linear-gradient(90deg, #8fc0ff, #5f93e6 55%, #3d6cb4);
 }
 
 /* The real control: transparent, on top, full hit area. */
@@ -640,7 +641,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 26px;
+  height: 40px;
   margin: 0;
   background: transparent;
   appearance: none;
@@ -649,59 +650,50 @@
 }
 
 .slider::-webkit-slider-runnable-track {
-  height: 26px;
+  height: 40px;
   background: transparent;
 }
 
 .slider::-moz-range-track {
-  height: 26px;
+  height: 40px;
   background: transparent;
 }
 
-/* Grip: a vertical bar with a glass bead's shading, not a dot. Width is fixed
-   so the browser's thumb offset and the painted water agree. */
+/* Grip: a slim vertical bar of clear glass. Transparent white with a hairline,
+   and ONLY a downward cast shadow — an inset highlight pair here is what made
+   the previous one read as a 3D bead. Width is fixed so the browser's thumb
+   offset and the painted water agree. */
 .slider::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 12px;
-  height: 22px;
-  margin-top: 2px;
-  border: 1px solid rgba(19, 45, 83, 0.28);
-  border-radius: 6px;
-  background:
-    linear-gradient(180deg, #ffffff, #eaf1fa 48%, #cfdcee);
-  box-shadow:
-    0 1px 3px rgba(19, 45, 83, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(19, 45, 83, 0.18);
+  width: 10px;
+  height: 30px;
+  margin-top: -5px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 1px 4px rgba(19, 45, 83, 0.22);
 }
 
 .slider::-moz-range-thumb {
-  width: 12px;
-  height: 22px;
-  border: 1px solid rgba(19, 45, 83, 0.28);
-  border-radius: 6px;
-  background:
-    linear-gradient(180deg, #ffffff, #eaf1fa 48%, #cfdcee);
-  box-shadow:
-    0 1px 3px rgba(19, 45, 83, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  width: 10px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 1px 4px rgba(19, 45, 83, 0.22);
 }
 
 :global(body[data-ds-dark-theme]) .slider::-webkit-slider-thumb {
-  border-color: rgba(148, 180, 220, 0.4);
-  background: linear-gradient(180deg, #e8f1ff, #b9cde8 48%, #8fa9c9);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  border-color: rgba(210, 230, 255, 0.6);
+  background: rgba(214, 232, 255, 0.5);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 :global(body[data-ds-dark-theme]) .slider::-moz-range-thumb {
-  border-color: rgba(148, 180, 220, 0.4);
-  background: linear-gradient(180deg, #e8f1ff, #b9cde8 48%, #8fa9c9);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  border-color: rgba(210, 230, 255, 0.6);
+  background: rgba(214, 232, 255, 0.5);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 .slider:focus-visible {

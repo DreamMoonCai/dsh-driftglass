@@ -178,9 +178,25 @@ describe('the slider is poured glass, not a native bar', () => {
     // control on the page that still looked like a browser default.
     expect(css).toContain('.sliderTrack')
     expect(css).toContain('.sliderWater')
-    // Taller and rounded, as asked.
-    expect(bodyOf('.sliderTrack')).toMatch(/inset: 8px 0/)
-    expect(bodyOf('.sliderTrack')).toMatch(/border-radius: 6px/)
+    // A thick bar, not a hairline: 40px row, 20px of trough.
+    expect(bodyOf('.sliderWrap')).toMatch(/height: 40px/)
+    expect(bodyOf('.sliderTrack')).toMatch(/inset: 10px 0/)
+    expect(bodyOf('.sliderTrack')).toMatch(/border-radius: 10px/)
+  })
+
+  it('stays flat, so it does not read as a moulded part', () => {
+    // The second pass used the neumorphism recipe — an inner shadow plus a
+    // top/bottom highlight pair — and the trough read as plastic pressed into
+    // the card. Glass is flat translucency with one hairline for the edge.
+    const track = bodyOf('.sliderTrack')
+    expect(track).toContain('inset 0 0 0 1px')
+    // No blurred inner shadow anywhere on the trough or the grip.
+    for (const selector of ['.sliderTrack', '.sliderWater']) {
+      expect(bodyOf(selector)).not.toMatch(/inset 0 [1-9]\d*px [1-9]/)
+    }
+    // And the grip carries no inset highlight pair.
+    const grip = css.slice(css.indexOf('::-webkit-slider-thumb'), css.indexOf('.slider:focus-visible'))
+    expect(grip).not.toMatch(/inset 0 [1-9]/)
   })
 
   it('fills the run from the value, so the water and the number agree', () => {
@@ -199,13 +215,13 @@ describe('the slider is poured glass, not a native bar', () => {
     expect(bodyOf('.sliderTrack')).toMatch(/pointer-events: none/)
   })
 
-  it('uses a vertical grip instead of a dot', () => {
-    // 12x22 rounded bar, not a circle: a circle cannot read as a grip on a
-    // 10px-tall trough.
+  it('uses a slim vertical grip instead of a dot', () => {
+    // A rounded bar taller than it is wide: a circle cannot read as a grip on a
+    // 20px trough.
     const thumb = css.slice(css.indexOf('::-webkit-slider-thumb'))
-    expect(thumb).toContain('width: 12px')
-    expect(thumb).toContain('height: 22px')
-    expect(thumb).toContain('border-radius: 6px')
+    expect(thumb).toContain('width: 10px')
+    expect(thumb).toContain('height: 30px')
+    expect(thumb).toContain('border-radius: 5px')
   })
 
   it('carries a dark pair for the trough and the grip', () => {
