@@ -804,47 +804,57 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* ---------- Switch rows (ambient / hover) ---------- */
+/* ---------- Feature cards (ambient / hover) ---------- */
 
-.rowList {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+/* A card whose switch is off. It keeps its material (the card still has to be
+   findable and clickable) but loses the sample's colour, so an off feature does
+   not look live. */
+.sectionOff {
+  opacity: 0.72;
 }
 
-.row {
+/* The sample stage inside a feature card: a recessed, short window onto the
+   effect. It is inert — `aria-hidden` on the element, and nothing in here takes
+   a pointer event — because it is a picture of the effect, not a control. */
+.sampleFrame {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
+  justify-content: center;
+  height: 78px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, rgb(255 255 255) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.1);
+  pointer-events: none;
 }
 
-.row + .row {
-  border-top: 0.5px solid rgba(19, 45, 83, 0.14);
+:global(body[data-ds-dark-theme]) .sampleFrame {
+  color: #a8cdff;
+  background: color-mix(in srgb, rgb(10 18 30) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 0 0 1px rgba(148, 180, 220, 0.14);
 }
 
-:global(body[data-ds-dark-theme]) .row + .row {
-  border-top-color: rgba(148, 180, 220, 0.14);
+/* With the feature off the sample goes grey: it still says what the switch does,
+   it just stops claiming to be doing it. */
+.sampleFrame[data-sample-off] {
+  filter: grayscale(1);
+  opacity: 0.45;
 }
 
-.rowText {
+.sampleSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* The switch sits alone on its own line, right-aligned: the samples have no
+   label column to align a row against, so a row would look stranded. */
+.featureFoot {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.rowLabel {
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary);
-}
-
-.rowDesc {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
+  justify-content: flex-end;
 }
 
 /* ---------- The switch ---------- */

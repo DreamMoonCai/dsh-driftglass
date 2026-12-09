@@ -61,8 +61,6 @@ export const zh = {
   'aqua.videoHint': '⚠️视频会自动压暗以保证文字清晰，可用模糊度和亮度调节；刷新后未自动播放时点一下“选择视频”即可恢复',
 
   // 环境装饰
-  'aqua.decorAmbient': '环境装饰',
-  'aqua.ambientHint': '这三项都画在内容后面，不影响排版与点击',
   'aqua.whale': '粒子鲸鱼',
   'aqua.whaleDesc': '聊天区中央的粒子鱼，跟随深浅色换墨色',
   'aqua.critters': '小鱼',
@@ -71,8 +69,6 @@ export const zh = {
   'aqua.meshDesc': '网站首页那张点阵，鼠标靠近会被推开',
 
   // 悬停效果
-  'aqua.decorHover': '悬停效果',
-  'aqua.hoverHint': '只作用于漂浮的玻璃面板；鼠标离开后自动复位',
   'aqua.spotlight': '鼠标辉光',
   'aqua.spotlightDesc': '指针附近的玻璃会被照亮一块',
   'aqua.press': '悬停下压',
@@ -143,18 +139,12 @@ export const en = {
   'aqua.videoBlur': 'Video blur',
   'aqua.videoBrightness': 'Video brightness',
   'aqua.videoHint': '⚠️ The video is dimmed automatically to keep text readable — adjust blur and brightness here; if it does not play after a reload, click "Choose video" once to restore access',
-
-  'aqua.decorAmbient': 'Ambient decorations',
-  'aqua.ambientHint': 'All three paint behind the content; layout and clicks are untouched',
   'aqua.whale': 'Particle whale',
   'aqua.whaleDesc': 'The particle fish at the centre of the chat area, inked per scheme',
   'aqua.critters': 'Fish',
   'aqua.crittersDesc': 'Schools, bubbles and plankton under the surface',
   'aqua.mesh': 'Interactive grid',
   'aqua.meshDesc': "The site's dot grid; the pointer pushes it away",
-
-  'aqua.decorHover': 'Hover effects',
-  'aqua.hoverHint': 'Only the floating glass panes; everything resets when the pointer leaves',
   'aqua.spotlight': 'Cursor glow',
   'aqua.spotlightDesc': 'The glass lights up near the pointer',
   'aqua.press': 'Hover press',

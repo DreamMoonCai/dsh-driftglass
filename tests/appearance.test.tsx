@@ -191,23 +191,43 @@ describe('the backdrop page', () => {
 })
 
 describe('the ambient page', () => {
-  it('renders one row per decoration, with its description', () => {
+  it('gives each decoration its own card, with a sample and a switch', () => {
+    // One card holding three rows made three separate features look like one
+    // setting with three options.
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabAmbient'] }))
     for (const name of [zh['aqua.whale'], zh['aqua.critters'], zh['aqua.mesh']]) {
-      expect(screen.getByRole('switch', { name })).toBeTruthy()
+      const card = screen.getByRole('region', { name })
+      expect(within(card).getByRole('switch', { name })).toBeTruthy()
+      // The sample is the reason the card is worth its own pane.
+      expect(card.querySelector('[data-dsh-theme-card]')).toBeNull()
+      expect(card.querySelector('svg')).toBeTruthy()
     }
-    expect(screen.getByText(zh['aqua.meshDesc'])).toBeTruthy()
+  })
+
+  it('drops the group card the three used to share', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabAmbient'] }))
+    // One region per decoration, and no fourth region wrapping them.
+    expect(screen.getAllByRole('region')).toHaveLength(3)
   })
 })
 
 describe('the hover page', () => {
-  it('renders the three hover effects and no ambient switch', () => {
+  it('gives each effect its own card, with a sample and a switch', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
     for (const name of [zh['aqua.spotlight'], zh['aqua.press'], zh['aqua.edgeFade']]) {
-      expect(screen.getByRole('switch', { name })).toBeTruthy()
+      const card = screen.getByRole('region', { name })
+      expect(within(card).getByRole('switch', { name })).toBeTruthy()
+      expect(card.querySelector('svg')).toBeTruthy()
     }
     expect(screen.queryByRole('switch', { name: zh['aqua.mesh'] })).toBeNull()
+  })
+
+  it('drops the group card the three used to share', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
+    expect(screen.getAllByRole('region')).toHaveLength(3)
   })
 })

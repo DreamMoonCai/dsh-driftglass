@@ -7,6 +7,7 @@
  * the head card and the tab strip.
  */
 import { useRef } from 'react'
+import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { saveVideoBlob, saveVideoHandle } from './wallpaper-store.ts'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
@@ -235,9 +236,11 @@ const APPEARANCE = [
 /**
  * Page 3 — ambient decorations.
  *
- * One row per switch, each with the sentence that says what it actually
- * paints. No knobs: these are boolean and the point is deciding whether the
- * page has them at all.
+ * One CARD per decoration, not one card holding three rows: each is a separate
+ * thing the user turns on, so each gets its own pane with a sample of what it
+ * paints above the switch. The samples are static — an animated dot grid would
+ * run three canvases on a settings page — but they are drawn from the same
+ * ingredients the real decorations use, so the preview is recognisable.
  * @param props - the page's injected setters and store.
  * @returns the ambient page.
  */
@@ -248,20 +251,36 @@ export function AmbientPage(props: AquaPageComponentProps) {
   const mesh = useStore(s => s.mesh)
 
   return (
-    <section className={css.section} data-dsh-theme-card>
-      <div className={css.sectionTitle}>{t('aqua.decorAmbient')}</div>
-      <div className={css.sectionHint}>{t('aqua.ambientHint')}</div>
-      <div className={css.rowList}>
-        <SwitchRow label={t('aqua.whale')} desc={t('aqua.whaleDesc')} on={whale} onChange={setWhale} />
-        <SwitchRow label={t('aqua.critters')} desc={t('aqua.crittersDesc')} on={critters} onChange={setCritters} />
-        <SwitchRow label={t('aqua.mesh')} desc={t('aqua.meshDesc')} on={mesh} onChange={setMesh} />
-      </div>
-    </section>
+    <>
+      <FeatureCard
+        title={t('aqua.whale')}
+        desc={t('aqua.whaleDesc')}
+        on={whale}
+        onChange={setWhale}
+        sample={<WhaleSample />}
+      />
+      <FeatureCard
+        title={t('aqua.critters')}
+        desc={t('aqua.crittersDesc')}
+        on={critters}
+        onChange={setCritters}
+        sample={<CrittersSample />}
+      />
+      <FeatureCard
+        title={t('aqua.mesh')}
+        desc={t('aqua.meshDesc')}
+        on={mesh}
+        onChange={setMesh}
+        sample={<MeshSample />}
+      />
+    </>
   )
 }
 
 /**
  * Page 4 — hover effects.
+ *
+ * Same shape as the ambient page: one card per effect, each with its own sample.
  * @param props - the page's injected setters and store.
  * @returns the hover page.
  */
@@ -272,44 +291,69 @@ export function HoverPage(props: AquaPageComponentProps) {
   const edgeFade = useStore(s => s.edgeFade)
 
   return (
-    <section className={css.section} data-dsh-theme-card>
-      <div className={css.sectionTitle}>{t('aqua.decorHover')}</div>
-      <div className={css.sectionHint}>{t('aqua.hoverHint')}</div>
-      <div className={css.rowList}>
-        <SwitchRow label={t('aqua.spotlight')} desc={t('aqua.spotlightDesc')} on={spotlight} onChange={setSpotlight} />
-        <SwitchRow label={t('aqua.press')} desc={t('aqua.pressDesc')} on={press} onChange={setPress} />
-        <SwitchRow label={t('aqua.edgeFade')} desc={t('aqua.edgeFadeDesc')} on={edgeFade} onChange={setEdgeFade} />
-      </div>
-    </section>
+    <>
+      <FeatureCard
+        title={t('aqua.spotlight')}
+        desc={t('aqua.spotlightDesc')}
+        on={spotlight}
+        onChange={setSpotlight}
+        sample={<SpotlightSample />}
+      />
+      <FeatureCard
+        title={t('aqua.press')}
+        desc={t('aqua.pressDesc')}
+        on={press}
+        onChange={setPress}
+        sample={<PressSample />}
+      />
+      <FeatureCard
+        title={t('aqua.edgeFade')}
+        desc={t('aqua.edgeFadeDesc')}
+        on={edgeFade}
+        onChange={setEdgeFade}
+        sample={<EdgeFadeSample />}
+      />
+    </>
   )
 }
 
-/** One labelled switch row: title, one-line description, switch on the right. */
-interface SwitchRowProps {
-  label: string
+/** One feature card: title, description, a sample of the effect, then the switch. */
+interface FeatureCardProps {
+  title: string
   desc: string
   on: boolean
   onChange: (value: boolean) => void
+  /** The static preview of what the switch turns on. */
+  sample: ReactNode
 }
 
-function SwitchRow({ label, desc, on, onChange }: SwitchRowProps) {
+function FeatureCard({ title, desc, on, onChange, sample }: FeatureCardProps) {
   return (
-    <div className={css.row}>
-      <span className={css.rowText}>
-        <span className={css.rowLabel}>{label}</span>
-        <span className={css.rowDesc}>{desc}</span>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        className={on ? `${css.switch} ${css.switchOn}` : css.switch}
-        onClick={() => { onChange(!on) }}
-      >
-        <span className={css.switchKnob} />
-      </button>
-    </div>
+    <section
+      className={on ? `${css.section} ${css.sectionOff}` : css.section}
+      data-dsh-theme-card
+      aria-label={title}
+    >
+      <div className={css.sectionTitle}>{title}</div>
+      <div className={css.sectionHint}>{desc}</div>
+      {/* The sample dims with the switch: an off feature still shows what it is,
+          but it should not look live. */}
+      <div className={css.sampleFrame} aria-hidden="true" data-sample-off={on ? undefined : ''}>
+        {sample}
+      </div>
+      <div className={css.featureFoot}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={title}
+          className={on ? `${css.switch} ${css.switchOn}` : css.switch}
+          onClick={() => { onChange(!on) }}
+        >
+          <span className={css.switchKnob} />
+        </button>
+      </div>
+    </section>
   )
 }
 
@@ -552,4 +596,136 @@ function SelectedIcon() {
   return <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
     <path d="M3.5 8.4l3 3 5.8-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
+}
+
+/* ---------- Samples for the ambient and hover cards ----------
+ *
+ * All six are static SVG. The real decorations run a canvas each, and running
+ * three of them inside a settings page would cost a frame budget for a preview
+ * that only has to be recognisable. They draw from the same ingredients as the
+ * live ones — the whale's tapering body and fin, the fish's three-segment
+ * silhouette, the mesh's 90px dot pitch, the glow's radial falloff, the press's
+ * tilt, the fade's two strips — so a glance connects the sample to the effect. */
+
+/** A particle whale: body, tail and fin, drawn as the live one is. */
+function WhaleSample() {
+  return (
+    <svg viewBox="0 0 160 60" className={css.sampleSvg} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="whaleBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0.18" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M22 32c10-11 26-16 44-16 16 0 28 4 38 10l16-9-4 15 4 13-16-7c-10 6-22 9-38 9-18 0-34-5-44-15z"
+        fill="url(#whaleBody)"
+        stroke="currentColor"
+        strokeOpacity="0.5"
+        strokeWidth="1"
+      />
+      <circle cx="45" cy="27" r="1.8" fill="currentColor" fillOpacity="0.85" />
+      <circle cx="70" cy="22" r="1.1" fill="currentColor" fillOpacity="0.5" />
+      <circle cx="88" cy="30" r="0.9" fill="currentColor" fillOpacity="0.4" />
+      <circle cx="58" cy="36" r="1.3" fill="currentColor" fillOpacity="0.45" />
+    </svg>
+  )
+}
+
+/** Three fish of descending size plus two bubbles, the way the scene lays them. */
+function CrittersSample() {
+  return (
+    <svg viewBox="0 0 160 60" className={css.sampleSvg} fill="none" aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" fill="currentColor" fillOpacity="0.16">
+        <path d="M104 22c5-4 12-5 17-2l6-4-1 6 1 6-6-4c-5 3-12 2-17-2z" strokeOpacity="0.75" />
+        <path d="M30 38c4-3 9-4 13-1l5-3-1 5 1 5-5-3c-4 3-9 2-13-1z" strokeOpacity="0.6" />
+        <path d="M66 15c3-2 7-3 10-1l4-2-1 4 1 4-4-2c-3 2-7 1-10-1z" strokeOpacity="0.45" />
+      </g>
+      <circle cx="88" cy="43" r="2.6" stroke="currentColor" strokeOpacity="0.4" />
+      <circle cx="96" cy="34" r="1.7" stroke="currentColor" strokeOpacity="0.3" />
+      <circle cx="126" cy="47" r="1.4" stroke="currentColor" strokeOpacity="0.25" />
+    </svg>
+  )
+}
+
+/** The dot grid on its 90px pitch, with the lines pulled toward a pointer. */
+function MeshSample() {
+  const dots: Array<{ x: number; y: number; r: number }> = []
+  for (let y = 10; y < 60; y += 12) {
+    for (let x = 12; x < 160; x += 16) {
+      // Pull the nodes nearest the fictional pointer at (108, 30) inward, which
+      // is what the live grid does with real pointer coordinates.
+      const dx = x - 108
+      const dy = y - 30
+      const dist = Math.hypot(dx, dy)
+      const pull = dist < 34 && dist > 0 ? 5 : 0
+      dots.push({ x: x - (dx / dist) * pull, y: y - (dy / dist) * pull, r: pull > 0 ? 2.6 : 2 })
+    }
+  }
+  return (
+    <svg viewBox="0 0 160 60" className={css.sampleSvg} fill="none" aria-hidden="true">
+      {dots.map(dot => (
+        <circle key={`${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.r} fill="currentColor" fillOpacity="0.45" />
+      ))}
+      <circle cx="108" cy="30" r="15" fill="currentColor" fillOpacity="0.05" />
+    </svg>
+  )
+}
+
+/** A card with the pointer's specular pool on it. */
+function SpotlightSample() {
+  return (
+    <svg viewBox="0 0 160 60" className={css.sampleSvg} fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="spot" cx="0.38" cy="0.42" r="0.55">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect x="10" y="10" width="140" height="40" rx="10" stroke="currentColor" strokeOpacity="0.35" />
+      <rect x="10" y="10" width="140" height="40" rx="10" fill="url(#spot)" />
+      <circle cx="63" cy="27" r="2" fill="currentColor" fillOpacity="0.7" />
+    </svg>
+  )
+}
+
+/** A card seen from the side under the press: the near edge down, the far up. */
+function PressSample() {
+  return (
+    <svg viewBox="0 0 160 60" className={css.sampleSvg} fill="none" aria-hidden="true">
+      {/* The resting outline, for comparison. */}
+      <rect x="14" y="18" width="132" height="26" rx="8" stroke="currentColor" strokeOpacity="0.2" strokeDasharray="3 3" />
+      {/* The pressed pane: a trapezoid, exactly what a rotateX does to a card. */}
+      <path
+        d="M18 24h124l4 16H14z"
+        fill="currentColor"
+        fillOpacity="0.12"
+        stroke="currentColor"
+        strokeOpacity="0.65"
+        strokeLinejoin="round"
+      />
+      <circle cx="80" cy="38" r="2" fill="currentColor" fillOpacity="0.7" />
+    </svg>
+  )
+}
+
+/** The two edge strips, fading the top and the bottom of the viewport. */
+function EdgeFadeSample() {
+  return (
+    <svg viewBox="0 0 160 60" className={css.sampleSvg} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="fadeTop" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.42" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="fadeBottom" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.42" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M12 26h136M12 34h136M12 42h136" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="8" y="6" width="144" height="18" fill="url(#fadeTop)" />
+      <rect x="8" y="36" width="144" height="18" fill="url(#fadeBottom)" />
+    </svg>
+  )
 }
