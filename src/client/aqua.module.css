@@ -1546,8 +1546,15 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    edge) — the sidebar keeps its geometry, the top bar does the adjusting.
    The Windows desktop has no rail to clear: the frame collapses the column to
    a 0px track and the app paints its two controls into the titlebar band the
-   frame reserves above the grid, so the header keeps its stock inset. */
-[data-dsh-float]:not([data-windows-titlebar]) [data-dsh-frame][data-sidebar-collapsed] header {
+   frame reserves above the grid, so the header keeps its stock inset.
+
+   The CHAT header only. A page head (the plugin manager, the schedules page) is
+   aligned to its own 960px column, which already moves with the rail, and — the
+   real reason — the host measures that row on a clone appended to <body>, which
+   is outside the frame and so never matches this selector. Stepping only the
+   real row would shift it away from the numbers its title, intro and toolbar
+   are then pinned with. */
+[data-dsh-float]:not([data-windows-titlebar]) [data-dsh-frame][data-sidebar-collapsed] [data-phase='active'] header {
   margin-left: 28px;
 }
 
@@ -2401,6 +2408,15 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
+}
+
+/* The "more" list is the one head that is NOT measured: it is a direct child of
+   the section, not a row of the sticky bar, so the host never pins its parts and
+   its box model is free. It does need the top inset back — the shared header
+   recipe shortens it to 10px, which puts the breadcrumb hard against the card's
+   edge. */
+[data-dsh-float] section[data-plugin-panel] > header {
+  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
 }
 
 /* The title row is sticky (pageBar[data-natural]) and the host backs it with

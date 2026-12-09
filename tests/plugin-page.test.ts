@@ -138,6 +138,16 @@ describe('plugin manager page card', () => {
     expect(style.boxShadow).toBe('none')
   })
 
+  it('restores the top inset on the "more" head, the one head nobody measures', () => {
+    // That head is a direct child of the section, so the host never pins its
+    // parts and its box model is free — the shared header recipe's 10px top
+    // would put the breadcrumb against the card's rim.
+    const rule = declarationsOf('[data-dsh-float] section[data-plugin-panel] > header {')
+    expect(rule).toMatch(/padding-top:\s*calc\(28px \+ var\(--dsh-frame-top-clearance/)
+    // And the measured row must NOT pick this up: no descendant `header`.
+    expect(aquaCss).not.toMatch(/section\[data-plugin-panel\]\s+header\s*\{[^}]*padding:/)
+  })
+
   it('keeps the sticky title band clear while the list is at its top', () => {
     const rest = declarationsOf('[data-dsh-float] section[data-plugin-panel] [data-plugin-bar]::before {')
     expect(rest).toMatch(/background:\s*transparent/)
