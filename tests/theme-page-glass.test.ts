@@ -218,17 +218,32 @@ describe('the slider is poured glass, not a native bar', () => {
     expect(css).toContain('.sliderWater::after')
   })
 
-  it('eases the water instead of snapping it', () => {
-    // Water follows the grip. A 0.08s linear track reads as a mechanical slider.
-    expect(bodyOf('.sliderWater')).toMatch(/transition: width 0\.28s cubic-bezier/)
+  it('tracks the grip rather than lagging behind it', () => {
+    // 280ms of easing read as "the colour column responds slowly" while
+    // dragging. Fast enough to sit under the grip, still eased so a
+    // click-to-jump lands smoothly instead of teleporting.
+    expect(bodyOf('.sliderWater')).toMatch(/transition: width 0\.09s cubic-bezier/)
   })
 
-  it('fills the run from the value, so the water and the number agree', () => {
+  it('fills the run to where the browser puts the grip', () => {
     const controls = readFileSync(resolve(process.cwd(), 'src/client/AquaControls.tsx'), 'utf8')
     // Measured from the value rather than from the thumb position, so typing in
     // the number box moves the water too.
     expect(controls).toContain('(value - min) / (max - min)')
-    expect(controls).toContain('width: `${share * 100}%`')
+    // …and painted to the grip's CENTRE, which is half a grip in from each end
+    // plus the share of what is left. A plain percentage left the leading edge up
+    // to half a grip short of the handle.
+    expect(controls).toContain('const GRIP_WIDTH = 12')
+    expect(controls).toContain('calc(${GRIP_WIDTH / 2}px + ${share} * (100% - ${GRIP_WIDTH}px))')
+    expect(controls).not.toContain('width: `${share * 100}%`')
+  })
+
+  it('centres the grip on the trough', () => {
+    // `margin-top: -5px` pushed the 30px grip up by 5px inside the 40px row, so
+    // it sat above the trough's own centre line.
+    const grip = css.slice(css.indexOf('.slider::-webkit-slider-thumb'), css.indexOf('.slider::-moz-range-thumb'))
+    expect(grip).toContain('margin-top: 5px')
+    expect(grip).not.toContain('margin-top: -')
   })
 
   it('keeps the native input on top for the whole interaction surface', () => {

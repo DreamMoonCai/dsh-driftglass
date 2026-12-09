@@ -650,8 +650,10 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     inset 0 -1px 0 rgba(30, 74, 132, 0.28);
-  /* Slower and eased: water follows the grip, it does not snap to it. */
-  transition: width 0.28s cubic-bezier(0.33, 0.9, 0.24, 1);
+  /* Faster than a hover transition: the water has to track the grip, and a
+    280ms lag read as "the colour column responds slowly". It still eases, so a
+     click-to-jump lands smoothly rather than teleporting. */
+  transition: width 0.09s cubic-bezier(0.33, 0.9, 0.24, 1);
 }
 
 /* The liquid's leading face: a soft vertical highlight just inside the edge,
@@ -705,13 +707,14 @@
    it (`backdrop-filter`), carries a hairline all the way round so the edge reads,
    and has no inset highlight pair — that pair is what made the previous one read
    as a bevelled bead. Width is fixed so the browser's thumb offset and the painted
-   water agree. */
+   water agree; `margin-top` centres the 30px grip on the 40px row, which is also
+   the trough's own centre. */
 .slider::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
   width: 12px;
   height: 30px;
-  margin-top: -5px;
+  margin-top: 5px;
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.34);

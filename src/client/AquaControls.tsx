@@ -16,13 +16,20 @@ export interface KnobProps {
   onChange: (value: number) => void
 }
 
+/** The grip's width, shared with the stylesheet. */
+const GRIP_WIDTH = 12
+
 /** Render one knob row. */
 export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? n : min))
   // The filled part of the track is painted by us rather than by the native
-  // `accent-color`, which only ever draws a flat bar. The share is measured from
-  // the value itself, so it stays right while the number box is being typed in.
+  // `accent-color`, which only ever draws a flat bar.
   const share = max === min ? 0 : Math.min(1, Math.max(0, (value - min) / (max - min)))
+  // Where the browser puts the grip's CENTRE: half a grip in from each end, then
+  // the share of what is left. The water is painted to that same point, so the
+  // leading edge sits exactly under the grip at every value instead of drifting
+  // by up to half a grip.
+  const reach = `calc(${GRIP_WIDTH / 2}px + ${share} * (100% - ${GRIP_WIDTH}px))`
   // The wrapping `<label>` holds TWO controls, which the label association
   // cannot disambiguate on its own; each input carries the name explicitly so
   // the slider and the box are separately addressable.
@@ -31,7 +38,7 @@ export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps
       <span className={css.knobLabel}>{label}</span>
       <span className={css.sliderWrap}>
         <span className={css.sliderTrack} aria-hidden="true">
-          <span className={css.sliderWater} style={{ width: `${share * 100}%` }} />
+          <span className={css.sliderWater} style={{ width: reach }} />
         </span>
         <input
           type="range"
