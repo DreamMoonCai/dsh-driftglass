@@ -14,6 +14,11 @@
   `--plugin-page-inset`, capped at 960px and centred — instead of the host's
   full-bleed canvas-coloured slab across the bar. The compact bar's own
   `border-bottom` hairline is dropped where the card's edge already draws one.
+  The collapsed-sidebar nudge that clears the floating rail (`margin-left: 28px`)
+  is now scoped to the chat header: it was keyed on a bare `header`, so it moved
+  the page head too — and the page head is measured and pinned from numbers taken
+  on a clone outside the frame, so only the real row stepped and the heading slid
+  out of its clipped band.
 - Animate the release of a popup. Cards glide home on a 300ms bezier and the
   popups did not: `endPress` disabled the transition and dropped the inline
   transform in one frame. Leaving a menu is the same gesture as leaving a card,
