@@ -510,7 +510,7 @@
    and frost sliders describe an image the user cannot see. */
 .slotPreview {
   position: relative;
-  height: 92px;
+  height: 168px;
   border-radius: 10px;
   overflow: hidden;
   background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
@@ -541,7 +541,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 92px;
+  height: 168px;
   border-radius: 10px;
   border: 1px dashed rgba(19, 45, 83, 0.24);
   font-size: 12px;
@@ -571,6 +571,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  /* The row used to start at the card's left edge, so the buttons crowded the
+     title above them. They belong on the right, under the preview's own edge. */
+  justify-content: flex-end;
 }
 
 .fileInput {
@@ -893,8 +896,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 78px;
-  padding: 8px 12px;
+  height: 140px;
+  padding: 10px 14px;
   border-radius: 12px;
   overflow: hidden;
   color: var(--dsw-alias-state-business-primary);
@@ -927,6 +930,27 @@
 .featureFoot {
   display: flex;
   justify-content: flex-end;
+}
+
+/* A card with no sample: the title and its description on the left, the
+   switch on the right of the same line. A card with nothing to preview does
+   not need the extra row the sampled cards spend on one. */
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rowHead .rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rowHead .sectionHint {
+  margin-top: 0;
 }
 
 /* ---------- Live samples ----------
@@ -1052,18 +1076,27 @@
 /* The light itself: the same radial the controller writes, with its centre
    driven along a horizontal loop. `180px` is `GLOW_RADIUS`, kept in step by the
    parameter table so a future slider moves both. */
+/* The light travels. A custom property cannot be interpolated by every engine,
+   so the motion is on an element the size of the light itself: it slides across
+   the pane and the pane crops the rest. Same picture as a radial whose centre
+   moves, a fraction of the cost, and smooth in either direction. */
 .glowPane::after {
   content: '';
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 0;
+  width: var(--dsh-aqua-glow-radius, 180px);
+  height: var(--dsh-aqua-glow-radius, 180px);
+  margin-top: calc(var(--dsh-aqua-glow-radius, 180px) / -2);
+  margin-left: calc(var(--dsh-aqua-glow-radius, 180px) / -2);
+  border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(
-    var(--dsh-aqua-glow-radius, 180px)
-    at var(--glow-x, 15%) 50%,
+    closest-side,
     var(--dsh-aqua-spot-color, rgba(255, 255, 255, 0.16)),
-    transparent 70%
+    transparent 100%
   );
-  animation: dsh-aqua-sample-glow 5.4s ease-in-out infinite;
+  animation: dsh-aqua-sample-glow 6s linear infinite alternate;
 }
 
 .glowLine {
@@ -1077,9 +1110,11 @@
   width: 62%;
 }
 
+/* Linear and alternating: the light crosses at a constant speed, the way a hand
+   does, and turns around at the edges instead of parking there. */
 @keyframes dsh-aqua-sample-glow {
-  0%, 100% { --glow-x: 12%; }
-  50% { --glow-x: 88%; }
+  from { left: 0; }
+  to { left: 100%; }
 }
 
 /* ---------- Press sample ---------- */
@@ -1179,13 +1214,17 @@
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
-.switchOn {
+.switchOn,
+:global(body[data-ds-dark-theme]) .switchOn {
   border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 70%, transparent);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, white),
     var(--dsw-alias-state-business-primary)
   );
+  /* The inset shadow is the recess. Once the switch is on it must be GONE —
+     otherwise the dark scheme keeps the pressed-in look and an on switch reads
+     as off. */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 0 12px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);

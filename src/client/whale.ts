@@ -316,8 +316,13 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
       const raw = Math.min(1, Math.max(0, (elapsed - 0.3) / 2.5))
       const D = 1 - Math.pow(1 - raw, 3)
       const assembly = smoothstep(0, 1, D)
-      const targetX = (mouseNdc.x * WORLD_H) / 2
-      const targetY = (mouseNdc.y * WORLD_H) / 2
+      // Half the canvas in world units, per axis. Using WORLD_H/2 for both was
+      // only right while the holder was square: the sample is wider than tall, so
+      // the pointer pushed the particles to a point beside the fish.
+      const halfW = width / 2 / Math.max(scale, 0.0001)
+      const halfH = height / 2 / Math.max(scale, 0.0001)
+      const targetX = mouseNdc.x * halfW
+      const targetY = mouseNdc.y * halfH
       mouseWorld.x += (targetX - mouseWorld.x) * MOUSE_DECAY
       mouseWorld.y += (targetY - mouseWorld.y) * MOUSE_DECAY
       draw(assembly, elapsed)

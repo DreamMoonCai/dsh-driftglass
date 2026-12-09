@@ -19,10 +19,10 @@ export interface AquaPageInjected {
   setBlur: (value: number) => void
   /** Set the glass frost amount, 0-100. */
   setFrost: (value: number) => void
-  /** Set the fluid hue, degrees (0-360, continuous). */
-  setFluidHue: (value: number) => void
-  /** Set the fluid depth, 0-100 (continuous). */
-  setFluidDepth: (value: number) => void
+  /** Set one scheme's fluid hue, degrees (0-360). */
+  setFluidHue: (value: number, scheme?: AquaScheme) => void
+  /** Set one scheme's fluid depth, 0-100. */
+  setFluidDepth: (value: number, scheme?: AquaScheme) => void
   /** Set one scheme's background brightness, 0-100. */
   setBgBrightness: (value: number, scheme?: AquaScheme) => void
   /** Switch DSH's own appearance preference. */

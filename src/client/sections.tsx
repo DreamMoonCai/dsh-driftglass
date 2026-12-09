@@ -173,62 +173,83 @@ export function BackgroundPage(props: AquaPageComponentProps) {
         </div>
       </section>
 
+      {/* Appearance is not a wallpaper option: the fluid board is tuned per
+          scheme too, so the picker belongs above the branch. */}
+      <section className={css.section} data-dsh-theme-card>
+        <div className={css.sectionTitle}>{t('aqua.appearance')}</div>
+        <div className={css.appearanceChoices} role="group" aria-label={t('aqua.appearance')}>
+          {APPEARANCE.map(option => (
+            <button
+              key={option.id}
+              type="button"
+              className={preference === option.id ? css.appearanceActive : css.appearance}
+              aria-pressed={preference === option.id}
+              onClick={() => { setPreference(option.id) }}
+            >
+              <span className={css.appearanceGlyph}>{option.icon}</span>
+              {t(option.key)}
+            </button>
+          ))}
+        </div>
+        <div className={css.sectionHint}>
+          {preference === 'system'
+            ? `${t('aqua.appearanceHint')} · ${t(dark ? 'aqua.appearanceDark' : 'aqua.appearanceLight')}`
+            : t('aqua.appearanceHint')}
+        </div>
+      </section>
+
       {background === 'fluid' && (
         <section className={css.section} data-dsh-theme-card>
-          <div className={css.sectionTitle}>{t('aqua.backgroundFluid')}</div>
-          <Knob label={t('aqua.fluidHue')} value={fluidHue} min={0} max={360} step={1} unit="°" onChange={setFluidHue} />
-          <Knob label={t('aqua.fluidDepth')} value={fluidDepth} min={0} max={100} step={1} unit="%" onChange={setFluidDepth} />
+          <div className={css.sectionTitle}>
+            {t(activeScheme === 'light' ? 'aqua.backgroundFluidLight' : 'aqua.backgroundFluidDark')}
+          </div>
+          <div className={css.sectionHint}>{t('aqua.fluidHint')}</div>
+          <Knob
+            label={t('aqua.fluidHue')}
+            value={fluidHue[activeScheme]}
+            min={0}
+            max={360}
+            step={1}
+            unit="°"
+            onChange={(next) => { setFluidHue(next, activeScheme) }}
+          />
+          <Knob
+            label={t('aqua.fluidDepth')}
+            value={fluidDepth[activeScheme]}
+            min={0}
+            max={100}
+            step={1}
+            unit="%"
+            onChange={(next) => { setFluidDepth(next, activeScheme) }}
+          />
         </section>
       )}
 
       {background === 'wallpaper' && (
-        <>
-          <section className={css.section} data-dsh-theme-card>
-            <div className={css.sectionTitle}>{t('aqua.appearance')}</div>
-            <div className={css.appearanceChoices} role="group" aria-label={t('aqua.appearance')}>
-              {APPEARANCE.map(option => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={preference === option.id ? css.appearanceActive : css.appearance}
-                  aria-pressed={preference === option.id}
-                  onClick={() => { setPreference(option.id) }}
-                >
-                  <span className={css.appearanceGlyph}>{option.icon}</span>
-                  {t(option.key)}
-                </button>
-              ))}
-            </div>
-            <div className={css.sectionHint}>
-              {preference === 'system'
-                ? `${t('aqua.appearanceHint')} · ${t(dark ? 'aqua.appearanceDark' : 'aqua.appearanceLight')}`
-                : t('aqua.appearanceHint')}
-            </div>
-          </section>
-
-          <WallpaperSlot
-            scheme={activeScheme}
-            value={wallpapers[activeScheme]}
-            hint={t('aqua.wallpaperHint')}
-            t={t}
-            setWallpaper={setWallpaper}
-            setBackground={setBackground}
-            setWallpaperBlur={setWallpaperBlur}
-            setWallpaperFrost={setWallpaperFrost}
-            setVideoBlur={setVideoBlur}
-            setVideoBrightness={setVideoBrightness}
-            brightness={shown}
-            brightnessMin={bgMin}
-            brightnessMax={bgMax}
-            setBgBrightness={setBgBrightness}
-          />
-        </>
+        <WallpaperSlot
+          scheme={activeScheme}
+          value={wallpapers[activeScheme]}
+          hint={t('aqua.wallpaperHint')}
+          t={t}
+          setWallpaper={setWallpaper}
+          setBackground={setBackground}
+          setWallpaperBlur={setWallpaperBlur}
+          setWallpaperFrost={setWallpaperFrost}
+          setVideoBlur={setVideoBlur}
+          setVideoBrightness={setVideoBrightness}
+          brightness={shown}
+          brightnessMin={bgMin}
+          brightnessMax={bgMax}
+          setBgBrightness={setBgBrightness}
+        />
       )}
 
       <section className={css.section} data-dsh-theme-card aria-label={t('aqua.edgeFade')}>
-        <div className={css.sectionTitle}>{t('aqua.edgeFade')}</div>
-        <div className={css.sectionHint}>{t('aqua.edgeFadeDesc')}</div>
-        <div className={css.featureFoot}>
+        <div className={css.rowHead}>
+          <span className={css.rowText}>
+            <span className={css.sectionTitle}>{t('aqua.edgeFade')}</span>
+            <span className={css.sectionHint}>{t('aqua.edgeFadeDesc')}</span>
+          </span>
           <button
             type="button"
             role="switch"

@@ -140,18 +140,25 @@ describe('the backdrop page', () => {
     expect(screen.getByLabelText(zh['aqua.fluidDepth'])).toBeTruthy()
   })
 
-  it('puts the appearance picker inside the wallpaper branch only', () => {
+  it('keeps the appearance picker above both branches', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
-    expect(screen.queryByRole('button', { name: zh['aqua.appearanceSystem'] })).toBeNull()
+    // The fluid board is tuned per scheme too, so Appearance is not a wallpaper
+    // option: a fluid backdrop still has to say which scheme it is editing.
+    expect(within(screen.getByRole('group', { name: zh['aqua.appearance'] }))
+      .getByRole('button', { name: zh['aqua.appearanceSystem'] })).toBeTruthy()
 
     cleanup()
     renderPage({ background: 'wallpaper' })
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
-    const group = screen.getByRole('group', { name: zh['aqua.appearance'] })
-    expect(within(group).getByRole('button', { name: zh['aqua.appearanceLight'] })).toBeTruthy()
-    expect(within(group).getByRole('button', { name: zh['aqua.appearanceDark'] })).toBeTruthy()
-    expect(within(group).getByRole('button', { name: zh['aqua.appearanceSystem'] })).toBeTruthy()
+    expect(screen.getByRole('group', { name: zh['aqua.appearance'] })).toBeTruthy()
+  })
+
+  it('names the scheme the fluid knobs edit', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    // Two stored sets need to say which one is on screen.
+    expect(screen.getByText(zh['aqua.backgroundFluidLight'])).toBeTruthy()
   })
 
   it('writes the appearance preference through the theme service setter', () => {
@@ -187,6 +194,24 @@ describe('the backdrop page', () => {
     expect(within(slot).getByLabelText(zh['aqua.bgBrightness'])).toBeTruthy()
     expect(within(slot).getByLabelText(zh['aqua.wallpaperBlur'])).toBeTruthy()
     expect(within(slot).getByLabelText(zh['aqua.wallpaperFrost'])).toBeTruthy()
+  })
+})
+
+describe('the backdrop page stays per-scheme for BOTH sources', () => {
+  it('writes the fluid knobs to the scheme on screen', () => {
+    const { setFluidHue } = renderPage({ dark: true, fluidHue: { light: 320, dark: 200 } })
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    const knob = screen.getByLabelText(zh['aqua.fluidHue'])
+    expect((knob as HTMLInputElement).value).toBe('200')
+  })
+
+  it('shows the appearance picker even when the backdrop is fluid', () => {
+    // The fluid board is tuned per scheme too, so Appearance is not a wallpaper
+    // option — a fluid backdrop still has to say which scheme it edits.
+    renderPage({ background: 'fluid' })
+    fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
+    expect(screen.getByRole('group', { name: zh['aqua.appearance'] })).toBeTruthy()
+    expect(screen.getByRole('button', { name: zh['aqua.appearanceSystem'] })).toBeTruthy()
   })
 })
 

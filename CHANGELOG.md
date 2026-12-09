@@ -1,6 +1,33 @@
 # Changelog
 
 ## Unreleased
+- Nine follow-ups on the four-page theme page, several of them the same class of
+  bug: state that was shared between two schemes that do not share a board.
+  - Appearance is not a wallpaper option any more. The picker sits above the
+    branch, so a fluid backdrop also says which scheme it is editing — and the
+    fluid hue and depth are stored per scheme like the brightness and the
+    wallpapers already were. They shared one number, so tuning light moved dark.
+    Stored values migrate from the old shared keys.
+  - An on switch read as off in the dark scheme. The dark base rule
+    (`:global(body[data-ds-dark-theme]) .switch`) out-ranked `.switchOn`, so a
+    switch that was on kept the recessed inset shadow and only its border changed
+    colour. `.switchOn` now carries the dark selector too and drops the recess.
+  - The edge-fade switch shares its title's line instead of owning a row: a card
+    with nothing to preview does not need the extra line the sampled cards spend.
+  - The grid sample now answers the pointer. It compared window coordinates
+    against canvas-local nodes, which cancels out for the ambient canvas (it sits
+    at the viewport origin) and is hundreds of pixels off inside a card, so the
+    distance was measured against a 46px radius and nothing ever moved within it.
+  - The whale sample's pointer no longer lands beside the fish: it mapped both
+    axes through `WORLD_H / 2`, which is the half-HEIGHT only. The ambient holder
+    is square so the two agreed there; the sample is wider than tall.
+  - The glow sample travels instead of parking at the left edge. A custom property
+    cannot be interpolated everywhere, so the light is now an element the size of
+    the glow that slides across the pane at a constant speed, cropped by the pane.
+  - Sample windows are 140px tall (was 78) and the wallpaper preview 168px (was
+    92): a wave and a rotation need room to read.
+  - The wallpaper pickers and the delete button sit on the right edge, under the
+    preview, instead of crowding the title at the card's left.
 - Draw the theme page's samples with the real renderers, and take the effect
   tunables out of the build. The six samples were static SVG drawings; a drawing
   drifts away from the effect the moment either is tuned.

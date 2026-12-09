@@ -147,8 +147,11 @@ it('follows an Appearance flip without a reload', () => {
 
 it('clamps color depth to the supported 0–100 range', () => {
   const layer = createLayer('')
-  layer.setFluidDepth(200)
-  expect(layer.getSettings().fluidDepth).toBe(100)
+  // One value per scheme; 200 must come back as 100 on the slot written.
+  layer.setFluidDepth(200, 'dark')
+  expect(layer.getSettings().fluidDepth.dark).toBe(100)
+  // …and the other scheme keeps what it had.
+  expect(layer.getSettings().fluidDepth.light).toBe(25)
 })
 
 describe('cursor glow', () => {

@@ -103,6 +103,27 @@ describe('the renderers consume the properties', () => {
   })
 })
 
+describe('the pointer is mapped into the renderer\'s own space', () => {
+  it('converts the grid\'s pointer to canvas-local coordinates', () => {
+    // Window coordinates minus nothing cancels out for the ambient canvas (it sits
+    // at the viewport origin) and is hundreds of pixels off for a sample inside a
+    // card — the card\'s grid looked deaf to the pointer because the distance was
+    // measured against a 46px radius.
+    expect(meshSource).toContain('const rect = canvas.getBoundingClientRect()')
+    expect(meshSource).toContain('mouse.x = event.clientX - rect.left')
+    expect(meshSource).toContain('mouse.y = event.clientY - rect.top')
+  })
+
+  it('scales the whale\'s pointer by half the canvas per axis', () => {
+    // It used WORLD_H/2 for both axes, which is only the half-WIDTH while the
+    // holder is square. The sample is wider than tall, so the pointer pushed the
+    // particles to a point beside the fish.
+    expect(whaleSource).toContain('const halfW = width / 2 / Math.max(scale, 0.0001)')
+    expect(whaleSource).toContain('const halfH = height / 2 / Math.max(scale, 0.0001)')
+    expect(whaleSource).not.toContain('mouseNdc.x * WORLD_H) / 2')
+  })
+})
+
 describe('the samples are the real renderers', () => {
   it('mounts the same engines the ambient scene runs', () => {
     // A drawing of an effect drifts away from the effect the moment either is

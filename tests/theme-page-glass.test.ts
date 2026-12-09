@@ -73,8 +73,11 @@ describe('the switch looks like a switch', () => {
     expect(sections).not.toContain("t('aqua.enable')")
   })
 
-  it('lights the track with the brand fill when on', () => {
-    expect(bodyOf('.switchOn')).toContain('var(--dsw-alias-state-business-primary)')
+  it('lights the track with the brand fill when on, in both schemes', () => {
+    // The dark base rule out-ranked `.switchOn` on its own, so an on switch kept
+    // the recessed inset shadow and read as off.
+    expect(bodyOf('.switchOn,\n:global(body[data-ds-dark-theme]) .switchOn'))
+      .toContain('var(--dsw-alias-state-business-primary)')
   })
 })
 
@@ -270,6 +273,34 @@ describe('the slider is poured glass, not a native bar', () => {
   })
 })
 
+describe('the samples got room and motion', () => {
+  it('gives the sample window enough height for a wave or a tilt', () => {
+    // 78px showed a sliver of a 60px whale and nothing of a rotation.
+    expect(bodyOf('.sampleFrame')).toMatch(/height: 1[0-9]\dpx/)
+  })
+
+  it('gives the wallpaper preview enough height to judge a picture', () => {
+    expect(bodyOf('.slotPreview')).toMatch(/height: 1[0-9]\dpx/)
+  })
+
+  it('sends the glow across the pane at a constant speed', () => {
+    // A two-stop alternation parked the light at the left edge and read as a
+    // static hotspot; a linear pass at 50% of the containing block travels the
+    // whole card.
+    const glow = bodyOf('.glowPane::after')
+    expect(glow).toMatch(/animation: dsh-aqua-sample-glow [\d.]+s linear infinite alternate/)
+    const frames = css.slice(css.indexOf('@keyframes dsh-aqua-sample-glow'))
+    expect(frames).toContain('from { left: 0; }')
+    expect(frames).toContain('to { left: 100%; }')
+    // …and the light is the real radius, croppable by the pane.
+    expect(glow).toContain('var(--dsh-aqua-glow-radius, 180px)')
+  })
+
+  it('puts the pickers and the delete button on the right edge', () => {
+    expect(bodyOf('.pickRow')).toMatch(/justify-content: flex-end/)
+  })
+})
+
 describe('the wallpaper branch edits the scheme on screen', () => {
   it('renders one slot, chosen by the resolved scheme', () => {
     // Two blocks meant editing a slot whose effect could not be seen.
@@ -278,7 +309,7 @@ describe('the wallpaper branch edits the scheme on screen', () => {
   })
 
   it('previews the media so blur, frost and brightness have something to show', () => {
-    expect(bodyOf('.slotPreview')).toContain('height: 92px')
+    expect(bodyOf('.slotPreview')).toContain('height: 168px')
     expect(bodyOf('.slotMedia')).toContain('filter: blur(var(--dsh-aqua-wallpaper-blur, 0px))')
     expect(css).toContain('.slotVeil')
   })

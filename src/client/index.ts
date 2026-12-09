@@ -88,12 +88,12 @@ export function apply(ctx: ClientContext): void {
         layer.setFrost(frost)
         sync()
       },
-      setFluidHue: (fluidHue) => {
-        layer.setFluidHue(fluidHue)
+      setFluidHue: (fluidHue, scheme) => {
+        layer.setFluidHue(fluidHue, scheme)
         sync()
       },
-      setFluidDepth: (fluidDepth) => {
-        layer.setFluidDepth(fluidDepth)
+      setFluidDepth: (fluidDepth, scheme) => {
+        layer.setFluidDepth(fluidDepth, scheme)
         sync()
       },
       setBgBrightness: (bgBrightness, scheme) => {

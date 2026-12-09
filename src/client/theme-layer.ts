@@ -242,10 +242,17 @@ export interface AquaSettings {
   blur: number
   /** Glass fill opacity, 0-100 (50 = the shipped look; drives the frost multiplier). */
   frost: number
-  /** Fluid hue, degrees (0-360, continuous). */
-  fluidHue: number
-  /** Fluid depth, 0-100 (0 = deep saturated, 100 = pale light, continuous). */
-  fluidDepth: number
+  /**
+   * Fluid hue, degrees (0-360), one value per scheme.
+   *
+   * The light and dark boards are not the same photograph: a hue that reads as
+   * deep water on the dark canvas turns into a pale wash on the light one. They
+   * used to share one number, so tuning one moved the other; each scheme keeps
+   * its own now, exactly like the brightness and the wallpapers.
+   */
+  fluidHue: Record<AquaScheme, number>
+  /** Fluid depth, 0-100, one value per scheme (0 = deep saturated, 100 = pale). */
+  fluidDepth: Record<AquaScheme, number>
   /**
    * Background brightness, 0-100, one value per scheme (0 = pure black,
    * 50 = transparent, 100 = pure white).
@@ -296,16 +303,14 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   spotlight: true,
   press: true,
   edgeFade: true,
-  fluidHue: 320,
-  fluidDepth: 25,
+  fluidHue: { light: 320, dark: 320 },
+  fluidDepth: { light: 25, dark: 25 },
 }
 
 /** Numeric knob keys and their localStorage names. */
 const NUMERIC_KEYS = {
   blur: 'dsh.ui-aqua.blur',
   frost: 'dsh.ui-aqua.frost',
-  fluidHue: 'dsh.ui-aqua.fluidHue',
-  fluidDepth: 'dsh.ui-aqua.fluidDepth',
 } as const
 type NumericKey = keyof typeof NUMERIC_KEYS
 
@@ -324,6 +329,20 @@ const BG_BRIGHTNESS_KEYS: Record<AquaScheme, string> = {
 }
 /** The pre-split single key, read as the first-run seed for both slots. */
 const LEGACY_BG_BRIGHTNESS_KEY = 'dsh.ui-aqua.bgBrightness'
+/**
+ * Fluid knobs, one key per scheme. The single shared keys are still read as the
+ * first-run seed, so an upgrade keeps the hue and depth the user had tuned.
+ */
+const FLUID_KEYS: Record<'fluidHue' | 'fluidDepth', Record<AquaScheme, string>> = {
+  fluidHue: { light: 'dsh.ui-aqua.fluidHueLight', dark: 'dsh.ui-aqua.fluidHueDark' },
+  fluidDepth: { light: 'dsh.ui-aqua.fluidDepthLight', dark: 'dsh.ui-aqua.fluidDepthDark' },
+}
+/** The pre-split shared keys, read as the first-run seed for both slots. */
+const LEGACY_FLUID_KEYS: Record<'fluidHue' | 'fluidDepth', string> = {
+  fluidHue: 'dsh.ui-aqua.fluidHue',
+  fluidDepth: 'dsh.ui-aqua.fluidDepth',
+}
+
 /** Wallpaper slots: dark keeps the historic key, because before the split it
  *  owned the only wallpaper (an upgrade therefore lands as the dark one). */
 const WALLPAPER_KEYS: Record<AquaScheme, string> = {
@@ -346,7 +365,7 @@ const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 
 /** Clamp a numeric knob into its sane range. */
 function clampSetting(key: NumericKey, value: number): number {
-  const max = key === 'blur' ? 40 : key === 'fluidHue' ? 360 : 100
+  const max = key === 'blur' ? 40 : 100
   return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : SETTINGS_DEFAULTS[key]
 }
 
@@ -422,6 +441,42 @@ function readBgBrightness(scheme: AquaScheme): number {
 function writeBgBrightness(scheme: AquaScheme, value: number): void {
   try {
     localStorage.setItem(BG_BRIGHTNESS_KEYS[scheme], String(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
+/** Clamp one of the per-scheme fluid knobs into its range. */
+function clampSchemeSetting(key: 'fluidHue' | 'fluidDepth', value: number): number {
+  const max = key === 'fluidHue' ? 360 : 100
+  return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : SETTINGS_DEFAULTS[key].light
+}
+
+/**
+ * Read one scheme's fluid knob.
+ *
+ * Order: that scheme's own key, then the pre-split shared key (so an upgrade
+ * keeps the number the user had tuned), then the shipped default.
+ * @param key - which knob.
+ * @param scheme - whose slot.
+ * @returns the clamped value.
+ */
+function readSchemeSetting(key: 'fluidHue' | 'fluidDepth', scheme: AquaScheme): number {
+  try {
+    const own = localStorage.getItem(FLUID_KEYS[key][scheme])
+    if (own !== null) return clampSchemeSetting(key, Number(own))
+    const legacy = localStorage.getItem(LEGACY_FLUID_KEYS[key])
+    if (legacy !== null) return clampSchemeSetting(key, Number(legacy))
+    return SETTINGS_DEFAULTS[key][scheme]
+  } catch {
+    return SETTINGS_DEFAULTS[key][scheme]
+  }
+}
+
+/** Persist one scheme's fluid knob. */
+function writeSchemeSetting(key: 'fluidHue' | 'fluidDepth', scheme: AquaScheme, value: number): void {
+  try {
+    localStorage.setItem(FLUID_KEYS[key][scheme], String(value))
   } catch {
     /* in-memory state still applies */
   }
@@ -677,6 +732,8 @@ export class AquaLayer {
         const settingsChanged = key === null || Object.values<string>(NUMERIC_KEYS).includes(key)
           || key === WALLPAPER_KEYS.light || key === WALLPAPER_KEYS.dark
           || key === BG_BRIGHTNESS_KEYS.light || key === BG_BRIGHTNESS_KEYS.dark
+          || key === FLUID_KEYS.fluidHue.light || key === FLUID_KEYS.fluidHue.dark
+          || key === FLUID_KEYS.fluidDepth.light || key === FLUID_KEYS.fluidDepth.dark
           || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
           || key === EDGE_FADE_KEY
@@ -809,8 +866,8 @@ export class AquaLayer {
     this.settings = {
       blur: readSetting('blur'),
       frost: readSetting('frost'),
-      fluidHue: readSetting('fluidHue'),
-      fluidDepth: readSetting('fluidDepth'),
+      fluidHue: { light: readSchemeSetting('fluidHue', 'light'), dark: readSchemeSetting('fluidHue', 'dark') },
+      fluidDepth: { light: readSchemeSetting('fluidDepth', 'light'), dark: readSchemeSetting('fluidDepth', 'dark') },
       bgBrightness: { light: readBgBrightness('light'), dark: readBgBrightness('dark') },
       background: readBackground(),
       wallpapers: readWallpapers(),
@@ -849,24 +906,32 @@ export class AquaLayer {
     if (this.enabled) this.applySettings()
   }
 
-  /** Set the fluid hue (degrees, continuous). */
-  setFluidHue(value: number): void {
-    const next = clampSetting('fluidHue', value)
-    if (next === this.settings.fluidHue) return
-    this.settings.fluidHue = next
-    writeSetting('fluidHue', next)
+  /**
+   * Set one scheme's fluid hue (degrees).
+   * @param value - the hue, clamped to 0-360.
+   * @param scheme - whose slot to write; defaults to the painting scheme.
+   */
+  setFluidHue(value: number, scheme: AquaScheme = this.scheme()): void {
+    const next = clampSchemeSetting('fluidHue', value)
+    if (next === this.settings.fluidHue[scheme]) return
+    this.settings.fluidHue = { ...this.settings.fluidHue, [scheme]: next }
+    writeSchemeSetting('fluidHue', scheme, next)
     if (this.enabled) {
       this.applySettings()
       this.applyFluidPalettes()
     }
   }
 
-  /** Set the fluid depth (0-100, continuous: deep ↔ pale). */
-  setFluidDepth(value: number): void {
-    const next = clampSetting('fluidDepth', value)
-    if (next === this.settings.fluidDepth) return
-    this.settings.fluidDepth = next
-    writeSetting('fluidDepth', next)
+  /**
+   * Set one scheme's fluid depth (0-100: deep ↔ pale).
+   * @param value - the depth, clamped to 0-100.
+   * @param scheme - whose slot to write; defaults to the painting scheme.
+   */
+  setFluidDepth(value: number, scheme: AquaScheme = this.scheme()): void {
+    const next = clampSchemeSetting('fluidDepth', value)
+    if (next === this.settings.fluidDepth[scheme]) return
+    this.settings.fluidDepth = { ...this.settings.fluidDepth, [scheme]: next }
+    writeSchemeSetting('fluidDepth', scheme, next)
     if (this.enabled) this.applyFluidPalettes()
   }
 
@@ -1286,7 +1351,11 @@ export class AquaLayer {
   private fluidParams(): FluidParams {
     // Continuous hue + depth drive the palette through HSL interpolation —
     // the depth lives in the colors, so the canvas needs no global filter.
-    return { ...SITE_FLUID_PARAMS, ...fluidToneColors(this.dark, this.settings.fluidHue, this.settings.fluidDepth) }
+    const scheme = this.scheme()
+    return {
+      ...SITE_FLUID_PARAMS,
+      ...fluidToneColors(this.dark, this.settings.fluidHue[scheme], this.settings.fluidDepth[scheme]),
+    }
   }
 
   private applyFluidPalettes(): void {

@@ -162,8 +162,12 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
 
   const onMove = (event: PointerEvent): void => {
     if (reduced || coarse) return
-    mouse.x = event.clientX
-    mouse.y = event.clientY
+    const rect = canvas.getBoundingClientRect()
+    // Canvas-local, because the node positions are: the ambient canvas sits at
+    // the viewport origin so the two agree there, and a sample inside a card is
+    // only correct with this conversion.
+    mouse.x = event.clientX - rect.left
+    mouse.y = event.clientY - rect.top
     wake()
   }
   if (!reduced && !coarse) window.addEventListener('pointermove', onMove, { passive: true })

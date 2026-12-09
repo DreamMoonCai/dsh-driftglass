@@ -20,10 +20,10 @@ export interface AquaRowState {
   blur: number
   /** Glass frost amount, 0-100. */
   frost: number
-  /** Fluid hue, degrees (0-360, continuous). */
-  fluidHue: number
-  /** Fluid depth, 0-100 (continuous). */
-  fluidDepth: number
+  /** Fluid hue, degrees (0-360), one value per scheme. */
+  fluidHue: Record<AquaScheme, number>
+  /** Fluid depth, 0-100, one value per scheme. */
+  fluidDepth: Record<AquaScheme, number>
   /** Background brightness, one value per scheme. */
   bgBrightness: Record<AquaScheme, number>
   /** Resolved palette is dark (decides which brightness slot paints). */
@@ -55,8 +55,8 @@ export interface AquaSettingsPayload {
   enabled: boolean
   blur: number
   frost: number
-  fluidHue: number
-  fluidDepth: number
+  fluidHue: Record<AquaScheme, number>
+  fluidDepth: Record<AquaScheme, number>
   bgBrightness: Record<AquaScheme, number>
   dark: boolean
   preference: 'light' | 'dark' | 'system'
@@ -85,8 +85,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       enabled: true,
       blur: 20,
       frost: 7,
-      fluidHue: 320,
-      fluidDepth: 25,
+      fluidHue: { light: 320, dark: 320 },
+      fluidDepth: { light: 25, dark: 25 },
       bgBrightness: { light: 50, dark: 50 },
       dark: false,
       preference: 'system',
