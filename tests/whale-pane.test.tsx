@@ -215,13 +215,15 @@ describe('the pane holds the whale customizations', () => {
 })
 
 describe('the pane behaves like the host right sidebar', () => {
-  it('keeps the end of the scroll off the frame', () => {
-    // The gap lives on the content column, and the column has to size itself to
-    // its content for that gap to land in the scroll. The page is a stretched
-    // row: a stretched column puts its padding INSIDE its box, so the card met
-    // the edge and the padding was never visible.
+  it('scrolls the content column, with the gap at its end', () => {
+    // The page itself must not scroll: its scrollbar would land outside the pane
+    // lane and its handle. The column is the scroller, which also means it has to
+    // be BOUNDED by the row — a column sized to its content never overflows, so
+    // nothing scrolls and the page just clips it.
+    expect(bodyOf('.page')).toMatch(/overflow: hidden/)
     const body = bodyOf('.pageBody')
-    expect(body).toMatch(/align-self: flex-start/)
+    expect(body).toMatch(/align-self: stretch/)
+    expect(body).toMatch(/overflow-y: auto/)
     expect(body).toMatch(/padding: 4px 24px 56px/)
     // …and it is not on the page box, which would lift the sheet lane with it.
     expect(bodyOf('.page')).not.toMatch(/padding-bottom/)
@@ -269,8 +271,11 @@ describe('the pane behaves like the host right sidebar', () => {
     expect(body).toMatch(/padding: 16px/)
     const pane = bodyOf('.sideSheetInner')
     expect(pane).toMatch(/width: var\(--sheet-width, 336px\)/)
-    // …anchored on one side, so the lane's clip reveals it.
-    expect(pane).not.toMatch(/right: 12px/)
+    // …glued to the RIGHT edge, which is what makes a dragged width grow inward:
+    // the right edge never moves, the left one does. Anchored on the left it sat
+    // off-screen while the lane was narrow, so the width appeared to grow outward.
+    expect(pane).toMatch(/right: 12px/)
+    expect(pane).not.toMatch(/left: calc/)
   })
 
   it('pushes the content column instead of moving on its own', () => {
@@ -305,7 +310,7 @@ describe('the pane behaves like the host right sidebar', () => {
     const pane = bodyOf('.sideSheetInner')
     expect(pane).toMatch(/top: 4px/)
     expect(pane).toMatch(/bottom: 12px/)
-    expect(pane).toMatch(/left: calc\(var\(--sheet-gap, 12px\)/)
+    expect(pane).toMatch(/right: 12px/)
     expect(bodyOf('.sideSheet')).toMatch(/align-self: stretch/)
   })
 })

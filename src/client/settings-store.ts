@@ -144,6 +144,10 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.spotlight = next.spotlight
         d.press = next.press
         d.edgeFade = next.edgeFade
+        // Without this line the effect still CHANGED — the layer writes the CSS
+        // properties itself — but the page never saw the new value, so the pane
+        // buttons stopped responding and the colour row froze.
+        d.tuning = next.tuning
         d.revision = revision
       },
     },

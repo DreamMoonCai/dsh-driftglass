@@ -10,6 +10,8 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
+import type { SampleTuning } from './live-samples.tsx'
+import type { EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
 import { OpenPaneButton } from './side-sheet.tsx'
 import type { AquaPageActions } from './panel-page.tsx'
 import { saveVideoBlob, saveVideoHandle } from './wallpaper-store.ts'
@@ -286,6 +288,29 @@ const APPEARANCE = [
  * @param props - the page's injected setters and store.
  * @returns the ambient page.
  */
+/**
+ * One effect's tuning, resolved for the scheme on screen.
+ *
+ * The sample inside a card has to show what the knobs do — that is the whole
+ * point of using the real renderer there. So it reads the same per-scheme slot
+ * the pane writes, and the custom colour only when custom mode is on: passing
+ * the colour unconditionally would paint a custom ink onto a card in
+ * 跟随样式 mode, which is the opposite of what the mode says.
+ * @param tuning - the whole tuning record from the store.
+ * @param id - which effect.
+ * @param dark - the resolved scheme.
+ * @returns the values the sample should draw with.
+ */
+function tuningOf(tuning: Record<EffectId, EffectTuning>, id: EffectId, dark: boolean): SampleTuning {
+  const scheme: EffectScheme = dark ? 'dark' : 'light'
+  const effect = tuning[id]
+  return {
+    scale: effect.scale[scheme],
+    density: effect.density[scheme],
+    colour: effect.mode === 'custom' ? effect.colour[scheme] : null,
+  }
+}
+
 export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
   const { t, setWhale, setCritters, setMesh, pageActions, useStore } = props
   const whale = useStore(s => s.whale)
@@ -295,6 +320,7 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
   const whaleInk = useStore(s => s.whaleInk)
   const inkLight = useStore(s => s.whaleInkLight)
   const inkDark = useStore(s => s.whaleInkDark)
+  const tuning = useStore(s => s.tuning)
 
   return (
     <>
@@ -316,7 +342,7 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         desc={t('aqua.crittersDesc')}
         on={critters}
         onChange={setCritters}
-        sample={<CrittersSample />}
+        sample={<CrittersSample tuning={tuningOf(tuning, 'critters', dark)} />}
         action={(
           <OpenPaneButton
             label={t('aqua.crittersPaneOpen')}
@@ -329,7 +355,7 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         desc={t('aqua.meshDesc')}
         on={mesh}
         onChange={setMesh}
-        sample={<MeshSample dark={dark} />}
+        sample={<MeshSample dark={dark} tuning={tuningOf(tuning, 'mesh', dark)} />}
         action={(
           <OpenPaneButton
             label={t('aqua.meshPaneOpen')}
@@ -352,6 +378,8 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
   const { t, setSpotlight, setPress, pageActions, useStore } = props
   const spotlight = useStore(s => s.spotlight)
   const press = useStore(s => s.press)
+  const dark = useStore(s => s.dark)
+  const tuning = useStore(s => s.tuning)
 
   return (
     <>
@@ -360,7 +388,7 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
         desc={t('aqua.spotlightDesc')}
         on={spotlight}
         onChange={setSpotlight}
-        sample={<SpotlightSample />}
+        sample={<SpotlightSample tuning={tuningOf(tuning, 'spotlight', dark)} />}
         action={(
           <OpenPaneButton
             label={t('aqua.spotlightPaneOpen')}

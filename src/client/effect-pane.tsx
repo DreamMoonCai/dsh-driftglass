@@ -15,6 +15,7 @@ import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
 import { SideSheet } from './side-sheet.tsx'
 import { Knob } from './AquaControls.tsx'
+import type { SampleTuning } from './live-samples.tsx'
 import css from './page.module.css'
 
 /** What one effect's pane needs beyond the page's own props. */
@@ -37,6 +38,13 @@ export interface EffectPaneProps extends AquaPageComponentProps {
   densityLabel: string
   /** Range of the density knob. */
   densityRange: { min: number; max: number; step: number; unit: string }
+  /**
+   * The live sample for this effect, given the values the knobs are on.
+   *
+   * The scheme is passed rather than read inside: this is a render prop, so a hook
+   * called in it would run outside the component that owns it.
+   */
+  sample: (tuning: SampleTuning, dark: boolean) => ReactElement
 }
 
 /** The two half-filled halves: the scheme's own pair of inks. */
@@ -88,7 +96,7 @@ function CloseIcon(): ReactElement {
  */
 export function EffectPane(props: EffectPaneProps): ReactElement {
   const {
-    t, useStore, open, onClose, id, title, hint,
+    t, useStore, open, onClose, id, title, hint, sample,
     scaleLabel, scaleRange, densityLabel, densityRange,
     setEffectMode, setEffectColour, setEffectScale, setEffectDensity,
   } = props
@@ -98,6 +106,13 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
   // a row for the other board is a row whose effect cannot be seen.
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   const colour = tuning.colour[scheme]
+  // What the sample draws with: the live values, not the stored ones, so a knob
+  // moves the picture on the same frame it moves the page.
+  const shown: SampleTuning = {
+    scale: tuning.scale[scheme],
+    density: tuning.density[scheme],
+    colour: tuning.mode === 'custom' ? colour : null,
+  }
 
   return (
     <SideSheet open={open} onClose={onClose} label={title}>
@@ -109,6 +124,10 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
         <button type="button" className={css.paneClose} aria-label={t('aqua.paneClose')} onClick={onClose}>
           <CloseIcon />
         </button>
+      </div>
+
+      <div className={css.sampleFrame} aria-hidden="true">
+        {sample(shown, dark)}
       </div>
 
       <section className={css.paneCard} data-dsh-theme-card aria-label={title}>

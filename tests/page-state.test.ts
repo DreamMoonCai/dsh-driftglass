@@ -104,10 +104,11 @@ describe('the resize column', () => {
     expect(sheet).not.toContain('savePaneWidth(next)')
   })
 
-  it('puts the handle on the pane side of the page scrollbar', () => {
-    // DOM order is the order they paint: the handle is a child of the lane, which
-    // sits after the content column.
+  it('sits immediately left of the pane it resizes', () => {
+    // It is the pane's own handle, so it belongs against the pane; 12px of empty
+    // lane between them read as a second gutter. Being inside the lane, which sits
+    // after the content column, is what puts it right of the page's scrollbar.
     expect(cssSource).toContain('.sideHandle {')
-    expect(cssSource).toMatch(/left: 0;/)
+    expect(cssSource).toMatch(/right: calc\(var\(--sheet-width, 336px\) \+ 12px\)/)
   })
 })

@@ -33,9 +33,6 @@ const COLLAPSE_BELOW = 900
 /** How long the pane's entrance / exit animation runs, ms. */
 const SLIDE_MS = 240
 
-/** The gap between the pane and the content column, px; the handle lives in it. */
-const LANE_GAP = 12
-
 /** What the pane is showing: closed, or opening / open / closing. */
 export type PanePhase = 'closed' | 'opening' | 'open' | 'closing'
 
@@ -149,7 +146,7 @@ export function SideSheet({ open, onClose, label, children }: SideSheetProps): R
     dragging.current = { startX: event.clientX, startWidth: width }
   }, [width])
 
-  /** Drag: the handle sits on the pane's LEFT edge, so moving left widens it. */
+  /** Drag: the pane is right-anchored, so pulling the handle left widens it. */
   const onHandleMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragging.current
     if (drag === null) return
@@ -175,7 +172,7 @@ export function SideSheet({ open, onClose, label, children }: SideSheetProps): R
       data-phase={phase}
       role="complementary"
       aria-label={label}
-      style={{ ['--sheet-width' as string]: `${width}px`, ['--sheet-gap' as string]: `${LANE_GAP}px` }}
+      style={{ ['--sheet-width' as string]: `${width}px` }}
     >
       {/* The resize column. It sits on the pane's left edge, which also puts it
           between the page's own scrollbar and the pane — the same order the

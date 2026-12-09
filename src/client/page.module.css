@@ -47,11 +47,11 @@
   box-sizing: border-box;
   flex: 0 1 760px;
   min-width: 0;
-  /* As tall as its content, not as tall as the page: the page is a stretched
-     row, and a stretched column puts its own bottom padding inside the box
-     rather than below the last card — the card met the edge and the padding
-     was never visible. The sheet lane keeps `stretch`. */
-  align-self: flex-start;
+  /* Stretched to the row, like the lane: this column IS the scroller now, and a
+     scroller has to be bounded by its container or its content simply grows and
+     nothing scrolls. Its own bottom padding is part of what scrolls, so the gap
+     at the end of the content is real. */
+  align-self: stretch;
   margin: 0 auto;
   /* This column is the scroller, so its scrollbar sits between the content and
      the pane's resize handle — the order the host has. `overflow-x: clip`
@@ -140,9 +140,10 @@
   flex: 0 0 auto;
   align-self: stretch;
   width: 0;
-  /* Visible, so the resize column may hang over the gutter to the LEFT of the
-     lane. The pane inside clips itself instead. */
-  overflow: visible;
+  /* The lane clips: the pane is glued to its right edge, so a growing lane
+     reveals the pane leftward, out of the gutter. Without the clip a collapsing
+     lane let the whole pane paint past the page edge. */
+  overflow: hidden;
   /* No transition while closed: the lane is unmounted then anyway, and a
      transition on a zero-width box only costs a layout pass on first paint. */
   transition: width 240ms cubic-bezier(0.33, 0.9, 0.24, 1);
@@ -199,8 +200,11 @@
   position: absolute;
   top: 4px;
   bottom: 12px;
-  left: 0;
-  width: 14px;
+  /* Immediately to the LEFT of the pane, not at the lane's outer edge: the
+     strip belongs to the pane it resizes, and 12px of empty lane in between
+     read as a second gutter. */
+  right: calc(var(--sheet-width, 336px) + 12px);
+  width: 12px;
   z-index: 1;
   cursor: col-resize;
   touch-action: none;
@@ -252,12 +256,11 @@
   position: absolute;
   top: 4px;
   bottom: 12px;
-  left: calc(var(--sheet-gap, 12px) + 14px);
-  /* A width from the component, not two opposing insets: pinning both sides made
-     the pane squeeze to nothing in place, which read as an instant
-     disappearance. With a width it travels with the lane's growing edge and is
-     revealed by the lane's own clip — a slide. It also means a dragged width
-     costs one custom property rather than a stylesheet rule. */
+  right: 12px;
+  /* Glued to the lane's RIGHT edge, with a width from the component. A fixed
+     width plus one anchor, not two opposing insets: pinning both sides made the
+     pane squeeze to nothing in place. Right-anchored is what makes a dragged
+     width grow INWARD — the right edge never moves, the left one does. */
   width: var(--sheet-width, 336px);
   display: flex;
   flex-direction: column;
@@ -311,8 +314,8 @@
 /* The open width is the pane plus the gap and the handle, all of which come
    from the component so a dragged width needs no stylesheet change. */
 .sideSheet[data-phase='open'] {
-  width: calc(var(--sheet-width, 336px) + var(--sheet-gap, 12px) + 14px);
-  overflow: visible;
+  /* pane + its 12px right inset + the 12px handle to its left. */
+  width: calc(var(--sheet-width, 336px) + 24px);
 }
 
 /* Leaving takes the same 220ms as arriving: 180ms next to a 240ms entrance read
@@ -1390,6 +1393,8 @@
 
 .critterFish {
   position: absolute;
+  /* Same scale the ambient critters use, so a size knob moves both. */
+  scale: var(--dsh-aqua-critter-scale, 1);
   opacity: 0.5;
   animation-name: dsh-aqua-fish-swim;
   animation-timing-function: var(--ds-ease-in-out, ease-in-out);

@@ -182,9 +182,12 @@ describe('the sample windows are filled, not left empty', () => {
     expect(css).toContain('.glowTitle')
     const samples = readFileSync(resolve(process.cwd(), 'src/client/live-samples.tsx'), 'utf8')
     const glow = samples.slice(samples.indexOf('export function SpotlightSample'))
-    expect(glow.slice(0, 700)).toContain('css.glowTitle')
+    // The signature grew a tuning parameter, so anchor on the body rather than on
+    // the first N characters.
+    const body = glow.slice(0, glow.indexOf('export function PressSample'))
+    expect(body).toContain('css.glowTitle')
     // A heading plus at least three lines of text.
-    expect((glow.slice(0, 700).match(/css\.glowLine/g) ?? []).length).toBeGreaterThanOrEqual(3)
+    expect((body.match(/css\.glowLine/g) ?? []).length).toBeGreaterThanOrEqual(3)
   })
 
   it('sizes the sample blocks inside the frame, not around it', () => {

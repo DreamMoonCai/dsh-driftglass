@@ -18,6 +18,7 @@ const pane = readFileSync(resolve(process.cwd(), 'src/client/effect-pane.tsx'), 
 const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
 const state = readFileSync(resolve(process.cwd(), 'src/client/page-state.ts'), 'utf8')
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
+const sections = readFileSync(resolve(process.cwd(), 'src/client/sections.tsx'), 'utf8')
 
 describe('the tuning values', () => {
   it('ships one set per scheme for every effect', () => {
@@ -92,6 +93,35 @@ describe('one pane, four effects', () => {
     expect(layer).toContain("'--dsh-aqua-glow-radius'")
     // A count cannot be a property, so density rebuilds the critter list.
     expect(layer).toContain('repopulateCritters(scene, critters.density[scheme])')
+  })
+})
+
+describe('the knobs reach the component, not just the page', () => {
+  it('copies the tuning into the store on every sync', () => {
+    // Without this line the effect CHANGED — the layer writes the CSS itself — but
+    // the page never saw the new value: the pane buttons stopped responding and the
+    // colour row froze on the old one.
+    const store = readFileSync(resolve(process.cwd(), 'src/client/settings-store.ts'), 'utf8')
+    expect(store).toContain('d.tuning = next.tuning')
+  })
+
+  it('gives every pane the live sample its card shows', () => {
+    // A pane of knobs with no picture is a form; the whole point is to see the
+    // effect move.
+    expect(pane).toContain('{sample(shown, dark)}')
+    // The grid also takes the scheme, so its opening tag is wider.
+    expect(page).toContain('<CrittersSample tuning={tuning}')
+    expect(page).toContain('<MeshSample dark={dark} tuning={tuning}')
+    expect(page).toContain('<SpotlightSample tuning={tuning}')
+  })
+
+  it('feeds the samples the per-scheme values, colour only in custom mode', () => {
+    // Passing the colour unconditionally would paint a custom ink onto a card in
+    // 跟随样式 mode, which is the opposite of what the mode says.
+    expect(sections).toContain("colour: effect.mode === 'custom' ? effect.colour[scheme] : null")
+    expect(sections).toContain('tuningOf(tuning, \'critters\', dark)')
+    expect(sections).toContain('tuningOf(tuning, \'mesh\', dark)')
+    expect(sections).toContain('tuningOf(tuning, \'spotlight\', dark)')
   })
 })
 

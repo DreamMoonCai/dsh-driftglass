@@ -18,6 +18,7 @@ import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { WhalePane } from './whale-pane.tsx'
 import { EffectPane } from './effect-pane.tsx'
+import { CrittersSample, MeshSample, SpotlightSample } from './live-samples.tsx'
 import { useColumnCollapse } from './side-sheet.tsx'
 import type { PageId, PaneId } from './page-state.ts'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
@@ -193,6 +194,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             open={pane === 'critters'}
             onClose={closePane}
             title={t('aqua.critters')}
+            sample={(tuning) => <CrittersSample tuning={tuning} />}
             hint={t('aqua.crittersPaneHint')}
             scaleLabel={t('aqua.crittersScale')}
             scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
@@ -205,6 +207,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             open={pane === 'mesh'}
             onClose={closePane}
             title={t('aqua.mesh')}
+            sample={(tuning, dark) => <MeshSample dark={dark} tuning={tuning} />}
             hint={t('aqua.meshPaneHint')}
             scaleLabel={t('aqua.meshScale')}
             scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
@@ -217,6 +220,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             open={pane === 'spotlight'}
             onClose={closePane}
             title={t('aqua.spotlight')}
+            sample={(tuning) => <SpotlightSample tuning={tuning} />}
             hint={t('aqua.spotlightPaneHint')}
             scaleLabel={t('aqua.spotlightScale')}
             scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}

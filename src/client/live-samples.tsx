@@ -80,7 +80,16 @@ export function WhaleSample({ dark, ink, inkLight, inkDark }: WhaleSampleProps) 
  * @param props - the resolved scheme.
  * @returns the sample frame.
  */
-export function MeshSample({ dark }: { dark: boolean }) {
+/** Five lanes the critter sample draws from, densest first. */
+const FISH_LANES = [
+  { width: 26, top: '18%', left: '8%', duration: '9s', delay: '0s' },
+  { width: 18, top: '54%', left: '26%', duration: '14s', delay: '-4s' },
+  { width: 13, top: '76%', left: '62%', duration: '19s', delay: '-9s' },
+  { width: 20, top: '38%', left: '70%', duration: '11s', delay: '-6s' },
+  { width: 15, top: '84%', left: '14%', duration: '16s', delay: '-2s' },
+]
+
+export function MeshSample({ dark, tuning }: { dark: boolean; tuning?: SampleTuning }) {
   const host = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const node = host.current
@@ -90,7 +99,25 @@ export function MeshSample({ dark }: { dark: boolean }) {
     const handle = mountMesh(node, dark)
     return () => { handle.dispose() }
   }, [dark])
-  return <div ref={host} className={css.liveSample} data-dsh-aqua-mesh-slot />
+  const values = tuning ?? { scale: 1, density: 1, colour: null }
+  // The renderer reads its geometry off this element every frame, so the sample
+  // feeds it the same way the layer feeds the real scene — relative to the
+  // sample's own baseline, which is tighter than the full-page grid.
+  return (
+    <div
+      ref={host}
+      className={css.liveSample}
+      data-dsh-aqua-mesh-slot
+      style={{
+        ['--dsh-aqua-mesh-spacing' as string]: `${Math.round(26 / values.density)}px`,
+        ['--dsh-aqua-mesh-repel-radius' as string]: `${Math.round(46 * values.scale)}px`,
+        ['--dsh-aqua-mesh-dot-radius' as string]: `${(1.6 * values.scale).toFixed(2)}px`,
+        ...(values.colour === null ? {} : {
+          ['--dsh-aqua-mesh-color' as string]: values.colour,
+        }),
+      }}
+    />
+  )
 }
 
 /** One drift line of the real brand fish, scaled for a sample. */
@@ -122,12 +149,55 @@ function fishAt(
  * real ones rather than an imitation of them.
  * @returns the sample frame.
  */
-export function CrittersSample() {
+/** Props every sample accepts: the effect's tuning for the scheme on screen. */
+export interface SampleTuning {
+  /** Size multiplier. */
+  scale: number
+  /** Density multiplier; 1 is the shipped look. */
+  density: number
+  /** Custom colour, or null to use the shipped per-scheme ink. */
+  colour: string | null
+}
+
+/** How many fish the critter sample draws at the shipped density. */
+const SAMPLE_FISH = 3
+
+/**
+ * Turn a tuning into the custom properties the sample's own stylesheet reads.
+ *
+ * The real scene and the sample share those properties, so a knob has one
+ * meaning in both places — a sample that invented its own scaling would drift
+ * from the thing it claims to show.
+ * @param tuning - the effect's values for the scheme on screen.
+ * @param extra - properties specific to one sample.
+ * @returns an inline style object.
+ */
+function tuningVars(tuning: SampleTuning, extra: Record<string, string> = {}): Record<string, string> {
+  return {
+    '--dsh-aqua-critter-scale': String(tuning.scale),
+    ...(tuning.colour === null ? {} : {
+      '--dsh-aqua-critter-color': tuning.colour,
+      '--dsh-aqua-glow-color': tuning.colour,
+      '--dsh-aqua-spot-color': tuning.colour,
+    }),
+    ...extra,
+  }
+}
+
+export function CrittersSample({ tuning }: { tuning?: SampleTuning }) {
+  const values = tuning ?? { scale: 1, density: 1, colour: null }
+  // Density is a COUNT here, exactly as it is in the real scene: a multiplier on
+  // the element count cannot be expressed in CSS.
+  const fishCount = Math.max(1, Math.round(SAMPLE_FISH * values.density))
+  const lines = FISH_LANES.slice(0, fishCount)
   return (
-    <div className={css.critterScene}>
-      {fishAt(css.critterFish, 26, { top: '18%', left: '8%', animationDuration: '9s' })}
-      {fishAt(css.critterFish, 18, { top: '54%', left: '26%', animationDuration: '14s', animationDelay: '-4s' }, true)}
-      {fishAt(css.critterFish, 13, { top: '76%', left: '62%', animationDuration: '19s', animationDelay: '-9s' })}
+    <div className={css.critterScene} style={tuningVars(values)}>
+      {lines.map((lane, index) => fishAt(
+        css.critterFish,
+        lane.width,
+        { top: lane.top, left: lane.left, animationDuration: lane.duration, animationDelay: lane.delay },
+        index % 2 === 1,
+      ))}
       <span className={css.critterBubble} style={{ left: '44%', bottom: '6%', animationDuration: '8s' }} />
       <span className={css.critterBubble} style={{ left: '52%', bottom: '2%', animationDuration: '10s', animationDelay: '2.5s' }} />
       <span className={css.critterBubble} style={{ left: '80%', bottom: '10%', animationDuration: '11s', animationDelay: '1.5s' }} />
@@ -149,9 +219,20 @@ export function CrittersSample() {
  * respond to the real pointer (which would fight the loop).
  * @returns the sample frame.
  */
-export function SpotlightSample() {
+export function SpotlightSample({ tuning }: { tuning?: SampleTuning }) {
+  const values = tuning ?? { scale: 1, density: 1, colour: null }
+  // Radius and colour come straight from the properties the real controller
+  // reads; strength is the alpha, expressed as a mix so any colour works.
   return (
-    <div className={css.glowStage}>
+    <div
+      className={css.glowStage}
+      style={{
+        ['--dsh-aqua-glow-radius' as string]: `${Math.round(180 * values.scale)}px`,
+        ...(values.colour === null ? {} : {
+          ['--dsh-aqua-spot-color' as string]: `color-mix(in srgb, ${values.colour} ${Math.round(30 + values.density * 50)}%, transparent)`,
+        }),
+      }}
+    >
       <div className={css.glowPane}>
         {/* A card in this app holds a short paragraph, so the light travels
             over one: a heading and four lines, at the weight the real

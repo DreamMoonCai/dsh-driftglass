@@ -1,6 +1,27 @@
 # Changelog
 
 ## Unreleased
+- Fix the effect panes: their buttons were dead and they had no preview.
+  - `settings-store.ts` never copied `tuning` in its `sync`, so an effect DID
+    change — the layer writes the CSS itself — while the page kept the old value.
+    The pane then rendered from stale state: 跟随样式 / 自定义 looked unresponsive
+    and the colour row froze. One missing assignment.
+  - Each pane now opens with the same live sample its card has, fed the values the
+    knobs are on, so a drag moves the picture on the same frame as the page.
+- The samples follow the tuning too. Size, density and a custom colour were landing
+  on the page but not on the previews, which made a knob look like it did nothing.
+  Density is a count, so the critter sample slices its fish lanes the way the real
+  scene rebuilds its list.
+- The page's scrollbar and the pane's anchoring were both wrong in the same way:
+  - the page itself does not scroll any more — its scrollbar landed past the lane
+    and its handle. The content column scrolls, which puts the bar where the host
+    puts it; the column is `align-self: stretch` again so it is bounded by the row,
+    or nothing overflows and the page just clips it;
+  - the pane hangs off the lane's RIGHT edge, so a dragged width grows inward. Left-
+    anchored it sat off-screen while the lane was narrow, which made the width look
+    like it grew outward and then got pushed back in;
+  - the handle sits immediately left of the pane rather than at the lane's outer
+    edge, where the 12px of empty lane between them read as a second gutter.
 - Give the critters, the grid and the glow panes of their own.
   - Each one follows the whale's shape: 跟随样式 / 自定义 as two cards with a
     sentence each, a colour row that only appears in custom mode, and a size and a
