@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- Let the plugin page keep its own scrollport and its own title row. The card
+  put a second `overflow: auto` between the host's page body and the sticky
+  title bar, and it re-padded that bar's `<header>`. The host measures that row
+  against a clone appended to `<body>` — outside the section, so it carries only
+  the shared header recipe — and then pins the title, the intro and the toolbar
+  with absolute `left/top/width` taken from those numbers. Re-padding the real
+  row shifted every one of them: the intro was laid into a box narrower than its
+  measurement and broke mid-phrase, and the toolbar no longer fit, so the buttons
+  wrapped onto a second line. The card now only clips, the row only changes what
+  it paints, and the scrolled band is drawn as the head's own card — inset by
+  `--plugin-page-inset`, capped at 960px and centred — instead of the host's
+  full-bleed canvas-coloured slab across the bar. The compact bar's own
+  `border-bottom` hairline is dropped where the card's edge already draws one.
 - Animate the release of a popup. Cards glide home on a 300ms bezier and the
   popups did not: `endPress` disabled the transition and dropped the inline
   transform in one frame. Leaving a menu is the same gesture as leaving a card,

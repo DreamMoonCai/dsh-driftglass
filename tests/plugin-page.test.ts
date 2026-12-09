@@ -5,10 +5,14 @@
  * class is build-hashed, so the only stable hook is `data-plugin-panel` on
  * the root section — pin that seam and the card geometry here.
  *
- * Unlike the scheduled tasks page, this page owns its scroll container
- * (there is no inner pane), so the card must keep `overflow: auto`; hiding
- * the root would clip everything below the fold. The stable gutter keeps the
- * 960px content column from shifting when the installed list grows.
+ * The card clips, it does not scroll: the host's own page body already owns
+ * `overflow-y: auto` and reserves its gutter through
+ * `--plugin-page-scrollbar-width`, and a second scrollport on the card sits
+ * BETWEEN that body and the sticky title bar.
+ *
+ * The title row is measured by the host and its parts are then pinned as
+ * absolutely positioned boxes from those numbers, so this sheet may only
+ * change how the row PAINTS — never its box model.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -89,10 +93,13 @@ describe('plugin manager page card', () => {
     expect(style.boxShadow).toContain('0 10px 34px')
   })
 
-  it('keeps the page scroll container and reserves its gutter', () => {
+  it('clips instead of scrolling, so the page body stays the only scrollport', () => {
     const style = getComputedStyle(mount())
-    expect(style.overflow).toBe('auto')
-    expect(style.scrollbarGutter).toBe('stable')
+    expect(style.overflow).toBe('hidden')
+    // The host's page body is the scroller; it reserves the gutter itself.
+    const rule = declarationsOf('[data-dsh-float] section[data-plugin-panel] {')
+    expect(rule).not.toMatch(/overflow:\s*auto/)
+    expect(rule).not.toMatch(/scrollbar-gutter/)
   })
 
   it('flattens the page title header onto the card', () => {
@@ -100,23 +107,34 @@ describe('plugin manager page card', () => {
     const header = page.querySelector('header')!
     expect(header.className).toBe('host_pageHead')
     const style = getComputedStyle(header)
-    expect(style.marginTop).toBe('0px')
-    expect(style.borderTopWidth).toBe('0px')
     expect(style.borderRadius).not.toBe('20px')
     expect(style.boxShadow).toBe('none')
 
     const rule = declarationsOf('[data-dsh-float] section[data-plugin-panel] header {')
     expect(rule).toMatch(/background:\s*transparent/)
     expect(rule).toMatch(/backdrop-filter:\s*none/)
-    expect(rule).toMatch(/padding:\s*calc\(28px \+ var\(--dsh-frame-top-clearance/)
+  })
+
+  it('never touches the measured head box, because the host pins its parts from it', () => {
+    const rule = declarationsOf('[data-dsh-float] section[data-plugin-panel] header {')
+    // The host measures a clone of this row (appended to <body>, carrying only
+    // the shared header recipe) and then pins the title, the intro and the
+    // toolbar with absolute left/top/width from those numbers. Any box-model
+    // declaration here moves the real row away from the one that was measured:
+    // the intro is laid into a narrower box and breaks mid-phrase, and the
+    // toolbar no longer fits on the row so the buttons wrap. Paints only.
+    expect(rule).not.toMatch(/(^|[^-])margin/)
+    expect(rule).not.toMatch(/(^|[^-])padding/)
+    expect(rule).not.toMatch(/position\s*:/)
+    expect(rule).not.toMatch(/\bwidth\s*:/)
+    expect(rule).not.toMatch(/\bheight\s*:/)
   })
 
   it('flattens the "more" list header that sits directly under the section', () => {
     const header = mountMore().querySelector('header')!
     expect(header.className).toBe('host_moreHead')
     const style = getComputedStyle(header)
-    expect(style.marginTop).toBe('0px')
-    expect(style.borderTopWidth).toBe('0px')
+    expect(style.background).toBe('rgba(0, 0, 0, 0)')
     expect(style.boxShadow).toBe('none')
   })
 
@@ -126,10 +144,20 @@ describe('plugin manager page card', () => {
     expect(rest).toMatch(/backdrop-filter:\s*none/)
   })
 
-  it('frosts the band over the card material once the list scrolls', () => {
+  it('paints the scrolled band as the head card, inset to the page column', () => {
     const scrolled = declarationsOf(
       '[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-scrolled]::before {'
     )
+    // The host band is `inset: 0 0 auto` — the bar's FULL width, which is
+    // wider than the column (the bar is stretched so its scrollbar reaches the
+    // page edge). Left/right at the page inset plus a 960px cap and `margin:
+    // auto` turn that slab into the same card the head has.
+    expect(scrolled).toMatch(/left:\s*var\(--plugin-page-inset/)
+    expect(scrolled).toMatch(/right:\s*var\(--plugin-page-inset/)
+    expect(scrolled).toMatch(/max-width:\s*960px/)
+    expect(scrolled).toMatch(/margin-inline:\s*auto/)
+    expect(scrolled).toMatch(/border-radius:\s*20px/)
+    expect(scrolled).toMatch(/box-sizing:\s*border-box/)
     expect(scrolled).toMatch(/background:\s*var\(--dsh-aqua-glass-sticky-light\)/)
     expect(scrolled).toMatch(/backdrop-filter:\s*blur\(calc\(var\(--dsh-aqua-blur, 14px\) \* 2\)\)/)
 
@@ -141,6 +169,16 @@ describe('plugin manager page card', () => {
     const tokens = declarationsOf('[data-dsh-aqua] {')
     expect(tokens).toMatch(/--dsh-aqua-glass-sticky-light:/)
     expect(tokens).toMatch(/--dsh-aqua-glass-sticky-dark:/)
+  })
+
+  it('drops the bar hairline the card edge already draws', () => {
+    const rule = declarationsOf(
+      '[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural]::after {'
+    )
+    // Ties the host's `.pageBar[data-natural][data-compact]::after` on
+    // specificity, and the component sheet loads after this one.
+    expect(rule).toMatch(/content:\s*none\s*!important/)
+    expect(rule).toMatch(/border-bottom-width:\s*0\s*!important/)
   })
 
   it('switches the card to the dark glass fill', () => {

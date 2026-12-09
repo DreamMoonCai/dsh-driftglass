@@ -1826,12 +1826,15 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 /* ---------- Plugins: the third main panel. Same floating card recipe as
-   the scheduled tasks page, but this page owns its scroll container instead
-   of an inner pane — so it keeps `overflow: auto` (hiding the root would
-   clip everything below the fold) and reserves the gutter up front so the
-   960px column does not shift when the installed list grows. The section
-   hook is the stable seam the plugin manager renders (`data-plugin-panel`);
-   the module class is build-hashed. ---------- */
+   the scheduled tasks page. The card is clipping only, never the scroller:
+   the host's own `.pageBody` (flex:1, min-height:0, overflow-y:auto) is what
+   scrolls, and it also reserves its own gutter through
+   `--plugin-page-scrollbar-width`. Making the card a second scroller put a
+   scroll container BETWEEN the page body and the sticky title bar, so the bar
+   anchored to the card's scrollport (which never scrolls) instead of the list,
+   and the band it paints drifted free of the rows sliding under it. The
+   section hook is the stable seam the plugin manager renders
+   (`data-plugin-panel`); the module class is build-hashed. ---------- */
 [data-dsh-float] section[data-plugin-panel] {
   box-sizing: border-box;
   width: calc(100% - 32px);
@@ -1844,8 +1847,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 10px 34px rgba(19, 45, 83, 0.16);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
-  overflow: auto;
-  scrollbar-gutter: stable;
+  overflow: hidden;
 }
 
 [data-dsh-float] body[data-ds-dark-theme] section[data-plugin-panel] {
@@ -2376,37 +2378,84 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    DESCENDANT of the section (only the "more" list nests its header directly
    under the section) — matching descendants covers both. Without this the
    card gets sliced twice — a detached header bar sitting inside the page card,
-   which is the blank band users see above the title. Flatten those rows back
-   onto the page and restore their stock top padding. */
+   which is the blank band users see above the title.
+
+   PAINTS ONLY —never the box model. The host measures this row twice: once on
+   a live clone it appends to <body> (that clone only carries the shared
+   `header` recipe, it is not inside this section, so anything scoped here is
+   invisible to it) and once from the real one. It then pins the title, the
+   intro and the toolbar as absolutely positioned boxes whose x, y and width
+   come from the clone. Re-padding the real row therefore desynchronises every
+   one of those three numbers: the intro text is laid into a box narrower than
+   the one it was measured in and breaks mid-phrase, and the toolbar refuses
+   to fit on the row, so the buttons wrap. The row is also clipped to the
+   measured paint height, which is why the numbers must agree exactly — a
+   mismatch shows up as a title row hanging outside its band as the list
+   scrolls.
+
+   Margin, padding, border width and position stay as the host and the shared
+   recipe wrote them; only the card's paint is dropped. */
 [data-dsh-float] section[data-plugin-panel] header {
-  margin: 0;
-  padding: calc(28px + var(--dsh-frame-top-clearance, 0px)) 0 0;
-  border: 0;
+  border-color: transparent;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
 }
 
-/* The title row is sticky (pageBar[data-natural]) and DSH paints an opaque
-   canvas-colored band behind it — a solid rectangle at the header's rest
-   height, so at the top of the page it reads as a blank strip on the glass.
-   Keep the band clear while the list is at its top, and let it frost with the
-   card material only once rows are actually sliding underneath. */
+/* The title row is sticky (pageBar[data-natural]) and the host backs it with
+   an opaque canvas-colored band: `inset: 0 0 auto`, i.e. the FULL width of the
+   bar — which is wider than the page column, because the bar is stretched by
+   `100% + 2 * inset + scrollbar` so its scrollbar sits at the page edge. A
+   full-bleed rectangle over a 20px rounded card is what reads as a strip
+   hanging across the page once rows slide under it.
+
+   So the band paints nothing at rest, and once the list scrolls it becomes a
+   card of its own with the head's own geometry: inset by the page inset, capped
+   at the same 960px column, centred. Drawing it here rather than on the head
+   is deliberate — the host puts `clip-path: inset(0)` on the head while the bar
+   is sticky, and a clip-path ancestor silently drops every descendant's
+   `backdrop-filter`, so the head's own sheet would paint a fill with no blur.
+   The bar carries no clip-path. ---------- */
 [data-dsh-float] section[data-plugin-panel] [data-plugin-bar]::before {
   background: transparent;
   backdrop-filter: none;
 }
 
 [data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-scrolled]::before {
+  box-sizing: border-box;
+  left: var(--plugin-page-inset, clamp(24px, 4vw, 48px));
+  right: var(--plugin-page-inset, clamp(24px, 4vw, 48px));
+  max-width: 960px;
+  margin-inline: auto;
+  border: 1px solid rgba(19, 45, 83, 0.26);
+  border-radius: 20px;
   background: var(--dsh-aqua-glass-sticky-light);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 34px rgba(19, 45, 83, 0.16);
   /* Twice the card blur: row text that slides under the band must stop being
      legible, or the "frosted" strip reads as broken translucency. */
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 2));
 }
 
 [data-dsh-float] body[data-ds-dark-theme] section[data-plugin-panel] [data-plugin-bar][data-scrolled]::before {
+  border-color: rgba(148, 180, 220, 0.32);
   background: var(--dsh-aqua-glass-sticky-dark);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 8px 30px rgba(2, 6, 14, 0.32);
+}
+
+/* The compact bar adds its own `border-bottom: .5px` hairline at the compact
+   height — right across the card's rounded edge, so the card ends up with two
+   lines in the same place. The card's border owns that edge. The host rule is
+   `.pageBar[data-natural][data-compact]::after`, specificity (0,3,1), identical
+   to a plain override here, and the component's sheet is injected after this
+   one — so the tie goes to the host unless `!important` decides it. */
+[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural]::after {
+  content: none !important;
+  border-bottom-width: 0 !important;
 }
 
 /* ---------- Reasoning disclosure: the pinned header inside an expanded
