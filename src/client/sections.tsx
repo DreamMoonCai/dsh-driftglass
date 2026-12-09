@@ -292,6 +292,9 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
   const critters = useStore(s => s.critters)
   const mesh = useStore(s => s.mesh)
   const dark = useStore(s => s.dark)
+  const whaleInk = useStore(s => s.whaleInk)
+  const inkLight = useStore(s => s.whaleInkLight)
+  const inkDark = useStore(s => s.whaleInkDark)
 
   return (
     <>
@@ -300,7 +303,7 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         desc={t('aqua.whaleDesc')}
         on={whale}
         onChange={setWhale}
-        sample={<WhaleSample dark={dark} />}
+        sample={<WhaleSample dark={dark} ink={whaleInk} inkLight={inkLight} inkDark={inkDark} />}
         action={(
           <OpenPaneButton
             label={t('aqua.whalePaneOpen')}

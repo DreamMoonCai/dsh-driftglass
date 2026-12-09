@@ -69,7 +69,7 @@ export function WhalePane(props: WhalePaneProps): ReactElement {
       </div>
 
       <div className={css.sampleFrame} aria-hidden="true">
-        <WhaleSample dark={dark} />
+        <WhaleSample dark={dark} ink={whaleInk} inkLight={inkLight} inkDark={inkDark} />
       </div>
 
       <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.whaleInk')}>

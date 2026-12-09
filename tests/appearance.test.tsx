@@ -14,7 +14,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AquaPanelPage } from '../src/client/panel-page.tsx'
 import { zh } from '../src/client/locales.ts'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  // The page remembers its tab now; a leftover value would make the next test
+  // start on a different page.
+  localStorage.clear()
+})
 
 /** Default store state: everything on, fluid board, system appearance. */
 function state(overrides: Record<string, unknown> = {}) {

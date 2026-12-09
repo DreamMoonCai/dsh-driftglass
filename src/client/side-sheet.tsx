@@ -4,29 +4,37 @@
  * The host has a right sidebar (`[data-rightbar-col]`, which this skin already
  * paints as a glass card), but it belongs to the workbench: a plugin page cannot
  * put its own panel there, and the rail it answers to is the workbench's tab
- * strip. This is the page's own equivalent — a pane the page opens from a card,
- * with the same behaviour the host's has: it slides in, it takes the right edge,
- * and when the window is too narrow for both columns the middle gives way first.
+ * strip. This is the page's own equivalent, and it copies the host's behaviour:
  *
- * The narrow-window rule is the point of `useColumnCollapse`: the host collapses
- * its left sidebar on a viewport test, then its columns in order, and a page that
- * ignored that would either overflow or squeeze the content into a sliver.
+ *   - it slides in, and its width is what pushes the content column;
+ *   - a column at its LEFT edge drags the width, the way the host's workbench
+ *     handle does — which also puts that handle between the page's own scrollbar
+ *     and the pane, exactly where the host puts it;
+ *   - a first visit opens at a share of the window, a dragged width is kept;
+ *   - when the window is too narrow for both columns the middle gives way first.
+ *
+ * The width, the open state and the tab all survive leaving the page, because the
+ * host's sidebar does and a settings page that resets itself reads as broken.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
+import { clampPaneWidth, loadPaneWidth, savePaneWidth } from './page-state.ts'
 import css from './page.module.css'
 
 /**
  * The width at which the page's middle column gives way to its right sidebar.
  *
- * The host uses 1024px for its own left sidebar and orders its columns by
- * minimum widths (400 + 264). The page has one column to protect, so it keeps
- * both until the content column would fall below a readable 520px.
+ * The host uses 1024px for its own left sidebar and orders its columns by minimum
+ * widths (400 + 264). The page has one column to protect, so it keeps both until
+ * the content column would fall below a readable 520px.
  */
 const COLLAPSE_BELOW = 900
 
 /** How long the pane's entrance / exit animation runs, ms. */
 const SLIDE_MS = 240
+
+/** The gap between the pane and the content column, px; the handle lives in it. */
+const LANE_GAP = 12
 
 /** What the pane is showing: closed, or opening / open / closing. */
 export type PanePhase = 'closed' | 'opening' | 'open' | 'closing'
@@ -74,7 +82,7 @@ export function usePanePhase(open: boolean): { phase: PanePhase; mounted: boolea
       })
     } else {
       setPhase(current => (current === 'closed' ? current : 'closing'))
-      timer.current = window.setTimeout(() => { setPhase('closed') }, SLIDE_MS + 40)
+      timer.current = window.setTimeout(() => { setPhase('closed') }, SLIDE_MS + 60)
     }
     return () => {
       window.clearTimeout(timer.current)
@@ -100,16 +108,28 @@ interface SideSheetProps {
 /**
  * A right-hand pane: a glass card that slides in from the edge, over the page.
  *
- * Rendered in place rather than portalled, because the page is already a
- * scroll container and a portal would make the pane scroll with `body` instead.
- * `position: sticky` inside the page's column keeps it pinned to the top of the
- * viewport while the content scrolls under it — the same relationship the host's
- * workbench card has with the transcript.
+ * Rendered in place rather than portalled, because the page is already a scroll
+ * container and a portal would make the pane scroll with `body` instead.
+ * `position: sticky` keeps it pinned to the top of the viewport while the content
+ * scrolls under it.
  * @param props - open state, the dismiss callback, the name and the body.
  * @returns the pane.
  */
 export function SideSheet({ open, onClose, label, children }: SideSheetProps): ReactElement | null {
   const { phase, mounted } = usePanePhase(open)
+  const [width, setWidth] = useState(() => loadPaneWidth(window.innerWidth))
+  // The width while dragging. Kept apart from the committed one so a pointermove
+  // does not write storage sixty times a second.
+  const dragging = useRef<{ startX: number; startWidth: number } | null>(null)
+
+  // A resized window clamps the stored width, the way the host's does.
+  useEffect(() => {
+    const onResize = (): void => {
+      setWidth(current => clampPaneWidth(current, window.innerWidth))
+    }
+    window.addEventListener('resize', onResize)
+    return () => { window.removeEventListener('resize', onResize) }
+  }, [])
 
   // Escape closes, matching every other dismissable surface in the app.
   useEffect(() => {
@@ -121,6 +141,32 @@ export function SideSheet({ open, onClose, label, children }: SideSheetProps): R
     return () => { window.removeEventListener('keydown', onKey) }
   }, [mounted, onClose])
 
+  /** Start a drag on the handle: capture the pointer so it survives the edge. */
+  const onHandleDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragging.current = { startX: event.clientX, startWidth: width }
+  }, [width])
+
+  /** Drag: the handle sits on the pane's LEFT edge, so moving left widens it. */
+  const onHandleMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragging.current
+    if (drag === null) return
+    const next = clampPaneWidth(drag.startWidth + (drag.startX - event.clientX), window.innerWidth)
+    setWidth(next)
+  }, [])
+
+  /** Release: persist once, not per frame. */
+  const onHandleUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragging.current === null) return
+    dragging.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    savePaneWidth(width)
+  }, [width])
+
   if (!mounted) return null
 
   return (
@@ -129,12 +175,29 @@ export function SideSheet({ open, onClose, label, children }: SideSheetProps): R
       data-phase={phase}
       role="complementary"
       aria-label={label}
+      style={{ ['--sheet-width' as string]: `${width}px`, ['--sheet-gap' as string]: `${LANE_GAP}px` }}
     >
+      {/* The resize column. It sits on the pane's left edge, which also puts it
+          between the page's own scrollbar and the pane — the same order the
+          host's workbench has. */}
+      <div
+        className={css.sideHandle}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={label}
+        aria-valuenow={width}
+        aria-valuemin={360}
+        onPointerDown={onHandleDown}
+        onPointerMove={onHandleMove}
+        onPointerUp={onHandleUp}
+        onPointerCancel={onHandleUp}
+        onDoubleClick={() => { savePaneWidth(clampPaneWidth(window.innerWidth / 3, window.innerWidth)) }}
+      />
       {/* The pane is a glass card, so it answers the pointer like the cards do.
           The lane around it is the animation, not the surface — the stamp goes
           here, on the inner block. */}
       <div className={css.sideSheetInner} data-dsh-side-sheet>
-        {children}
+        <div className={css.sideSheetBody}>{children}</div>
       </div>
     </aside>
   )

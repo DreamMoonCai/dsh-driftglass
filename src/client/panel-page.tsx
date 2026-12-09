@@ -11,13 +11,15 @@
  * than a bare title row because the master switch lives in it — the one control
  * that has to be reachable from every page.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import { AmbientPage, BackgroundPage, HoverPage, MaterialPage } from './sections.tsx'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { WhalePane } from './whale-pane.tsx'
 import { useColumnCollapse } from './side-sheet.tsx'
+import type { PageId } from './page-state.ts'
+import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
 import css from './page.module.css'
 
 /**
@@ -35,7 +37,7 @@ export interface AquaPageActions {
 /** One page in the tab strip. */
 interface PageDef {
   /** Stable id, also the React key. */
-  id: 'material' | 'background' | 'ambient' | 'hover'
+  id: PageId
   /** Label in the tab strip. */
   label: AquaLocaleKey
   /** Subtitle under the title; changes with the page, per the brief. */
@@ -106,11 +108,17 @@ export type AquaPanelPageInjected = AquaPageComponentProps
 export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
   const { t, setEnabled, useStore } = props
   const enabled = useStore(s => s.enabled)
-  const [active, setActive] = useState<PageDef['id']>('material')
+  // The tab and the pane are restored, not reset: leaving the page and coming
+  // back used to drop the user on 材质 with the pane closed, which reads as a
+  // broken page rather than a fresh visit.
+  const [active, setActive] = useState<PageId>(() => loadPageTab())
   const page = PAGES.find(entry => entry.id === active) ?? PAGES[0]
   // The pane is the page's second column, so the shell owns it and hands the
   // cards a way to ask for it.
-  const [whalePane, setWhalePane] = useState(false)
+  const [whalePane, setWhalePane] = useState(() => loadPaneOpen())
+
+  useEffect(() => { savePageTab(active) }, [active])
+  useEffect(() => { savePaneOpen(whalePane) }, [whalePane])
   const narrow = useColumnCollapse()
   const pageActions: AquaPageActions = { openWhalePane: () => { setWhalePane(true) } }
 

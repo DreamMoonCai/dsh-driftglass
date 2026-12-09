@@ -17,23 +17,56 @@ import { mountMesh } from './mesh.ts'
 import { mountWhale } from './whale.ts'
 import css from './page.module.css'
 
+/** Props of the whale sample: everything the real engine can be told to change. */
+export interface WhaleSampleProps {
+  /** Resolved scheme; the engine mounts with it and follows it. */
+  dark: boolean
+  /** Ink mode: follow the scheme, or the two colours below. */
+  ink: 'scheme' | 'custom'
+  /** Custom ink on the light board (`#rrggbb`). */
+  inkLight: string
+  /** Custom ink on the dark board (`#rrggbb`). */
+  inkDark: string
+}
+
 /**
  * The particle whale, live.
  *
  * `preview` keeps the engine from centring itself on the conversation column and
  * from the `screen` blend the ambient copy uses — inside a card both of those
  * would throw the particles out of the frame.
- * @param props - the resolved scheme.
+ *
+ * The ink is pushed through the handle rather than into the mount effect's
+ * dependency list: re-mounting to change a colour would discard the assembled
+ * particles and replay the entrance, which is a much bigger change than the one
+ * the user asked for.
+ * @param props - the resolved scheme and the ink settings.
  * @returns the sample frame.
  */
-export function WhaleSample({ dark }: { dark: boolean }) {
+export function WhaleSample({ dark, ink, inkLight, inkDark }: WhaleSampleProps) {
   const host = useRef<HTMLDivElement | null>(null)
+  const handle = useRef<ReturnType<typeof mountWhale> | null>(null)
+
   useEffect(() => {
     const node = host.current
     if (node === null) return
-    const handle = mountWhale(node, dark, true)
-    return () => { handle.dispose() }
+    const mounted = mountWhale(node, dark, true)
+    handle.current = mounted
+    return () => {
+      handle.current = null
+      mounted.dispose()
+    }
   }, [dark])
+
+  // Colour is a live property of the running engine, so a change lands on the
+  // next frame it draws instead of needing a new mount.
+  useEffect(() => {
+    const mounted = handle.current
+    if (mounted === null) return
+    if (ink === 'custom') mounted.setInk(inkLight, inkDark)
+    else mounted.setInk(null, null)
+  }, [ink, inkLight, inkDark, dark])
+
   return <div ref={host} className={css.liveSample} data-dsh-aqua-whale-slot />
 }
 

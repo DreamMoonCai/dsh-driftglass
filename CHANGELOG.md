@@ -1,6 +1,25 @@
 # Changelog
 
 ## Unreleased
+- Give the pane the host sidebar's three behaviours it was missing.
+  - A resize column on its LEFT edge: a 14px strip with pointer capture, a hairline
+    that lights on hover, double-click to reset. It sits between the page's own
+    scrollbar and the pane, which is the order the host's workbench has.
+  - A width that fits the window: a first visit opens at a third of it (clamped to
+    360px and to 60% of the viewport), a dragged width is stored and re-clamped when
+    the window shrinks. The width is a custom property, so a drag costs no
+    stylesheet rule.
+  - A four-direction inset inside the pane. The padding moved onto a new
+    `.sideSheetBody` scroll box, which is what keeps the close button off the corner
+    and lets the content scroll under a gutter on every side.
+- The page remembers where it was. The tab, the pane's open state and its width
+  live in `localStorage`, so leaving for another rail entry and coming back lands
+  on the page you left, with the pane still open — the host's sidebar does, and a
+  settings page that resets itself reads as broken.
+- The whale sample follows the ink live. It was mounted once with the scheme and
+  never told about the colour, so changing the picker left the sample on the old
+  one; the ink is pushed through the running handle now, which avoids replaying the
+  particle assembly for a colour tweak.
 - Rework the whale pane: flat on its surface, with the press, and one colour row.
   - The title, description, live sample and close button sit directly on the pane.
     They were wrapped in a card, so the pane drew an outline 14px inside its own

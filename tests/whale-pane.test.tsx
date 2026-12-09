@@ -63,6 +63,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  // The page restores its tab, its pane and its width from storage.
+  localStorage.clear()
 })
 
 function state() {
@@ -136,9 +138,13 @@ describe('the whale card opens a pane', () => {
     // flat on the pane surface, not wrapped in a second card: the pane IS the
     // card, and a box inside it drew an outline inside an outline.
     expect(pane.textContent).toContain(zh['aqua.whale'])
-    expect(pane.querySelector('[aria-label="' + zh['aqua.whale'] + '"]')).toBeNull()
+    // No nested card: the separator carries the same label text, so name the
+    // element, not just the label.
+    expect(pane.querySelector('section[data-dsh-theme-card][aria-label="' + zh['aqua.whale'] + '"]')).toBeNull()
     // …and no second switch: the card the pane came from already has one.
     expect(pane.querySelector('[role="switch"]')).toBeNull()
+    // The resize column is part of the shell, on the pane's left edge.
+    expect(pane.querySelector('[role="separator"]')).toBeTruthy()
   })
 
   it('settles into the open phase on a later frame', async () => {
@@ -229,7 +235,7 @@ describe('the pane behaves like the host right sidebar', () => {
     expect(lane).toMatch(/width: 0/)
     expect(lane).toMatch(/transition: width 240ms/)
     // 24 gap + 336 pane + 12 right inset.
-    expect(bodyOf(".sideSheet[data-phase='open']")).toMatch(/width: 372px/)
+    expect(bodyOf(".sideSheet[data-phase='open']")).toMatch(/width: calc\(var\(--sheet-width, 336px\)/)
     // BOTH ends of the travel stay at the closed width, or the element mounts
     // already at its destination and there is nothing to animate from.
     expect(bodyOf(".sideSheet[data-phase='opening'],\n.sideSheet[data-phase='closing']")).toMatch(/width: 0/)
@@ -243,14 +249,18 @@ describe('the pane behaves like the host right sidebar', () => {
     expect(bodyOf(".sideSheet[data-phase='closing'] .sideSheetInner")).toMatch(/opacity: 1/)
   })
 
-  it('lays its blocks out with a gap and a fixed width', () => {
+  it('lays its blocks out with a gap and a width from the component', () => {
     // Without a column layout the title row and the cards butted together;
-    // without a width the pane squeezed to nothing in place instead of travelling.
+    // without a width the pane squeezed to nothing in place instead of
+    // travelling. The width is a custom property so a drag costs no CSS.
+    const body = bodyOf('.sideSheetBody')
+    expect(body).toMatch(/display: flex/)
+    expect(body).toMatch(/flex-direction: column/)
+    expect(body).toMatch(/gap: 12px/)
+    // Four-direction inset, so the close button is inside a gutter.
+    expect(body).toMatch(/padding: 16px/)
     const pane = bodyOf('.sideSheetInner')
-    expect(pane).toMatch(/display: flex/)
-    expect(pane).toMatch(/flex-direction: column/)
-    expect(pane).toMatch(/gap: 12px/)
-    expect(pane).toMatch(/width: 336px/)
+    expect(pane).toMatch(/width: var\(--sheet-width, 336px\)/)
     // …anchored on one side, so the lane's clip reveals it.
     expect(pane).not.toMatch(/right: 12px/)
   })
@@ -287,7 +297,7 @@ describe('the pane behaves like the host right sidebar', () => {
     const pane = bodyOf('.sideSheetInner')
     expect(pane).toMatch(/top: 4px/)
     expect(pane).toMatch(/bottom: 12px/)
-    expect(pane).toMatch(/left: 24px/)
+    expect(pane).toMatch(/left: calc\(var\(--sheet-gap, 12px\)/)
     expect(bodyOf('.sideSheet')).toMatch(/align-self: stretch/)
   })
 })

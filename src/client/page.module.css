@@ -141,16 +141,97 @@
   flex: 0 0 auto;
   align-self: stretch;
   width: 0;
-  overflow: hidden;
+  /* Visible, so the resize column may hang over the gutter to the LEFT of the
+     lane. The pane inside clips itself instead. */
+  overflow: visible;
   /* No transition while closed: the lane is unmounted then anyway, and a
      transition on a zero-width box only costs a layout pass on first paint. */
   transition: width 240ms cubic-bezier(0.33, 0.9, 0.24, 1);
 }
 
-/* The pane's own scrollbar: the same treatment the page uses, so a narrow lane
-   does not put a native grey strip over the glass. */
-/* The pane's heading, flat on the pane surface: the close button belongs to the
+/* The pane's own scroll box. The padding is on THIS element rather than on the
+   glass, so the content scrolls under a gutter on all four sides — the host's
+   sidebar has the same inset, and it is what keeps the close button off the
+   corner. */
+.sideSheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
 
+.sideSheetBody:hover {
+  scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
+}
+
+:global(body[data-ds-dark-theme]) .sideSheetBody:hover {
+  scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
+}
+
+.sideSheetBody::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sideSheetBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sideSheetBody::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  background-clip: padding-box;
+}
+
+.sideSheetBody:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(19, 45, 83, 0.24);
+}
+
+/* The resize column on the pane's left edge: a 14px strip, invisible at rest
+   and lit on hover, exactly like the host's workbench handle. It also sits
+   between the page's scrollbar and the pane, which is the order the host has. */
+.sideHandle {
+  position: absolute;
+  top: 4px;
+  bottom: 12px;
+  left: 0;
+  width: 14px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+}
+
+.sideHandle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 34px;
+  margin: -17px 0 0 -1px;
+  border-radius: 1px;
+  background: rgba(19, 45, 83, 0.24);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.sideHandle:hover::after,
+.sideHandle:active::after {
+  opacity: 1;
+}
+
+:global(body[data-ds-dark-theme]) .sideHandle::after {
+  background: rgba(174, 202, 235, 0.35);
+}
+
+/* The pane's heading, flat on the pane surface: the close button belongs to the
    pane, not to a card inside it. */
 .paneHead {
   display: flex;
@@ -190,22 +271,23 @@
   position: absolute;
   top: 4px;
   bottom: 12px;
-  left: 24px;
-  /* A FIXED width, not two opposing insets: pinning both sides made the pane
-     squeeze to nothing in place, which read as an instant disappearance. With
-     a width it travels with the lane's growing edge and is revealed by the
-     lane's own clip — a slide. */
-  width: 336px;
+  left: calc(var(--sheet-gap, 12px) + 14px);
+  /* A width from the component, not two opposing insets: pinning both sides made
+     the pane squeeze to nothing in place, which read as an instant
+     disappearance. With a width it travels with the lane's growing edge and is
+     revealed by the lane's own clip — a slide. It also means a dragged width
+     costs one custom property rather than a stylesheet rule. */
+  width: var(--sheet-width, 336px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
   /* The skin writes `position: relative` on every hover spot; this block is
      pinned inside a zero-width lane, so it keeps its own positioning. The
      extra attribute selector is what out-ranks the base rule (0,3,0). */
   box-sizing: border-box;
-  padding: 14px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding: 0;
+  /* The lane is `overflow: visible` so the resize column can hang over the
+     gutter beside it; the clip moved here. */
+  overflow: hidden;
   border: 1px solid rgba(19, 45, 83, 0.26);
   border-radius: 18px;
   background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
@@ -236,17 +318,20 @@
 }
 
 
-.sideSheet[data-phase='open'] {
-  /* 24 gap + 336 pane + 12 right inset; see `.sideSheetInner`. */
-  width: 372px;
-}
 
 /* The two ends of the travel. `opening` is the frame the element mounts on, and
-   it must be the CLOSED width — otherwise there is no value to animate from and
-   the pane appears at full width in one frame. `closing` returns to it. */
+   it must be CLOSED — otherwise there is no value to animate from and the pane
+   appears at full width in one frame. `closing` returns to it. */
 .sideSheet[data-phase='opening'],
 .sideSheet[data-phase='closing'] {
   width: 0;
+}
+
+/* The open width is the pane plus the gap and the handle, all of which come
+   from the component so a dragged width needs no stylesheet change. */
+.sideSheet[data-phase='open'] {
+  width: calc(var(--sheet-width, 336px) + var(--sheet-gap, 12px) + 14px);
+  overflow: visible;
 }
 
 /* Leaving takes the same 220ms as arriving: 180ms next to a 240ms entrance read
