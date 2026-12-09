@@ -46,7 +46,25 @@ export const SPOTLIGHT_ATTRIBUTE = 'data-dsh-aqua-spotlight'
 export const PRESS_ATTRIBUTE = 'data-dsh-aqua-press'
 
 /** Glow radius, px — matches the official card. */
+/**
+ * The glow's radius when the page has written none, px.
+ *
+ * The size knob and the colour knob both land as CSS custom properties on
+ * `<html>` (see the layer's `applyEffectTuning`), so the default has to stay
+ * here as the fallback rather than being the only value.
+ */
 const GLOW_RADIUS = 180
+
+/**
+ * Read the page's glow radius.
+ * @returns the radius in px, clamped to a range that still reads as a glow.
+ */
+function glowRadius(): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--dsh-aqua-glow-radius').trim()
+  if (raw === '') return GLOW_RADIUS
+  const parsed = Number.parseFloat(raw)
+  return Number.isFinite(parsed) ? Math.min(520, Math.max(40, parsed)) : GLOW_RADIUS
+}
 
 /** Fallback glow color (the CSS var is normally provided by the stylesheet). */
 const GLOW_FALLBACK = 'rgba(255, 255, 255, 0.16)'
@@ -413,7 +431,7 @@ export function startSpotlight(): () => void {
         if (glowGated()) {
           // background-image only: the shorthand would wipe any CSS paint.
           glow.style.backgroundImage =
-            `radial-gradient(${GLOW_RADIUS}px at ${clientX - visual.left}px ${clientY - visual.top}px, var(--dsh-aqua-spot-color, ${GLOW_FALLBACK}), transparent 70%)`
+            `radial-gradient(${glowRadius()}px at ${clientX - visual.left}px ${clientY - visual.top}px, var(--dsh-aqua-glow-color, var(--dsh-aqua-spot-color, ${GLOW_FALLBACK})), transparent 70%)`
         } else {
           // Toggle flipped off mid-hover: drop the last radial so the
           // now-ungated div turns invisible immediately.

@@ -347,6 +347,13 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
 
   resize()
   window.addEventListener('resize', resize)
+  // The canvas is sized from its own box, which changes without the window:
+  // a pane drag, a zoom, any reflow. `ResizeObserver` is the event for that —
+  // without it the bitmap keeps its old size and the browser stretches it.
+  const boxObserver = typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver(() => { resize() })
+  boxObserver?.observe(holder)
 
   const img = new Image()
   img.onload = () => {
@@ -394,6 +401,7 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('resize', resize)
+      boxObserver?.disconnect()
       holder.remove()
     },
   }

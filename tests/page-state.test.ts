@@ -56,7 +56,7 @@ describe('the pane width', () => {
 describe('the page remembers where it was', () => {
   it('opens on 材质 the first time', () => {
     expect(loadPageTab()).toBe('material')
-    expect(loadPaneOpen()).toBe(false)
+    expect(loadPaneOpen()).toBeNull()
   })
 
   it('returns to the tab that was on screen', () => {
@@ -64,12 +64,13 @@ describe('the page remembers where it was', () => {
     expect(loadPageTab()).toBe('hover')
   })
 
-  it('returns with the pane still open', () => {
-    // Leaving the page and coming back used to close it.
-    savePaneOpen(true)
-    expect(loadPaneOpen()).toBe(true)
-    savePaneOpen(false)
-    expect(loadPaneOpen()).toBe(false)
+  it('returns with the same pane open', () => {
+    // Four cards open a pane now, so the id is stored: coming back to the wrong
+    // one is a different page than the one that was left.
+    savePaneOpen('mesh')
+    expect(loadPaneOpen()).toBe('mesh')
+    savePaneOpen(null)
+    expect(loadPaneOpen()).toBeNull()
   })
 
   it('ignores a tab name that no longer exists', () => {

@@ -10,6 +10,7 @@ import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-cli
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { createAquaRowStore } from './settings-store.ts'
 import type { AquaScheme } from './theme-layer.ts'
+import type { EffectId, EffectScheme } from './effect-tuning.ts'
 
 /** Injected business face for the master switch and every knob. */
 export interface AquaPageInjected {
@@ -55,6 +56,14 @@ export interface AquaPageInjected {
   setVideoBlur: (value: number, scheme?: AquaScheme) => void
   /** Set a scheme's video wallpaper brightness, 0-100. */
   setVideoBrightness: (value: number, scheme?: AquaScheme) => void
+  /** Set how an effect picks its colour: the theme's ink, or the user's. */
+  setEffectMode: (id: EffectId, mode: 'scheme' | 'custom') => void
+  /** Set one scheme's custom colour for an effect (a #rrggbb string). */
+  setEffectColour: (id: EffectId, value: string, scheme: EffectScheme) => void
+  /** Set one scheme's size multiplier for an effect. */
+  setEffectScale: (id: EffectId, value: number, scheme: EffectScheme) => void
+  /** Set one scheme's density multiplier for an effect. */
+  setEffectDensity: (id: EffectId, value: number, scheme: EffectScheme) => void
 }
 
 /** Full component props: runtime share + store share + locale seat + injected face. */

@@ -22,6 +22,8 @@ vi.mock('../src/client/critters.ts', () => ({
   },
   ensurePageFades: () => {},
   removePageFades: () => {},
+  // The density knob rebuilds the critter list, so the mock needs the hook.
+  repopulateCritters: () => {},
 }))
 vi.mock('../src/client/seam-stamper.ts', () => ({ startSeamStamper: () => () => {} }))
 vi.mock('../src/client/spotlight.ts', () => ({

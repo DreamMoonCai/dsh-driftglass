@@ -84,8 +84,10 @@ describe('the mesh draws in the scheme it is painting on', () => {
 
 describe('the ambient fish read on both boards', () => {
   it('carries one ink per scheme instead of a single pale blue', () => {
-    expect(aquaCss).toMatch(/\[data-dsh-aqua\] \[data-aqua-critter\] \{[^}]*color: #5b86c4/)
-    expect(aquaCss).toMatch(/\[data-dsh-aqua\] body\[data-ds-dark-theme\] \[data-aqua-critter\] \{[^}]*color: #96c4ff/)
+    // The colour is a variable now, so the page can override it; the shipped pair
+    // is the fallback and that is what keeps the default look.
+    expect(aquaCss).toMatch(/\[data-dsh-aqua\] \[data-aqua-critter\] \{[^}]*color: var\(--dsh-aqua-critter-color, #5b86c4\)/)
+    expect(aquaCss).toMatch(/\[data-dsh-aqua\] body\[data-ds-dark-theme\] \[data-aqua-critter\] \{[^}]*color: var\(--dsh-aqua-critter-color, #96c4ff\)/)
   })
 
   it('sits above the 0.22 that measured as nothing under a frosted card', () => {

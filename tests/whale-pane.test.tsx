@@ -87,6 +87,11 @@ function state() {
     whaleInkLight: '#3f5a7d',
     whaleInkDark: '#dceeff',
     critters: true, mesh: true, spotlight: true, press: true, edgeFade: true,
+    tuning: {
+      critters: { mode: 'scheme', colour: { light: '#5b86c4', dark: '#96c4ff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
+      mesh: { mode: 'scheme', colour: { light: '#3c64a0', dark: '#96c4ff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
+      spotlight: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
+    },
   }
 }
 
@@ -106,6 +111,7 @@ function renderPage(overrides: Record<string, unknown> = {}) {
     setBgBrightness: noop, setPreference: noop, setBackground: noop, setWallpaper: noop,
     setCritters: noop, setMesh: noop, setSpotlight: noop, setPress: noop, setEdgeFade: noop,
     setWallpaperBlur: noop, setWallpaperFrost: noop, setVideoBlur: noop, setVideoBrightness: noop,
+    setEffectMode: noop, setEffectColour: noop, setEffectScale: noop, setEffectDensity: noop,
   } as unknown as React.ComponentProps<typeof AquaPanelPage>)} />)
   fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabAmbient'] }))
   return setters
@@ -117,11 +123,13 @@ function openPane() {
 }
 
 describe('the whale card opens a pane', () => {
-  it('carries an arrow next to its title', () => {
+  it('gives each decoration that has tunables its own arrow', () => {
     renderPage()
     expect(screen.getByRole('button', { name: zh['aqua.whalePaneOpen'] })).toBeTruthy()
-    // Only the whale has one — the other two decorations have nothing to add.
-    expect(screen.getAllByRole('button', { name: /打开/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: zh['aqua.crittersPaneOpen'] })).toBeTruthy()
+    expect(screen.getByRole('button', { name: zh['aqua.meshPaneOpen'] })).toBeTruthy()
+    // Three on the ambient page; the press card has nothing to tune.
+    expect(screen.getAllByRole('button', { name: /打开/ })).toHaveLength(3)
   })
 
   it('shows nothing until the arrow is pressed', () => {

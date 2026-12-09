@@ -317,6 +317,12 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         on={critters}
         onChange={setCritters}
         sample={<CrittersSample />}
+        action={(
+          <OpenPaneButton
+            label={t('aqua.crittersPaneOpen')}
+            onClick={pageActions.openCrittersPane}
+          />
+        )}
       />
       <FeatureCard
         title={t('aqua.mesh')}
@@ -324,6 +330,12 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         on={mesh}
         onChange={setMesh}
         sample={<MeshSample dark={dark} />}
+        action={(
+          <OpenPaneButton
+            label={t('aqua.meshPaneOpen')}
+            onClick={pageActions.openMeshPane}
+          />
+        )}
       />
     </>
   )
@@ -336,8 +348,8 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
  * @param props - the page's injected setters and store.
  * @returns the hover page.
  */
-export function HoverPage(props: AquaPageComponentProps) {
-  const { t, setSpotlight, setPress, useStore } = props
+export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
+  const { t, setSpotlight, setPress, pageActions, useStore } = props
   const spotlight = useStore(s => s.spotlight)
   const press = useStore(s => s.press)
 
@@ -349,6 +361,12 @@ export function HoverPage(props: AquaPageComponentProps) {
         on={spotlight}
         onChange={setSpotlight}
         sample={<SpotlightSample />}
+        action={(
+          <OpenPaneButton
+            label={t('aqua.spotlightPaneOpen')}
+            onClick={pageActions.openSpotlightPane}
+          />
+        )}
       />
       <FeatureCard
         title={t('aqua.press')}

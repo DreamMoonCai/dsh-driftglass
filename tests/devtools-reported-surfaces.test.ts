@@ -27,12 +27,12 @@ const flat = css.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('the glow reaches the whole pane, not its left half', () => {
   it('keeps the flat radius the effect was tuned on', () => {
-    // Enlarging the radius was the wrong lever and is not the fix: the DevTools
-    // reading showed the radial was clipped by the overlay's own box, so a bigger
-    // disc changed nothing past that edge.
+    // Enlarging the radius was the wrong lever for the CLIPPING bug, and 180 is
+    // still the default. It is a knob now, so the call site reads the property with
+    // that default as its fallback.
     expect(spotlight).toMatch(/const GLOW_RADIUS = 180/)
     expect(spotlight).not.toMatch(/GLOW_SPREAD/)
-    expect(spotlight).toMatch(/radial-gradient\(\$\{GLOW_RADIUS\}px at /)
+    expect(spotlight).toMatch(/radial-gradient\(\$\{glowRadius\(\)\}px at /)
   })
 
   it('takes the overlay box back from the panel layout', () => {

@@ -27,67 +27,15 @@
   gap: 0;
   box-sizing: border-box;
   width: 100%;
-  /* The scroll viewport. The host's `mainPanel` is `flex:1; min-height:0;
-     display:flex; flex-direction:column`, so the page has to claim the leftover
-     height and scroll inside it or the content is simply cut off.
-     `overflow-x: clip` rather than `hidden`: the cards take the hover press,
-     whose transform carries `scale(1.01)`, and a transform counts toward the
-     scrollable overflow region — an `auto` x-axis would grow a horizontal
-     scrollbar and shave height, the same jump the composer had. `clip` next to
-     an `auto` y-axis is valid and drops the sliver without a second scroller. */
-  overflow-x: clip;
-  overflow-y: auto;
-  /* A scrollbar here would be a native grey strip laid over a glass card. It is
-     hidden until the pointer is on the page, then fades in as a thin rounded
-     thumb with no track — see below. `scrollbar-width` covers Firefox. */
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+  /* The page is a ROW of columns now, so it must not scroll: its scrollbar would
+     land at the far right, outside the pane lane and its handle, and the handle
+     would look like it sat inside the content. The content column scrolls
+     itself instead — see `.pageBody`. */
+  overflow: hidden;
 }
 
-.page:hover {
-  scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
-}
 
-/* WebKit: a 10px lane holding an 8px thumb inset by 2px, so the visible bar is
-   6px — narrow enough to read as an overlay, wide enough to grab. The track is
-   transparent (a tinted track over glass looks like a stripe); the thumb is
-   invisible at rest and only appears while the page is hovered. */
-.page::-webkit-scrollbar {
-  width: 10px;
-  height: 0;
-}
 
-.page::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.page::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 5px;
-  background-color: transparent;
-  background-clip: padding-box;
-  transition: background-color 0.2s ease;
-}
-
-.page:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(19, 45, 83, 0.22);
-}
-
-.page::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(19, 45, 83, 0.38);
-}
-
-:global(body[data-ds-dark-theme]) .page:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(174, 202, 235, 0.24);
-}
-
-:global(body[data-ds-dark-theme]) .page::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(174, 202, 235, 0.42);
-}
-
-:global(body[data-ds-dark-theme]) .page:hover {
-  scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
-}
 
 /* The measured column: gutters, the 760px cap and the stack of cards. It is a
    child of the scroll viewport above, so it can be as tall as the content and
@@ -105,12 +53,63 @@
      was never visible. The sheet lane keeps `stretch`. */
   align-self: flex-start;
   margin: 0 auto;
+  /* This column is the scroller, so its scrollbar sits between the content and
+     the pane's resize handle — the order the host has. `overflow-x: clip`
+     because the cards take the hover press and its `scale(1.01)` counts toward
+     the scrollable overflow; `auto` on the x-axis would grow a horizontal bar
+     and shave height off the column. */
+  overflow-x: clip;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
   /* The gap at the end of the scroll belongs to this column. It used to be on
      the page box, which lifted the sheet lane with it — the pane stopped short
      of the bottom edge. */
   padding: 4px 24px 56px;
   transition: opacity 0.2s ease;
 }
+
+/* WebKit: a 10px lane holding an 8px thumb inset by 2px, so the visible bar is
+   6px — narrow enough to read as an overlay, wide enough to grab. The track is
+   transparent (a tinted track over glass looks like a stripe); the thumb is
+   invisible at rest and only appears while the page is hovered. */
+.pageBody::-webkit-scrollbar {
+  width: 10px;
+  height: 0;
+}
+
+.pageBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pageBody::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-color: transparent;
+  background-clip: padding-box;
+  transition: background-color 0.2s ease;
+}
+
+.pageBody:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(19, 45, 83, 0.22);
+}
+
+.pageBody::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(19, 45, 83, 0.38);
+}
+
+:global(body[data-ds-dark-theme]) .pageBody:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(174, 202, 235, 0.24);
+}
+
+:global(body[data-ds-dark-theme]) .pageBody::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(174, 202, 235, 0.42);
+}
+
+:global(body[data-ds-dark-theme]) .pageBody:hover {
+  scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
+}
+
 
 /* Narrow window with the pane open: the content column gives way, exactly as
    the host hides its conversation when the workbench needs the room. The pane
@@ -248,24 +247,6 @@
   position: absolute;
 }
 
-.sideSheetInner::-webkit-scrollbar {
-  width: 8px;
-}
-
-.sideSheetInner::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sideSheetInner::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 4px;
-  background-color: transparent;
-  background-clip: padding-box;
-}
-
-.sideSheetInner:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(19, 45, 83, 0.24);
-}
 
 .sideSheetInner {
   position: absolute;

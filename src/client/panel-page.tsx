@@ -17,8 +17,9 @@ import { AmbientPage, BackgroundPage, HoverPage, MaterialPage } from './sections
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { WhalePane } from './whale-pane.tsx'
+import { EffectPane } from './effect-pane.tsx'
 import { useColumnCollapse } from './side-sheet.tsx'
-import type { PageId } from './page-state.ts'
+import type { PageId, PaneId } from './page-state.ts'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
 import css from './page.module.css'
 
@@ -32,6 +33,12 @@ import css from './page.module.css'
 export interface AquaPageActions {
   /** Open the whale pane. */
   openWhalePane: () => void
+  /** Open the critters pane. */
+  openCrittersPane: () => void
+  /** Open the grid pane. */
+  openMeshPane: () => void
+  /** Open the glow pane. */
+  openSpotlightPane: () => void
 }
 
 /** One page in the tab strip. */
@@ -51,7 +58,7 @@ const PAGES: readonly PageDef[] = [
   { id: 'material', label: 'aqua.tabMaterial', subtitle: 'aqua.subMaterial', render: props => <MaterialPage {...props} /> },
   { id: 'background', label: 'aqua.tabBackground', subtitle: 'aqua.subBackground', render: props => <BackgroundPage {...props} /> },
   { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: (props, pageActions) => <AmbientPage {...props} pageActions={pageActions} /> },
-  { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: props => <HoverPage {...props} /> },
+  { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: (props, pageActions) => <HoverPage {...props} pageActions={pageActions} /> },
 ]
 
 /**
@@ -114,16 +121,24 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
   const [active, setActive] = useState<PageId>(() => loadPageTab())
   const page = PAGES.find(entry => entry.id === active) ?? PAGES[0]
   // The pane is the page's second column, so the shell owns it and hands the
-  // cards a way to ask for it.
-  const [whalePane, setWhalePane] = useState(() => loadPaneOpen())
+  // cards a way to ask for it. Which pane is stored rather than a boolean: four
+  // cards open one now, and coming back to the wrong one is a different page than
+  // the one that was left.
+  const [pane, setPane] = useState<PaneId | null>(() => loadPaneOpen())
 
   useEffect(() => { savePageTab(active) }, [active])
-  useEffect(() => { savePaneOpen(whalePane) }, [whalePane])
+  useEffect(() => { savePaneOpen(pane) }, [pane])
   const narrow = useColumnCollapse()
-  const pageActions: AquaPageActions = { openWhalePane: () => { setWhalePane(true) } }
+  const pageActions: AquaPageActions = {
+    openWhalePane: () => { setPane('whale') },
+    openCrittersPane: () => { setPane('critters') },
+    openMeshPane: () => { setPane('mesh') },
+    openSpotlightPane: () => { setPane('spotlight') },
+  }
+  const closePane = (): void => { setPane(null) }
 
   return (
-    <div className={css.page} data-narrow={narrow && whalePane ? '' : undefined}>
+    <div className={css.page} data-narrow={narrow && pane !== null ? '' : undefined}>
       <div className={css.pageBody}>
         <div className={css.headCard} data-dsh-theme-card>
           <div className={css.headText}>
@@ -166,8 +181,49 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
           </>
         )}
       </div>
+      {/* One lane, four possible bodies. `SideSheet` is keyed on the pane so a
+          switch between two panes replays the entrance rather than swapping the
+          content inside a pane that is already open. */}
       {enabled && (
-        <WhalePane {...props} open={whalePane} onClose={() => { setWhalePane(false) }} />
+        <>
+          <WhalePane {...props} open={pane === 'whale'} onClose={closePane} />
+          <EffectPane
+            {...props}
+            id="critters"
+            open={pane === 'critters'}
+            onClose={closePane}
+            title={t('aqua.critters')}
+            hint={t('aqua.crittersPaneHint')}
+            scaleLabel={t('aqua.crittersScale')}
+            scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
+            densityLabel={t('aqua.crittersDensity')}
+            densityRange={{ min: 0.2, max: 2, step: 0.1, unit: 'x' }}
+          />
+          <EffectPane
+            {...props}
+            id="mesh"
+            open={pane === 'mesh'}
+            onClose={closePane}
+            title={t('aqua.mesh')}
+            hint={t('aqua.meshPaneHint')}
+            scaleLabel={t('aqua.meshScale')}
+            scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
+            densityLabel={t('aqua.meshDensity')}
+            densityRange={{ min: 0.2, max: 2, step: 0.1, unit: 'x' }}
+          />
+          <EffectPane
+            {...props}
+            id="spotlight"
+            open={pane === 'spotlight'}
+            onClose={closePane}
+            title={t('aqua.spotlight')}
+            hint={t('aqua.spotlightPaneHint')}
+            scaleLabel={t('aqua.spotlightScale')}
+            scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
+            densityLabel={t('aqua.spotlightDensity')}
+            densityRange={{ min: 0.2, max: 2, step: 0.1, unit: 'x' }}
+          />
+        </>
       )}
     </div>
   )

@@ -63,6 +63,7 @@ export function apply(ctx: ClientContext): void {
       spotlight: s.spotlight,
       press: s.press,
       edgeFade: s.edgeFade,
+      tuning: s.tuning,
     }
   }
   const sync = (): void => {
@@ -161,6 +162,22 @@ export function apply(ctx: ClientContext): void {
       },
       setVideoBrightness: (videoBrightness, scheme) => {
         layer.setVideoBrightness(videoBrightness, scheme)
+        sync()
+      },
+      setEffectMode: (id, mode) => {
+        layer.setEffectMode(id, mode)
+        sync()
+      },
+      setEffectColour: (id, colour, scheme) => {
+        layer.setEffectColour(id, colour, scheme)
+        sync()
+      },
+      setEffectScale: (id, value, scheme) => {
+        layer.setEffectScale(id, value, scheme)
+        sync()
+      },
+      setEffectDensity: (id, value, scheme) => {
+        layer.setEffectDensity(id, value, scheme)
         sync()
       },
     }

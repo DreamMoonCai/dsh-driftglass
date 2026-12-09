@@ -1,0 +1,181 @@
+/**
+ * One pane body, shared by the four effects that have one.
+ *
+ * All four answer the same two questions — which colour, and how big/how many —
+ * and every one of them is tuned against a different board per scheme. So the
+ * pane is written once and given the effect's id, copy and ranges; the whale
+ * started it, and the critters, the grid and the glow are the same shape.
+ *
+ * The colour row is deliberately single: the two colours are stored apart because
+ * one colour cannot read on both boards, but showing both at once means one row
+ * whose effect the user cannot see. The row edits the scheme on screen.
+ */
+import type { ReactElement } from 'react'
+import type { EffectId, EffectScheme } from './effect-tuning.ts'
+import type { AquaPageComponentProps } from './page-props.ts'
+import { SideSheet } from './side-sheet.tsx'
+import { Knob } from './AquaControls.tsx'
+import css from './page.module.css'
+
+/** What one effect's pane needs beyond the page's own props. */
+export interface EffectPaneProps extends AquaPageComponentProps {
+  /** Which effect this pane tunes. */
+  id: EffectId
+  /** Whether the pane is showing. */
+  open: boolean
+  /** Close it. */
+  onClose: () => void
+  /** Title of the effect, and the pane's accessible name. */
+  title: string
+  /** One line under the title. */
+  hint: string
+  /** Label of the size knob. */
+  scaleLabel: string
+  /** Range of the size knob. */
+  scaleRange: { min: number; max: number; step: number; unit: string }
+  /** Label of the density knob. */
+  densityLabel: string
+  /** Range of the density knob. */
+  densityRange: { min: number; max: number; step: number; unit: string }
+}
+
+/** The two half-filled halves: the scheme's own pair of inks. */
+function SchemeIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <circle cx="9" cy="9" r="6.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M9 2.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor" opacity="0.85" />
+    </svg>
+  )
+}
+
+/** A droplet: an ink of one's own. */
+function InkIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <path
+        d="M9 2.4c2.6 3.1 4.2 5.3 4.2 7.2A4.2 4.2 0 0 1 9 13.8a4.2 4.2 0 0 1-4.2-4.2c0-1.9 1.6-4.1 4.2-7.2z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** The tick a selected choice card carries. */
+function TickIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <path d="M3.5 8.4l3 3 5.8-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** A closing cross. */
+function CloseIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+      <path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/**
+ * Render one effect's pane.
+ * @param props - the page's injected face, the effect id and its copy.
+ * @returns the pane.
+ */
+export function EffectPane(props: EffectPaneProps): ReactElement {
+  const {
+    t, useStore, open, onClose, id, title, hint,
+    scaleLabel, scaleRange, densityLabel, densityRange,
+    setEffectMode, setEffectColour, setEffectScale, setEffectDensity,
+  } = props
+  const dark = useStore(s => s.dark)
+  const tuning = useStore(s => s.tuning[id])
+  // The scheme on screen: the colour row and the two knobs edit THIS one, because
+  // a row for the other board is a row whose effect cannot be seen.
+  const scheme: EffectScheme = dark ? 'dark' : 'light'
+  const colour = tuning.colour[scheme]
+
+  return (
+    <SideSheet open={open} onClose={onClose} label={title}>
+      <div className={css.paneHead}>
+        <div className={css.cardHeadText}>
+          <div className={css.sectionTitle}>{title}</div>
+          <div className={css.sectionHint}>{hint}</div>
+        </div>
+        <button type="button" className={css.paneClose} aria-label={t('aqua.paneClose')} onClick={onClose}>
+          <CloseIcon />
+        </button>
+      </div>
+
+      <section className={css.paneCard} data-dsh-theme-card aria-label={title}>
+        <div className={css.choices}>
+          <button
+            type="button"
+            className={tuning.mode === 'scheme' ? css.choiceActive : css.choice}
+            aria-pressed={tuning.mode === 'scheme'}
+            onClick={() => { setEffectMode(id, 'scheme') }}
+          >
+            <span className={css.choiceIcon}><SchemeIcon /></span>
+            <span className={css.choiceText}>
+              <span className={css.choiceTitle}>{t('aqua.whaleInkScheme')}</span>
+              <span className={css.choiceDesc}>{t('aqua.effectSchemeDesc')}</span>
+            </span>
+            {tuning.mode === 'scheme' && <span className={css.choiceMark}><TickIcon /></span>}
+          </button>
+          <button
+            type="button"
+            className={tuning.mode === 'custom' ? css.choiceActive : css.choice}
+            aria-pressed={tuning.mode === 'custom'}
+            onClick={() => { setEffectMode(id, 'custom') }}
+          >
+            <span className={css.choiceIcon}><InkIcon /></span>
+            <span className={css.choiceText}>
+              <span className={css.choiceTitle}>{t('aqua.whaleInkCustom')}</span>
+              <span className={css.choiceDesc}>{t('aqua.effectCustomDesc')}</span>
+            </span>
+            {tuning.mode === 'custom' && <span className={css.choiceMark}><TickIcon /></span>}
+          </button>
+        </div>
+
+        {tuning.mode === 'custom' && (
+          <label className={css.inkRow}>
+            <span className={css.inkLabel}>
+              {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
+            </span>
+            <input
+              type="color"
+              className={css.inkSwatch}
+              aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
+              value={colour}
+              onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
+            />
+          </label>
+        )}
+
+        <Knob
+          label={scaleLabel}
+          value={tuning.scale[scheme]}
+          min={scaleRange.min}
+          max={scaleRange.max}
+          step={scaleRange.step}
+          unit={scaleRange.unit}
+          onChange={(value) => { setEffectScale(id, value, scheme) }}
+        />
+        <Knob
+          label={densityLabel}
+          value={tuning.density[scheme]}
+          min={densityRange.min}
+          max={densityRange.max}
+          step={densityRange.step}
+          unit={densityRange.unit}
+          onChange={(value) => { setEffectDensity(id, value, scheme) }}
+        />
+        <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
+      </section>
+    </SideSheet>
+  )
+}

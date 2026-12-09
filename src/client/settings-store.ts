@@ -3,6 +3,8 @@
  * knob). The plugin's apply-world change listener is the only writer; the page
  * reads via props.useStore.
  */
+import { EFFECT_DEFAULTS } from './effect-tuning.ts'
+import type { EffectId, EffectTuning } from './effect-tuning.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
 
@@ -52,6 +54,8 @@ export interface AquaRowState {
   press: boolean
   /** Page edge fade: the 13px frosted strips at the top and bottom. */
   edgeFade: boolean
+  /** Per-effect colour / size / density, one set per scheme. */
+  tuning: Record<EffectId, EffectTuning>
   /** Monotonic revision; -1 until first sync so revision 0 lands as a change. */
   revision: number
 }
@@ -77,6 +81,7 @@ export interface AquaSettingsPayload {
   spotlight: boolean
   press: boolean
   edgeFade: boolean
+  tuning: Record<EffectId, EffectTuning>
 }
 
 /** Declared action shape giving the exported factory a stable return type. */
@@ -110,6 +115,11 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       spotlight: true,
       press: true,
       edgeFade: true,
+      tuning: {
+        critters: EFFECT_DEFAULTS.critters,
+        mesh: EFFECT_DEFAULTS.mesh,
+        spotlight: EFFECT_DEFAULTS.spotlight,
+      },
       revision: -1,
     }),
     actions: {

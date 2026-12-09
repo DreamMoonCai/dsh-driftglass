@@ -1041,14 +1041,20 @@
   display: none;
 }
 
+/* Colour and size come from the page: `--dsh-aqua-critter-color` is written only
+   in custom mode, so the fallback is the shipped per-scheme ink and the default
+   look needs no rule. `--w` is the critter's own base width, applied by the scale
+   in the same place so a size change costs nothing to add later. */
 [data-dsh-aqua] [data-aqua-critter] {
   position: absolute;
-  color: #5b86c4;
+  color: var(--dsh-aqua-critter-color, #5b86c4);
+  width: calc(var(--w, 20px) * var(--dsh-aqua-critter-scale, 1));
+  height: auto;
   opacity: 0.35;
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] [data-aqua-critter] {
-  color: #96c4ff;
+  color: var(--dsh-aqua-critter-color, #96c4ff);
   opacity: 0.4;
 }
 
@@ -1082,18 +1088,18 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
 }
 
 [data-dsh-aqua] [data-aqua-critter='bubble'] {
-  color: #8fb4e6;
+  color: var(--dsh-aqua-critter-color, #8fb4e6);
   opacity: 0;
   animation: dsh-aqua-bubble-rise 9s ease-in infinite;
 }
 
 [data-dsh-aqua] [data-aqua-critter='plankton'] {
-  color: #5b86c4;
+  color: var(--dsh-aqua-critter-color, #5b86c4);
   animation: dsh-aqua-plankton 5s ease-in-out infinite;
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] [data-aqua-critter='plankton'] {
-  color: #a8cdff;
+  color: var(--dsh-aqua-critter-color, #a8cdff);
 }
 
 /* Uneven timing percentages make the swim read as living tempo: a quick

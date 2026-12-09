@@ -41,10 +41,29 @@ const FPS = 30
  * (`rgba(150, 196, 255)`), which reads clearly on the navy board without
  * turning into a bright grid.
  */
+/**
+ * The shipped ink: cool blue on the light board, the deep-sea highlight on the
+ * dark one. A custom colour arrives as `--dsh-aqua-mesh-color` (an `#rrggbb`
+ * string), which the renderer converts to the same `rgba(r, g, b, ` prefix the
+ * alpha suffixes below expect.
+ */
 const MESH_INK = {
   light: { line: 'rgba(60, 100, 160, ', dot: 'rgba(60, 100, 160, ' },
   dark: { line: 'rgba(150, 196, 255, ', dot: 'rgba(150, 196, 255, ' },
 } as const
+
+/**
+ * Turn a `#rrggbb` colour into the `rgba(r, g, b, ` prefix the grid appends its
+ * alpha to. Anything else returns null, and the shipped pair stays in use.
+ * @param value - the raw colour string.
+ * @returns the prefix, or null when the value is not a hex colour.
+ */
+function inkPrefix(value: string): string | null {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value.trim())
+  if (match === null) return null
+  const [, r, g, b] = match
+  return `rgba(${Number.parseInt(r, 16)}, ${Number.parseInt(g, 16)}, ${Number.parseInt(b, 16)}, `
+}
 
 /** Mesh handle: disposal + scheme following. */
 export interface MeshHandle {
@@ -83,7 +102,11 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
    * a foreground grid).
    */
   let alphaScale = 1
-  const ink = (): { line: string; dot: string } => (darkMode ? MESH_INK.dark : MESH_INK.light)
+  const ink = (): { line: string; dot: string } => {
+    const custom = inkPrefix(getComputedStyle(host).getPropertyValue('--dsh-aqua-mesh-color'))
+    if (custom !== null) return { line: custom, dot: custom }
+    return darkMode ? MESH_INK.dark : MESH_INK.light
+  }
 
   /**
    * Live geometry, read off the host as CSS custom properties.
@@ -171,6 +194,12 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
     wake()
   }
   if (!reduced && !coarse) window.addEventListener('pointermove', onMove, { passive: true })
+  // Same reason as the whale: the canvas box changes without the window when the
+  // pane is dragged, and a stretched bitmap of a dot grid reads as a smear.
+  const boxObserver = typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver(() => { resize(); wake() })
+  boxObserver?.observe(canvas)
 
   let last = 0
   const frame = (now: number): void => {
@@ -351,6 +380,7 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
         window.clearTimeout(resizeTimer)
         observer.disconnect()
         window.removeEventListener('pointermove', onMove)
+        boxObserver?.disconnect()
         canvas.remove()
       },
       setDark,
@@ -364,6 +394,7 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
       cancelAnimationFrame(raf)
       window.clearTimeout(resizeTimer)
       window.removeEventListener('pointermove', onMove)
+      boxObserver?.disconnect()
       canvas.remove()
     },
     setDark,

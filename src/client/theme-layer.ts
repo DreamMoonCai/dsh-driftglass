@@ -13,7 +13,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ThemeTokenOverrides } from '@deepseek-ai/dsh-client-ui-theme/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import { ensureAmbientScene, removeAmbientScene, ensurePageFades, removePageFades } from './critters.ts'
+import { ensureAmbientScene, removeAmbientScene, ensurePageFades, removePageFades, repopulateCritters } from './critters.ts'
 import { attachFluidShader, SITE_FLUID_PARAMS, type FluidParams, type FluidShaderHandle } from './fluid-shader.ts'
 import { fluidToneColors } from './fluid-tones.ts'
 import { deleteVideoBlob, loadVideoBlob, loadVideoHandle } from './wallpaper-store.ts'
@@ -21,6 +21,8 @@ import { attachFluidInteractions } from './fluid-interactions.ts'
 import { startSeamStamper } from './seam-stamper.ts'
 import { mountWhale, type WhaleHandle } from './whale.ts'
 import { mountMesh, type MeshHandle } from './mesh.ts'
+import { EFFECT_DEFAULTS, EFFECT_IDS, clampTuning, normaliseColour } from './effect-tuning.ts'
+import type { ColourMode, EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
 import { startSpotlight, SPOTLIGHT_ATTRIBUTE, PRESS_ATTRIBUTE } from './spotlight.ts'
 import { startTitleTips } from './title-tips.ts'
 
@@ -292,6 +294,14 @@ export interface AquaSettings {
   press: boolean
   /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
   edgeFade: boolean
+  /**
+   * Per-effect colour, size and density, one set per scheme.
+   *
+   * Every decoration answers the same three questions and every one is tuned
+   * against a different board per scheme, so the shape is shared and the values
+   * are not. `EFFECT_DEFAULTS` holds the shipped values.
+   */
+  tuning: Record<EffectId, EffectTuning>
 }
 
 /** First-run wallpaper slot: no media, neutral knobs. */
@@ -319,6 +329,11 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   spotlight: true,
   press: true,
   edgeFade: true,
+  tuning: {
+    critters: EFFECT_DEFAULTS.critters,
+    mesh: EFFECT_DEFAULTS.mesh,
+    spotlight: EFFECT_DEFAULTS.spotlight,
+  },
   fluidHue: { light: 320, dark: 320 },
   fluidDepth: { light: 25, dark: 25 },
 }
@@ -381,6 +396,58 @@ const MESH_KEY = 'dsh.ui-aqua.mesh'
 const SPOTLIGHT_KEY = 'dsh.ui-aqua.spotlight'
 const PRESS_KEY = 'dsh.ui-aqua.press'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
+
+/**
+ * Per-effect tuning, one JSON blob per effect.
+ *
+ * One key per effect rather than one per knob: the values are read together and
+ * written together, and a field added later falls back to `EFFECT_DEFAULTS`
+ * without a migration step.
+ */
+function tuningKey(id: EffectId): string {
+  return `dsh.ui-aqua.tuning.${id}`
+}
+
+/** Read one effect's tuning, filling anything missing from the defaults. */
+function readTuning(id: EffectId): EffectTuning {
+  const base = EFFECT_DEFAULTS[id]
+  let stored: Partial<EffectTuning> = {}
+  try {
+    const raw = localStorage.getItem(tuningKey(id))
+    if (raw !== null) stored = JSON.parse(raw) as Partial<EffectTuning>
+  } catch {
+    /* a corrupt blob falls back to the shipped values */
+  }
+  const schemeOf = (value: unknown, fallback: Record<EffectScheme, number>): Record<EffectScheme, number> => {
+    const record = (value ?? {}) as Partial<Record<EffectScheme, number>>
+    return {
+      light: clampTuning(Number(record.light ?? fallback.light), 0.2, 2.5, fallback.light),
+      dark: clampTuning(Number(record.dark ?? fallback.dark), 0.2, 2.5, fallback.dark),
+    }
+  }
+  const colourOf = (value: unknown, fallback: Record<EffectScheme, string>): Record<EffectScheme, string> => {
+    const record = (value ?? {}) as Partial<Record<EffectScheme, string>>
+    return {
+      light: normaliseColour(String(record.light ?? '')) ?? fallback.light,
+      dark: normaliseColour(String(record.dark ?? '')) ?? fallback.dark,
+    }
+  }
+  return {
+    mode: stored.mode === 'custom' ? 'custom' : 'scheme',
+    colour: colourOf(stored.colour, base.colour),
+    scale: schemeOf(stored.scale, base.scale),
+    density: schemeOf(stored.density, base.density),
+  }
+}
+
+/** Persist one effect's tuning. */
+function writeTuning(id: EffectId, value: EffectTuning): void {
+  try {
+    localStorage.setItem(tuningKey(id), JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
 
 /** Clamp a numeric knob into its sane range. */
 function clampSetting(key: NumericKey, value: number): number {
@@ -796,7 +863,7 @@ export class AquaLayer {
           || key === EDGE_FADE_KEY
         if (settingsChanged) {
           this.reloadSettings()
-          if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.syncWhale(); this.syncMesh() }
+          if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.syncWhale(); this.syncMesh() }
         }
         if (settingsChanged || key === AQUA_ENABLED_KEY) this.listeners.forEach(listener => { listener() })
       }
@@ -937,6 +1004,7 @@ export class AquaLayer {
       spotlight: readSpotlight(),
       press: readPress(),
       edgeFade: readEdgeFade(),
+      tuning: { critters: readTuning('critters'), mesh: readTuning('mesh'), spotlight: readTuning('spotlight') },
     }
   }
 
@@ -1066,6 +1134,69 @@ export class AquaLayer {
     this.settings = { ...this.settings, [key]: next }
     writeRaw(scheme === 'light' ? WHALE_INK_LIGHT_KEY : WHALE_INK_DARK_KEY, next)
     if (this.enabled) this.applyWhaleInk()
+  }
+
+  /**
+   * Set how one effect picks its colour.
+   * @param id - which effect.
+   * @param mode - `scheme` for the theme ink, `custom` for the colours below.
+   */
+  setEffectMode(id: EffectId, mode: ColourMode): void {
+    const current = this.settings.tuning[id]
+    if (current.mode === mode) return
+    this.commitTuning(id, { ...current, mode })
+  }
+
+  /**
+   * Set one scheme's custom colour for an effect.
+   * @param id - which effect.
+   * @param value - a `#rrggbb` colour; anything else is ignored, because it is
+   *   written straight into a canvas fill or a CSS colour.
+   * @param scheme - which scheme's slot to write.
+   */
+  setEffectColour(id: EffectId, value: string, scheme: EffectScheme): void {
+    const colour = normaliseColour(value)
+    if (colour === null) return
+    const current = this.settings.tuning[id]
+    if (current.colour[scheme] === colour) return
+    this.commitTuning(id, { ...current, colour: { ...current.colour, [scheme]: colour } })
+  }
+
+  /**
+   * Set one scheme's size multiplier for an effect.
+   * @param id - which effect.
+   * @param value - the multiplier; clamped to the effect's range.
+   * @param scheme - which scheme's slot to write.
+   */
+  setEffectScale(id: EffectId, value: number, scheme: EffectScheme): void {
+    const current = this.settings.tuning[id]
+    const next = clampTuning(value, 0.2, 2.5, current.scale[scheme])
+    if (current.scale[scheme] === next) return
+    this.commitTuning(id, { ...current, scale: { ...current.scale, [scheme]: next } })
+  }
+
+  /**
+   * Set one scheme's density multiplier for an effect.
+   * @param id - which effect.
+   * @param value - the multiplier; clamped to the effect's range.
+   * @param scheme - which scheme's slot to write.
+   */
+  setEffectDensity(id: EffectId, value: number, scheme: EffectScheme): void {
+    const current = this.settings.tuning[id]
+    const next = clampTuning(value, 0.2, 2, current.density[scheme])
+    if (current.density[scheme] === next) return
+    this.commitTuning(id, { ...current, density: { ...current.density, [scheme]: next } })
+  }
+
+  /**
+   * Store one effect's tuning and push it onto the page.
+   * @param id - which effect.
+   * @param value - the whole record, already merged.
+   */
+  private commitTuning(id: EffectId, value: EffectTuning): void {
+    this.settings = { ...this.settings, tuning: { ...this.settings.tuning, [id]: value } }
+    writeTuning(id, value)
+    if (this.enabled) this.applyEffectTuning()
   }
 
   /** Set the ambient marine-life flag (fish / bubbles / plankton). */
@@ -1382,6 +1513,50 @@ export class AquaLayer {
     } else {
       this.whaleHandle.setInk(null, null)
     }
+  }
+
+  /**
+   * Write the per-effect tuning onto the page.
+   *
+   * Everything lands as a CSS custom property on <html>, which is what both the
+   * stylesheet and the canvas renderers read — one write path for the real scene
+   * and the samples on the theme page. Density is the exception: a count cannot
+   * be expressed as a property, so the critter list is rebuilt instead.
+   */
+  private applyEffectTuning(): void {
+    const scheme = this.scheme()
+    const style = document.documentElement.style
+    const of = (id: EffectId): EffectTuning => this.settings.tuning[id]
+
+    const critters = of('critters')
+    style.setProperty('--dsh-aqua-critter-scale', String(critters.scale[scheme]))
+    if (critters.mode === 'custom') {
+      style.setProperty('--dsh-aqua-critter-color', critters.colour[scheme])
+    } else {
+      style.removeProperty('--dsh-aqua-critter-color')
+    }
+
+    const mesh = of('mesh')
+    if (mesh.mode === 'custom') {
+      style.setProperty('--dsh-aqua-mesh-color', mesh.colour[scheme])
+    } else {
+      style.removeProperty('--dsh-aqua-mesh-color')
+    }
+    // Density maps onto grid spacing: a denser field means a tighter grid, which
+    // is what `density` means for a grid (there is no count to multiply).
+    style.setProperty('--dsh-aqua-mesh-spacing', String(Math.round(90 / mesh.density[scheme])))
+
+    const spotlight = of('spotlight')
+    style.setProperty('--dsh-aqua-glow-radius', String(Math.round(180 * spotlight.scale[scheme])))
+    if (spotlight.mode === 'custom') {
+      style.setProperty('--dsh-aqua-glow-color', spotlight.colour[scheme])
+    } else {
+      style.removeProperty('--dsh-aqua-glow-color')
+    }
+
+    // A changed count needs new elements, not a new value.
+    const scene = document.querySelector<HTMLElement>('[data-dsh-aqua-ambient]')
+    if (scene !== null) repopulateCritters(scene, critters.density[scheme])
   }
 
   /** Mount or drop the interactive mesh to match enabled + the mesh flag. */

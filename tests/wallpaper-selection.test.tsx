@@ -45,6 +45,11 @@ function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
       dark: slot(scheme === 'dark' ? wallpaper : ''),
     },
     whale: true, critters: true, mesh: true, spotlight: true, press: true, edgeFade: true,
+    tuning: {
+      critters: { mode: 'scheme', colour: { light: '#5b86c4', dark: '#96c4ff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
+      mesh: { mode: 'scheme', colour: { light: '#3c64a0', dark: '#96c4ff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
+      spotlight: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
+    },
   }
   const noop = () => {}
   const result = render(<AquaPanelPage {...({
@@ -53,6 +58,7 @@ function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
     setFluidDepth: noop, setBgBrightness: noop, setPreference: noop, setWhale: noop,
     setCritters: noop, setMesh: noop, setSpotlight: noop, setPress: noop, setEdgeFade: noop,
     setWallpaperBlur: noop, setWallpaperFrost: noop, setVideoBlur: noop, setVideoBrightness: noop,
+    setEffectMode: noop, setEffectColour: noop, setEffectScale: noop, setEffectDensity: noop,
   } as unknown as React.ComponentProps<typeof AquaPanelPage>)} />)
   fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
   return { ...result, setWallpaper, setBackground }

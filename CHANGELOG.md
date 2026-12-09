@@ -1,6 +1,24 @@
 # Changelog
 
 ## Unreleased
+- Give the critters, the grid and the glow panes of their own.
+  - Each one follows the whale's shape: 跟随样式 / 自定义 as two cards with a
+    sentence each, a colour row that only appears in custom mode, and a size and a
+    density knob. All of it is stored per scheme, because one colour cannot read on
+    both boards — and only the scheme on screen is offered, because a row whose
+    effect cannot be seen is a row that lies.
+  - The tuning lands as CSS custom properties on `<html>`, which is the one write
+    path the stylesheet and the canvas renderers share. Density is the exception: a
+    count cannot be a property, so the critter list is rebuilt instead — each
+    critter now carries `--w` and the sheet computes its width from that and the
+    scale.
+- The page's scrollbar moved onto the content column. On the page it sat at the far
+  right — outside the pane lane and its resize handle — so the handle looked like it
+  sat inside the content instead of between the content and the pane.
+- The canvas previews redraw when their box changes. Both engines listened to
+  `window.resize` only, so dragging the pane's handle resized the canvas's box while
+  the window stayed put; the bitmap kept its old size and the browser stretched it.
+  A `ResizeObserver` on the canvas is the event that actually matches.
 - Give the pane the host sidebar's three behaviours it was missing.
   - A resize column on its LEFT edge: a 14px strip with pointer capture, a hairline
     that lights on hover, double-click to reset. It sits between the page's own

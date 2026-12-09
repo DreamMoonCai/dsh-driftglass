@@ -84,14 +84,24 @@ export function savePaneWidth(width: number): void {
   write(KEY_WIDTH, String(Math.round(width)))
 }
 
-/** Whether the pane was open when it was last visited. */
-export function loadPaneOpen(): boolean {
-  return read(KEY_PANE) === 'open'
+/** Which pane the page can show: the whale, or one of the three effects. */
+export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight'
+
+/**
+ * The pane that was open when the page was last visited.
+ *
+ * Stored as the pane ID rather than a boolean, because four cards now open a
+ * pane and coming back to the wrong one is a different page than the one left.
+ * @returns the pane id, or null when none was open.
+ */
+export function loadPaneOpen(): PaneId | null {
+  const raw = read(KEY_PANE)
+  return raw === 'whale' || raw === 'critters' || raw === 'mesh' || raw === 'spotlight' ? raw : null
 }
 
-/** Persist the pane's open state. */
-export function savePaneOpen(open: boolean): void {
-  write(KEY_PANE, open ? 'open' : 'closed')
+/** Persist which pane is open. */
+export function savePaneOpen(pane: PaneId | null): void {
+  write(KEY_PANE, pane ?? 'closed')
 }
 
 /** The tab to open on: the last one visited, or 材质 on a first visit. */
