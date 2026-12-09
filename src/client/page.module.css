@@ -1174,6 +1174,10 @@
   padding: 10px 14px;
   border-radius: 12px;
   overflow: hidden;
+  /* `stretch`, not `center`: the samples fill the frame, so a `height: 100%`
+     inside them resolves against a real height instead of `auto` — that is what
+     let the 180px glow escape a 140px card. */
+  align-items: stretch;
   color: var(--dsw-alias-state-business-primary);
   background: color-mix(in srgb, rgb(255 255 255) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.1);
@@ -1319,6 +1323,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* A second clip, over the pane's own: the light is a fixed-size circle and
+     must never be able to paint outside the frame. */
+  overflow: hidden;
+  border-radius: 10px;
 }
 
 .glowPane {
@@ -1355,10 +1363,13 @@
   position: absolute;
   top: 50%;
   left: 0;
-  width: var(--dsh-aqua-glow-radius, 180px);
-  height: var(--dsh-aqua-glow-radius, 180px);
-  margin-top: calc(var(--dsh-aqua-glow-radius, 180px) / -2);
-  margin-left: calc(var(--dsh-aqua-glow-radius, 180px) / -2);
+  /* The radius, capped at the pane: 180px is the real glow's size, and in a
+     140px card it would leave the frame. `min()` keeps the shipped look while
+     the sample stays inside its own box. */
+  width: min(var(--dsh-aqua-glow-radius, 180px), 100%);
+  height: min(var(--dsh-aqua-glow-radius, 180px), 100%);
+  margin-top: calc(min(var(--dsh-aqua-glow-radius, 180px), 100%) / -2);
+  margin-left: calc(min(var(--dsh-aqua-glow-radius, 180px), 100%) / -2);
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(

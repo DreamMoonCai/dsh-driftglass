@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Keep the glow sample inside its frame. The sample stage was sized by its
+  contents, so the pane's `height: 100%` resolved against `auto` and the pane
+  collapsed — the 180px light had nothing clipping it and painted over the card.
+  The frame now aligns its children to `stretch`, the stage clips, and the light
+  is capped at the pane with `min(180px, 100%)` so it cannot outgrow a short
+  frame even if the layout changes again.
 - Fix the whale pane: it was a box hugging its contents, and the page jumped when
   it opened or closed.
   - The pane is pinned to all four sides of its lane (`top: 4px; right: 12px;

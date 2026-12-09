@@ -187,6 +187,17 @@ describe('the sample windows are filled, not left empty', () => {
     expect((glow.slice(0, 700).match(/css\.glowLine/g) ?? []).length).toBeGreaterThanOrEqual(3)
   })
 
+  it('keeps the light inside the sample frame', () => {
+    // The stage was sized by its contents, so the pane's `height: 100%` resolved
+    // against `auto`, collapsed, and the 180px light painted over the card.
+    expect(bodyOf('.sampleFrame')).toMatch(/align-items: stretch/)
+    expect(bodyOf('.glowStage')).toMatch(/overflow: hidden/)
+    // …and the light itself is capped at the pane, so it cannot outgrow a short
+    // frame even if the layout changes again.
+    expect(bodyOf('.glowPane::after')).toMatch(/width: min\(var\(--dsh-aqua-glow-radius, 180px\), 100%\)/)
+    expect(bodyOf('.glowPane::after')).toMatch(/height: min\(var\(--dsh-aqua-glow-radius, 180px\), 100%\)/)
+  })
+
   it('lays the glow pane out from the top like a card', () => {
     // Centring left a band of empty glass above and below in the taller frame.
     expect(bodyOf('.glowPane')).toMatch(/justify-content: flex-start/)
