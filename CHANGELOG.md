@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- Rework the whale pane: flat on its surface, with the press, and one colour row.
+  - The title, description, live sample and close button sit directly on the pane.
+    They were wrapped in a card, so the pane drew an outline 14px inside its own
+    outline. The ink section keeps its card — it is a group of controls and reads
+    as one.
+  - The switch is gone from the pane. It is opened FROM a card that already has it,
+    so a second switch for the same flag had no visible connection to the first.
+  - The pane answers the pointer now. `SideSheet` stamps `data-dsh-side-sheet` on
+    its inner block and the seam stamper turns it into a hover spot, so the pane
+    gets the same glow and press the cards do. A rank-raising position override
+    keeps it pinned inside its lane, which the spotlight base rule would otherwise
+    re-float.
+  - Particle colour is the same two-card picker the backdrop source uses — 跟随样式
+    and 自定义, each with a description — and only custom mode shows a colour row.
+    The row edits the scheme on screen: the light colour in light mode, the dark one
+    in dark mode, one at a time, instead of two rows where one could not be seen.
 - Keep the glow sample inside its frame. The sample stage was sized by its
   contents, so the pane's `height: 100%` resolved against `auto` and the pane
   collapsed — the 180px light had nothing clipping it and painted over the card.

@@ -127,57 +127,74 @@ describe('the whale card opens a pane', () => {
     expect(screen.queryByRole('complementary')).toBeNull()
   })
 
-  it('slides in on the press, with the whale card copied into it', () => {
+  it('slides in on the press, with the whale flat on the pane', () => {
     renderPage()
     openPane()
     const pane = screen.getByRole('complementary')
     expect(pane.getAttribute('data-phase')).toBe('opening')
-    // The card comes with it, so the pane opens on the thing it is about.
-    expect(pane.querySelector('[aria-label="' + zh['aqua.whale'] + '"]')).toBeTruthy()
+    // The card comes with it, so the pane opens on the thing it is about — but
+    // flat on the pane surface, not wrapped in a second card: the pane IS the
+    // card, and a box inside it drew an outline inside an outline.
+    expect(pane.textContent).toContain(zh['aqua.whale'])
+    expect(pane.querySelector('[aria-label="' + zh['aqua.whale'] + '"]')).toBeNull()
+    // …and no second switch: the card the pane came from already has one.
+    expect(pane.querySelector('[role="switch"]')).toBeNull()
   })
 
-  it('settles into the open phase on the next frame', async () => {
+  it('settles into the open phase on a later frame', async () => {
     renderPage()
     openPane()
-    await act(async () => { await new Promise(resolve => { setTimeout(resolve, 40) }) })
+    // Two rAFs: the first commits the opening width, the second animates away from
+    // it. A single frame can land inside the same style recalculation and produce
+    // no animation at all.
+    await act(async () => {
+      await new Promise(resolve => { requestAnimationFrame(() => { requestAnimationFrame(resolve) }) })
+    })
     expect(screen.getByRole('complementary').getAttribute('data-phase')).toBe('open')
   })
 
   it('closes on Escape', async () => {
     renderPage()
     openPane()
-    await act(async () => { await new Promise(resolve => { setTimeout(resolve, 40) }) })
+    // Two frames for the entrance, then the pane is settled.
+    await act(async () => {
+      await new Promise(resolve => { requestAnimationFrame(() => { requestAnimationFrame(resolve) }) })
+    })
     fireEvent.keyDown(window, { key: 'Escape' })
     // The exit animation keeps it mounted for its own duration.
     expect(screen.getByRole('complementary').getAttribute('data-phase')).toBe('closing')
-    await act(async () => { await new Promise(resolve => { setTimeout(resolve, 260) }) })
+    // The exit timer is the transition plus one frame of slack, so wait past it.
+    await act(async () => { await new Promise(resolve => { setTimeout(resolve, 340) }) })
     expect(screen.queryByRole('complementary')).toBeNull()
   })
 })
 
 describe('the pane holds the whale customizations', () => {
-  it('offers the ink mode as two cells', () => {
+  it('offers the ink mode as two cards with descriptions', () => {
+    // The same two-card picker the backdrop source uses: a mode is a choice
+    // between two things, and a pair of bare labels cannot say what either does.
     const { setWhaleInk } = renderPage()
     openPane()
-    const group = screen.getByRole('group', { name: zh['aqua.whaleInk'] })
-    expect(group).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: zh['aqua.whaleInkCustom'] }))
+    const card = screen.getByRole('complementary')
+    expect(card.textContent).toContain(zh['aqua.whaleInkSchemeDesc'])
+    expect(card.textContent).toContain(zh['aqua.whaleInkCustomDesc'])
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(zh['aqua.whaleInkCustom']) }))
     expect(setWhaleInk).toHaveBeenCalledWith('custom')
   })
 
-  it('keeps one colour per scheme, disabled until custom is on', () => {
+  it('shows no colour row until custom is chosen', () => {
+    // A row for a mode that is not active is a row whose effect cannot be seen.
     renderPage()
     openPane()
-    const light = screen.getByLabelText(zh['aqua.whaleInkLight']) as HTMLInputElement
-    const dark = screen.getByLabelText(zh['aqua.whaleInkDark']) as HTMLInputElement
-    // One colour cannot read on both boards, so custom mode has two.
-    expect(light.disabled).toBe(true)
-    expect(dark.disabled).toBe(true)
+    expect(screen.queryByLabelText(zh['aqua.whaleInkLight'])).toBeNull()
   })
 
-  it('writes a picked colour to the scheme it belongs to', () => {
-    const { setWhaleInkColour } = renderPage({ whaleInk: 'custom' })
+  it('edits the colour of the scheme on screen, one row only', () => {
+    // Two stored colours, one visible at a time: the light row in light mode, the
+    // dark row in dark mode, whichever is actually painting the page.
+    const { setWhaleInkColour } = renderPage({ whaleInk: 'custom', dark: true })
     openPane()
+    expect(screen.queryByLabelText(zh['aqua.whaleInkLight'])).toBeNull()
     fireEvent.change(screen.getByLabelText(zh['aqua.whaleInkDark']), { target: { value: '#112233' } })
     expect(setWhaleInkColour).toHaveBeenCalledWith('#112233', 'dark')
   })
@@ -204,7 +221,7 @@ describe('the pane behaves like the host right sidebar', () => {
     expect(page).not.toContain('createPortal')
   })
 
-  it('slides in and out on the phase attribute', () => {
+  it('animates the lane instead of jumping to its open width', () => {
     // The LANE animates its width; the pane inside is a fixed block revealed by
     // it. A transform on the pane alone moved the pane and nothing else, so the
     // content column teleported once the animation finished.
@@ -212,11 +229,13 @@ describe('the pane behaves like the host right sidebar', () => {
     expect(lane).toMatch(/width: 0/)
     expect(lane).toMatch(/transition: width 240ms/)
     // 24 gap + 336 pane + 12 right inset.
-    expect(bodyOf(".sideSheet[data-phase='open'],\n.sideSheet[data-phase='opening']")).toMatch(/width: 372px/)
-    expect(bodyOf(".sideSheet[data-phase='closing']")).toMatch(/width: 0/)
+    expect(bodyOf(".sideSheet[data-phase='open']")).toMatch(/width: 372px/)
+    // BOTH ends of the travel stay at the closed width, or the element mounts
+    // already at its destination and there is nothing to animate from.
+    expect(bodyOf(".sideSheet[data-phase='opening'],\n.sideSheet[data-phase='closing']")).toMatch(/width: 0/)
     // …and the pane fades rather than travelling on top of the lane.
     expect(bodyOf('.sideSheetInner')).toMatch(/opacity: 0/)
-    expect(bodyOf(".sideSheet[data-phase='open'] .sideSheetInner,\n.sideSheet[data-phase='opening'] .sideSheetInner")).toMatch(/opacity: 1/)
+    expect(bodyOf(".sideSheet[data-phase='open'] .sideSheetInner")).toMatch(/opacity: 1/)
   })
 
   it('pushes the content column instead of moving on its own', () => {

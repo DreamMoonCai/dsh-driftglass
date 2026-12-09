@@ -109,6 +109,9 @@ const SEAMS: readonly Seam[] = [
   // `data-dsh-theme-card` attribute — the page is plain DOM this plugin owns,
   // so no host selector is involved.
   { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-theme-card]' },
+  // The theme page's own right pane. It is a glass card like the rest, so it
+  // answers the pointer the same way; `SideSheet` stamps the hook.
+  { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-side-sheet]' },
   // The "edited N files" card the transcript prints after a turn writes to
   // disk. It is a self-contained glass card sitting in the conversation, so it
   // takes the same glow and press as the floating panes. `data-changed-files`

@@ -198,9 +198,9 @@ describe('the sample windows are filled, not left empty', () => {
     expect(bodyOf('.glowPane::after')).toMatch(/height: min\(var\(--dsh-aqua-glow-radius, 180px\), 100%\)/)
   })
 
-  it('lays the glow pane out from the top like a card', () => {
-    // Centring left a band of empty glass above and below in the taller frame.
-    expect(bodyOf('.glowPane')).toMatch(/justify-content: flex-start/)
+  it('centres the glow pane content', () => {
+    // Top-aligned left the paragraph stranded above a band of empty glass.
+    expect(bodyOf('.glowPane')).toMatch(/justify-content: center/)
     expect(bodyOf('.glowPane')).toMatch(/padding: 14px 16px/)
   })
 

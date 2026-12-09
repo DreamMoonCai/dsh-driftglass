@@ -60,16 +60,26 @@ export function usePanePhase(open: boolean): { phase: PanePhase; mounted: boolea
 
   useEffect(() => {
     window.clearTimeout(timer.current)
+    let raf = 0
     if (open) {
-      // Mount, then flip to `open` on the next frame so the transition has a
-      // starting value to leave from.
       setPhase(current => (current === 'open' ? current : 'opening'))
-      timer.current = window.setTimeout(() => { setPhase('open') }, 16)
+      // Two frames, not one: the first lets the browser commit the `opening`
+      // width, the second is where the change to `open` becomes a transition.
+      // A single frame (or a 16ms timer) can land inside the same style
+      // recalculation and produce no animation at all.
+      raf = window.requestAnimationFrame(() => {
+        raf = window.requestAnimationFrame(() => {
+          setPhase(current => (current === 'closed' ? current : 'open'))
+        })
+      })
     } else {
       setPhase(current => (current === 'closed' ? current : 'closing'))
-      timer.current = window.setTimeout(() => { setPhase('closed') }, SLIDE_MS)
+      timer.current = window.setTimeout(() => { setPhase('closed') }, SLIDE_MS + 40)
     }
-    return () => { window.clearTimeout(timer.current) }
+    return () => {
+      window.clearTimeout(timer.current)
+      window.cancelAnimationFrame(raf)
+    }
   }, [open])
 
   return { phase, mounted: phase !== 'closed' }
@@ -120,7 +130,12 @@ export function SideSheet({ open, onClose, label, children }: SideSheetProps): R
       role="complementary"
       aria-label={label}
     >
-      <div className={css.sideSheetInner}>{children}</div>
+      {/* The pane is a glass card, so it answers the pointer like the cards do.
+          The lane around it is the animation, not the surface — the stamp goes
+          here, on the inner block. */}
+      <div className={css.sideSheetInner} data-dsh-side-sheet>
+        {children}
+      </div>
     </aside>
   )
 }

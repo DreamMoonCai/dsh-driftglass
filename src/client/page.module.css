@@ -149,6 +149,24 @@
 
 /* The pane's own scrollbar: the same treatment the page uses, so a narrow lane
    does not put a native grey strip over the glass. */
+/* The pane's heading, flat on the pane surface: the close button belongs to the
+
+   pane, not to a card inside it. */
+.paneHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.paneHead .cardHeadText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+:global([data-dsh-aqua][data-dsh-aqua-spotlight]) .sideSheetInner[data-dsh-side-sheet] {
+  position: absolute;
+}
+
 .sideSheetInner::-webkit-scrollbar {
   width: 8px;
 }
@@ -174,6 +192,9 @@
   right: 12px;
   bottom: 12px;
   left: 24px;
+  /* The skin writes `position: relative` on every hover spot; this block is
+     pinned inside a zero-width lane, so it keeps its own positioning. The
+     extra attribute selector is what out-ranks the base rule (0,3,0). */
   box-sizing: border-box;
   padding: 14px;
   overflow-y: auto;
@@ -195,8 +216,7 @@
   transition: opacity 160ms ease-out 40ms;
 }
 
-.sideSheet[data-phase='open'] .sideSheetInner,
-.sideSheet[data-phase='opening'] .sideSheetInner {
+.sideSheet[data-phase='open'] .sideSheetInner {
   opacity: 1;
 }
 
@@ -205,14 +225,20 @@
   transition: opacity 100ms ease-in;
 }
 
-.sideSheet[data-phase='open'],
-.sideSheet[data-phase='opening'] {
+.sideSheet[data-phase='open'] {
   /* 24 gap + 336 pane + 12 right inset; see `.sideSheetInner`. */
   width: 372px;
 }
 
+/* The two ends of the travel. `opening` is the frame the element mounts on, and
+   it must be the CLOSED width — otherwise there is no value to animate from and
+   the pane appears at full width in one frame. `closing` returns to it. */
+.sideSheet[data-phase='opening'],
 .sideSheet[data-phase='closing'] {
   width: 0;
+}
+
+.sideSheet[data-phase='closing'] {
   transition-duration: 180ms;
 }
 
@@ -1335,9 +1361,9 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  /* A card lays its content from the top; centring it in a 140px window left a
-     band of empty glass above and below, which read as a broken preview. */
-  justify-content: flex-start;
+  /* Vertically centred: the paragraph is shorter than the pane, and pinning it to
+     the top left an empty band under it that read as a half-drawn card. */
+  justify-content: center;
   gap: 9px;
   padding: 14px 16px;
   border-radius: 10px;
