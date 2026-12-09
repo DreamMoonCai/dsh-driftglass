@@ -184,6 +184,13 @@ describe('the pane holds the whale customizations', () => {
 })
 
 describe('the pane behaves like the host right sidebar', () => {
+  it('keeps the end of the scroll off the frame', () => {
+    // The gap belongs to the content COLUMN, not the page box: on the page it
+    // lifted the sheet lane too, so the pane stopped short of the bottom edge.
+    expect(bodyOf('.pageBody')).toMatch(/padding: 4px 24px 56px/)
+    expect(bodyOf('.page')).not.toMatch(/padding-bottom/)
+  })
+
   it('is a column of the page, not a child of the card', () => {
     // The shell owns it: a page body renders inside column one and cannot put a
     // sibling beside itself, and the narrow-window rule needs that sibling.
@@ -193,12 +200,37 @@ describe('the pane behaves like the host right sidebar', () => {
   })
 
   it('slides in and out on the phase attribute', () => {
-    const pane = bodyOf('.sideSheet')
-    expect(pane).toMatch(/transform: translateX\(24px\)/)
-    expect(pane).toMatch(/opacity: 0/)
-    expect(bodyOf(".sideSheet[data-phase='open'],\n.sideSheet[data-phase='opening']"))
-      .toMatch(/transform: translateX\(0\)/)
-    expect(bodyOf(".sideSheet[data-phase='closing']")).toMatch(/opacity: 0/)
+    // The LANE animates its width; the pane inside is a fixed block revealed by
+    // it. A transform on the pane alone moved the pane and nothing else, so the
+    // content column teleported once the animation finished.
+    const lane = bodyOf('.sideSheet')
+    expect(lane).toMatch(/width: 0/)
+    expect(lane).toMatch(/transition: width 240ms/)
+    // 24 gap + 336 pane + 12 right inset.
+    expect(bodyOf(".sideSheet[data-phase='open'],\n.sideSheet[data-phase='opening']")).toMatch(/width: 372px/)
+    expect(bodyOf(".sideSheet[data-phase='closing']")).toMatch(/width: 0/)
+    // …and the pane fades rather than travelling on top of the lane.
+    expect(bodyOf('.sideSheetInner')).toMatch(/opacity: 0/)
+    expect(bodyOf(".sideSheet[data-phase='open'] .sideSheetInner,\n.sideSheet[data-phase='opening'] .sideSheetInner")).toMatch(/opacity: 1/)
+  })
+
+  it('pushes the content column instead of moving on its own', () => {
+    // The lane animates its WIDTH, so the column beside it is pushed by layout.
+    // A transform on the pane (the first attempt) moved the pane and left the
+    // column to jump when the animation ended.
+    const lane = bodyOf('.sideSheet')
+    expect(lane).toMatch(/transition: width /)
+    // The pane inside must not translate: that would be a slide on a slide.
+    expect(bodyOf('.sideSheetInner')).not.toMatch(/transform: translateX\(/)
+  })
+
+  it('is one solid block, pinned to its lane', () => {
+    // The host right sidebar is a full-height card. A pane sized to its own
+    // contents looked like a floating panel with the page showing behind it.
+    const pane = bodyOf('.sideSheetInner')
+    expect(pane).toMatch(/position: absolute/)
+    expect(pane).toMatch(/top: 4px/)
+    expect(pane).toMatch(/bottom: 12px/)
   })
 
   it('hides the content column when the window is too narrow for both', () => {
@@ -209,6 +241,12 @@ describe('the pane behaves like the host right sidebar', () => {
 
   it('is a second column while it is open', () => {
     expect(bodyOf('.page')).toMatch(/flex-direction: row/)
-    expect(bodyOf('.sideSheet')).toMatch(/flex: 0 0 336px/)
+    // The pane is pinned to all four sides of its lane, which is what makes it a
+    // solid full-height block rather than a box hugging its own contents.
+    const pane = bodyOf('.sideSheetInner')
+    expect(pane).toMatch(/top: 4px/)
+    expect(pane).toMatch(/bottom: 12px/)
+    expect(pane).toMatch(/left: 24px/)
+    expect(bodyOf('.sideSheet')).toMatch(/align-self: stretch/)
   })
 })

@@ -1,6 +1,44 @@
 # Changelog
 
 ## Unreleased
+- Fix the whale pane: it was a box hugging its contents, and the page jumped when
+  it opened or closed.
+  - The pane is pinned to all four sides of its lane (`top: 4px; right: 12px;
+    bottom: 12px; left: 24px`), so it is always as tall as the page — one solid
+    block, the way the host right sidebar is, instead of a floating panel with the
+    page showing behind it.
+  - The LANE animates its width (240ms in, 180ms out) and the pane inside it is
+    revealed. That is what pushes the content column: a `flex-basis` jump plus a
+    `translateX` on the pane moved the pane and nothing else, so the column
+    snapped into place once the animation ended. The pane no longer translates at
+    all — a slide on top of a slide read as two motions.
+  - The page centres the content column with auto margins and pins the lane to the
+    right edge, rather than centring the whole group: the latter moved the lane's
+    right edge too, so a pane being revealed appeared to drift sideways.
+  - The gap at the end of the scroll moved onto the content column. On the page box
+    it lifted the sheet lane with it, so the pane stopped short of the bottom edge.
+- Fill the two hover samples out. The glow sample was two 6px rules in a 140px
+  window — sized for the 78px frame it was written in — and the press sample was a
+  single centred dot. Both now hold a heading and a few lines of running text,
+  which is what a card in this app actually contains, so the light and the tilt are
+  read against content rather than against empty glass.
+- Fix the whale pane: it was a box hugging its contents, and the page teleported
+  when it opened or closed.
+  - The pane is pinned to all four sides of its lane (`top: 4px; right: 12px;
+    bottom: 12px; left: 24px`), so it is always as tall as the page — one solid
+    block, the way the host right sidebar is, instead of a floating panel with the
+    page showing behind it.
+  - The LANE now animates its width (240ms in, 180ms out) and the pane inside it is
+    revealed. That is what pushes the content column: a `flex-basis` jump plus a
+    `translateX` on the pane moved the pane and nothing else, so the column
+    snapped into place the moment the animation ended. The pane no longer
+    translates at all — a slide on top of a slide read as two motions.
+  - The page centres the content column with auto margins and pins the lane to the
+    right edge, rather than centring the whole group: the latter moved the lane's
+    right edge as well, so a pane being revealed appeared to drift sideways.
+  - The page carries its own `padding-bottom`, because it is the box that scrolls;
+    a child's padding only keeps that child off the edge, so the last card still
+    met the frame once a taller sheet was in the column.
 - Give the whale card a pane of its own. The host has a right sidebar, but it
   belongs to the workbench — a plugin page cannot put its own panel there — and
   the page had no equivalent, so a card with real customizations had nowhere to

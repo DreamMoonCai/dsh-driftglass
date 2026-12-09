@@ -19,7 +19,11 @@
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  justify-content: center;
+  /* `flex-start` plus the body's auto margins: the content column centres in the
+     space left over, and the lane ends up flush against the right edge. Centring
+     the whole group instead moved the lane's right edge too, so a pane being
+     revealed appeared to drift sideways while the column slid. */
+  justify-content: flex-start;
   gap: 0;
   box-sizing: border-box;
   width: 100%;
@@ -95,7 +99,11 @@
   box-sizing: border-box;
   flex: 0 1 760px;
   min-width: 0;
-  padding: 4px 24px 40px;
+  margin: 0 auto;
+  /* The gap at the end of the scroll belongs to this column. It used to be on
+     the page box, which lifted the sheet lane with it — the pane stopped short
+     of the bottom edge. */
+  padding: 4px 24px 56px;
   transition: opacity 0.2s ease;
 }
 
@@ -111,15 +119,60 @@
 /* A pane of the same glass as the cards, sliding in from the right edge. It
    stays inside the page flow (`position: sticky`), so it does not fight the
    page's own scroll and does not need a portal. */
+/* The lane the pane lives in.
+
+   Its WIDTH is the animation. The pane inside is a fixed 336px block clipped by
+   this lane, so as the lane grows the content column beside it slides left — and
+   as it shrinks the column slides back. Animating the pane alone (a transform, a
+   fixed `flex-basis`) moved the pane and nothing else: the column teleported the
+   moment the animation ended, because its own layout had already jumped.
+
+   `sticky` keeps the lane in view while the page scrolls, and `height: 100%` is
+   what makes the pane a full-height block like the host's right sidebar rather
+   than a box sized to its contents. */
 .sideSheet {
   position: sticky;
   top: 0;
-  flex: 0 0 336px;
-  align-self: flex-start;
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 0;
+  overflow: hidden;
+  /* No transition while closed: the lane is unmounted then anyway, and a
+     transition on a zero-width box only costs a layout pass on first paint. */
+  transition: width 240ms cubic-bezier(0.33, 0.9, 0.24, 1);
+}
+
+/* The pane's own scrollbar: the same treatment the page uses, so a narrow lane
+   does not put a native grey strip over the glass. */
+.sideSheetInner::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sideSheetInner::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sideSheetInner::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  background-clip: padding-box;
+}
+
+.sideSheetInner:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(19, 45, 83, 0.24);
+}
+
+.sideSheetInner {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  bottom: 12px;
+  left: 24px;
   box-sizing: border-box;
-  max-height: calc(100% - 8px);
-  margin: 0 12px 0 0;
   padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid rgba(19, 45, 83, 0.26);
   border-radius: 18px;
   background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
@@ -127,64 +180,44 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 10px 30px rgba(19, 45, 83, 0.16);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px)) saturate(140%);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* The entrance. `translateX` from the edge, opacity with it, and a slight
-     scale so it reads as glass arriving rather than a column appearing. */
-  transform: translateX(24px);
+  /* One solid block, the way the host right sidebar is: pinned to all four sides
+     of its lane, so it is always as tall as the page and never shrinks to its
+     own contents. The 4 / 12 / 12 / 24 insets are the same rhythm the cards use,
+     with the wider left gap separating it from the content column. */
+  /* The pane itself does not move: the lane reveals it. A translate on top of the
+     lane's width would double the motion and read as a slide on top of a slide. */
   opacity: 0;
-  transition:
-    transform 240ms cubic-bezier(0.33, 0.9, 0.24, 1),
-    opacity 240ms cubic-bezier(0.33, 0.9, 0.24, 1);
+  transition: opacity 160ms ease-out 40ms;
 }
 
-:global(body[data-ds-dark-theme]) .sideSheet {
+.sideSheet[data-phase='open'] .sideSheetInner,
+.sideSheet[data-phase='opening'] .sideSheetInner {
+  opacity: 1;
+}
+
+.sideSheet[data-phase='closing'] .sideSheetInner {
+  opacity: 0;
+  transition: opacity 100ms ease-in;
+}
+
+.sideSheet[data-phase='open'],
+.sideSheet[data-phase='opening'] {
+  /* 24 gap + 336 pane + 12 right inset; see `.sideSheetInner`. */
+  width: 372px;
+}
+
+.sideSheet[data-phase='closing'] {
+  width: 0;
+  transition-duration: 180ms;
+}
+
+/* Dark scheme: the pane material, not the lane. */
+:global(body[data-ds-dark-theme]) .sideSheetInner {
   border-color: rgba(148, 180, 220, 0.28);
   background: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 10px 30px rgba(2, 6, 14, 0.45);
-}
-
-.sideSheet[data-phase='open'],
-.sideSheet[data-phase='opening'] {
-  transform: translateX(0);
-  opacity: 1;
-}
-
-/* Leaving: back out the way it came in, a touch faster than the entrance so a
-   dismissal feels immediate. */
-.sideSheet[data-phase='closing'] {
-  transform: translateX(24px);
-  opacity: 0;
-  transition-duration: 180ms;
-}
-
-/* The sheet's own scrollbar: the same treatment the page uses, so a narrow lane
-   does not put a native grey strip over the glass. */
-.sideSheet::-webkit-scrollbar {
-  width: 8px;
-}
-
-.sideSheet::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sideSheet::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 4px;
-  background-color: transparent;
-  background-clip: padding-box;
-}
-
-.sideSheet:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(19, 45, 83, 0.24);
-}
-
-.sideSheetInner {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 /* A card inside the pane: same glass as a page card, quieter radius so it
@@ -1289,9 +1322,11 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 14px;
+  /* A card lays its content from the top; centring it in a 140px window left a
+     band of empty glass above and below, which read as a broken preview. */
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 14px 16px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.5);
   background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
@@ -1329,15 +1364,27 @@
   animation: dsh-aqua-sample-glow 6s linear infinite alternate;
 }
 
-.glowLine {
+/* The text the light passes over: a heading and a few lines of running text,
+   which is what a card in this app actually holds. */
+.glowTitle {
   display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, currentColor 22%, transparent);
+  height: 9px;
+  width: 46%;
+  margin-bottom: 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 42%, transparent);
 }
 
+.glowLine {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+/* The closing line is short, the way a paragraph ends. */
 .glowLine:last-child {
-  width: 62%;
+  width: 58%;
 }
 
 /* Linear and alternating: the light crosses at a constant speed, the way a hand
@@ -1348,6 +1395,20 @@
 }
 
 /* ---------- Press sample ---------- */
+
+.pressText {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 26%, transparent);
+}
+
+.pressText:first-child {
+  height: 8px;
+  width: 52%;
+  margin-bottom: 2px;
+  background: color-mix(in srgb, currentColor 44%, transparent);
+}
 
 .pressStage {
   position: relative;
@@ -1380,8 +1441,13 @@
   width: calc(100% - 20px);
   height: calc(100% - 18px);
   display: flex;
-  align-items: center;
+  /* Lays out like a card too, so the tilt has content that moves with it;
+     centring a single dot read as an empty pane being wobbled. */
+  flex-direction: column;
+  align-items: stretch;
   justify-content: center;
+  gap: 7px;
+  padding: 0 16px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.55);
   background: color-mix(in srgb, rgb(255 255 255) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
@@ -1392,14 +1458,6 @@
 :global(body[data-ds-dark-theme]) .pressPane {
   border-color: rgba(148, 180, 220, 0.3);
   background: color-mix(in srgb, rgb(26 38 56) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
-}
-
-.pressDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dsw-alias-state-business-primary);
-  opacity: 0.55;
 }
 
 @keyframes dsh-aqua-sample-press {

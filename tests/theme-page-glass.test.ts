@@ -175,6 +175,32 @@ describe('the sample stage shows what the knobs do', () => {
   })
 })
 
+describe('the sample windows are filled, not left empty', () => {
+  it('shows a paragraph in the glow sample, not two bare lines', () => {
+    // The frame grew from 78px to 140px while its content stayed at two 6px
+    // rules, and a card in this app holds running text anyway.
+    expect(css).toContain('.glowTitle')
+    const samples = readFileSync(resolve(process.cwd(), 'src/client/live-samples.tsx'), 'utf8')
+    const glow = samples.slice(samples.indexOf('export function SpotlightSample'))
+    expect(glow.slice(0, 700)).toContain('css.glowTitle')
+    // A heading plus at least three lines of text.
+    expect((glow.slice(0, 700).match(/css\.glowLine/g) ?? []).length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('lays the glow pane out from the top like a card', () => {
+    // Centring left a band of empty glass above and below in the taller frame.
+    expect(bodyOf('.glowPane')).toMatch(/justify-content: flex-start/)
+    expect(bodyOf('.glowPane')).toMatch(/padding: 14px 16px/)
+  })
+
+  it('gives the press sample content that tilts with it', () => {
+    // One centred dot read as an empty pane being wobbled.
+    expect(bodyOf('.pressPane')).toMatch(/flex-direction: column/)
+    expect(bodyOf('.pressPane')).toMatch(/align-items: stretch/)
+    expect(css).toContain('.pressText')
+  })
+})
+
 describe('the slider is poured glass, not a native bar', () => {
   it('paints its own trough, water and grip', () => {
     // `accent-color` draws a flat 4px bar with a round cap on one end: the one

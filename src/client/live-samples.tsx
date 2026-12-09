@@ -120,6 +120,12 @@ export function SpotlightSample() {
   return (
     <div className={css.glowStage}>
       <div className={css.glowPane}>
+        {/* A card in this app holds a short paragraph, so the light travels
+            over one: a heading and four lines, at the weight the real
+            transcript uses. */}
+        <span className={css.glowTitle} />
+        <span className={css.glowLine} />
+        <span className={css.glowLine} />
         <span className={css.glowLine} />
         <span className={css.glowLine} />
       </div>
@@ -143,7 +149,11 @@ export function PressSample() {
     <div className={css.pressStage}>
       <div className={css.pressGhost} />
       <div className={css.pressPane}>
-        <span className={css.pressDot} />
+        {/* The same paragraph shape as the glow sample, so the tilt is read
+            against content rather than against an empty pane. */}
+        <span className={css.pressText} />
+        <span className={css.pressText} />
+        <span className={css.pressText} />
       </div>
     </div>
   )
