@@ -2479,6 +2479,48 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   border-bottom-width: 0 !important;
 }
 
+/* ---------- The pinned head parts must not re-wrap.
+
+   Once the bar is sticky the host takes the title, the intro and the toolbar
+   out of the row and lays each one into a box of its own size:
+   `[data-plugin-header-part] { position: absolute; left: var(--plugin-part-x);
+   top: var(--plugin-part-y); width: var(--plugin-part-width) }` — and on every
+   scroll frame it writes that same number back as an INLINE width, so no rule
+   here can widen it.
+
+   That width is the width the clone happened to measure, which is the flex
+   item's max-content size to the sub-pixel — and being a sub-pixel short is
+   enough. Measured on a real profile the intro's box is 152.026px while the
+   line needs a few more, so the last glyph drops to a second line: the box ends
+   up 39.8px tall instead of its 20px line and the orphan hangs over the tab
+   strip. The toolbar has the same story one size down — 216.1px against two
+   buttons plus their gap — so the buttons wrap onto a second line, which is the
+   "buttons occasionally squeeze" report.
+
+   None of these boxes sizes anything any more: they are absolutely positioned,
+   so their content already runs past their box. Keeping that content on one
+   line changes no layout and stops both wraps. The toolbar aligns its children
+   to the box's right edge, so an overflow grows leftward into the empty gap
+   instead of off the card.
+
+   Scoped to `[data-natural]`: that is the sticky state, the one where the parts
+   are pinned. The clone the host measures carries `data-measuring` and no
+   `data-natural`, and the very first paint has neither, so measurement keeps
+   seeing the stock flow layout. ---------- */
+[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural] [data-plugin-header-part] {
+  white-space: nowrap;
+}
+
+[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural] [data-plugin-header-part='toolbar'] {
+  flex-wrap: nowrap;
+}
+
+/* A shrunk flex item breaks its own label instead of overflowing, which is the
+   same wrap one level down: the two buttons have to keep their own widths. */
+[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural] [data-plugin-header-part='toolbar'] > * {
+  flex: none;
+}
+
 /* ---------- Reasoning disclosure: the pinned header inside an expanded
    "think" row.
 

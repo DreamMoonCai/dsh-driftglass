@@ -191,6 +191,38 @@ describe('plugin manager page card', () => {
     expect(rule).toMatch(/border-bottom-width:\s*0\s*!important/)
   })
 
+  it('stops the pinned head parts re-wrapping inside their measured boxes', () => {
+    // The host pins title/intro/toolbar absolutely and rewrites their width
+    // inline from what a <body>-level clone measured. That width is a sub-pixel
+    // short of the line on a real profile, so the intro dropped its last glyph
+    // onto a second line (39.8px box instead of 20px) and the orphan hung over
+    // the tab strip once the bar scrolled. Absolute boxes size nothing, so the
+    // content may simply stay on one line.
+    const parts = declarationsOf(
+      '[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural] [data-plugin-header-part] {'
+    )
+    expect(parts).toMatch(/white-space:\s*nowrap/)
+
+    const toolbar = declarationsOf(
+      '[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural] [data-plugin-header-part=\'toolbar\'] {'
+    )
+    expect(toolbar).toMatch(/flex-wrap:\s*nowrap/)
+
+    // A shrunk flex child breaks its own label instead — the buttons keep size.
+    const kids = declarationsOf(
+      '[data-dsh-float] section[data-plugin-panel] [data-plugin-bar][data-natural] [data-plugin-header-part=\'toolbar\'] > * {'
+    )
+    expect(kids).toMatch(/flex:\s*none/)
+  })
+
+  it('leaves the measuring clone alone so the host measures the stock layout', () => {
+    // The clone carries `data-measuring` and NO `data-natural`; the first paint
+    // has neither. Gating the nowrap on `[data-natural]` keeps both.
+    const at = aquaCss.indexOf('[data-plugin-header-part]')
+    const rule = aquaCss.slice(aquaCss.lastIndexOf('/*', at), at)
+    expect(rule).not.toContain('data-measuring')
+  })
+
   it('switches the card to the dark glass fill', () => {
     const page = mount()
     document.body.setAttribute('data-ds-dark-theme', '')

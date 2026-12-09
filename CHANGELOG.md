@@ -19,6 +19,17 @@
   the page head too — and the page head is measured and pinned from numbers taken
   on a clone outside the frame, so only the real row stepped and the heading slid
   out of its clipped band.
+- Stop the plugin page's pinned title, intro and toolbar from re-wrapping. Once
+  the bar is sticky the host takes those three out of the row and writes their
+  measured width back inline on every scroll frame, and that width is a sub-pixel
+  short of the line: the intro box measured 152.026px and stood 39.8px tall
+  instead of 20px, dropping its last glyph onto a second line that hung over the
+  tab strip, and the toolbar's 216.1px could not hold two buttons plus their gap
+  so the buttons wrapped. Absolute boxes size nothing, so the content stays on
+  one line now — the intro overflows rightward into the empty gap and the toolbar
+  leftward, both inside the card. Gated on `[data-natural]` (the sticky state):
+  the clone the host measures carries `data-measuring` and no `data-natural`, so
+  it still sees the stock flow layout.
 - Animate the release of a popup. Cards glide home on a 300ms bezier and the
   popups did not: `endPress` disabled the transition and dropped the inline
   transform in one frame. Leaving a menu is the same gesture as leaving a card,
