@@ -1015,15 +1015,48 @@
 
 /* Ambient marine life: brand-fish silhouettes, shrimp, bubbles, plankton.
    Positions, sizes, and per-critter timing arrive inline from the plugin
-   markup. The critters toggle hides the whole group. */
+   markup. The critters toggle hides the whole group.
+
+   The base alpha is 0.35, not the 0.22 this shipped with. At 0.22 a pale-blue
+   fish over the ambient wash measured a luminance step of roughly 20 on the
+   light board and read as nothing once a frosted card sat over it — the 小鱼
+   switch flipped correctly and the picture never seemed to change. The ink is
+   also per scheme now: the light board wants a darker blue, the dark board the
+   cool highlight the deep-sea rim already uses. */
 [data-dsh-aqua] [data-dsh-aqua-ambient][data-critters='off'] [data-aqua-critter] {
   display: none;
 }
 
 [data-dsh-aqua] [data-aqua-critter] {
   position: absolute;
-  color: #7ea4df;
-  opacity: 0.22;
+  color: #5b86c4;
+  opacity: 0.35;
+}
+
+[data-dsh-aqua] body[data-ds-dark-theme] [data-aqua-critter] {
+  color: #96c4ff;
+  opacity: 0.4;
+}
+
+/* Photo / film backdrop: one notch brighter, with a rim.
+   0.35 was tuned against the calm fluid board; over a busy photo the same
+   alpha dissolves into the imagery. Bubbles and plankton are deliberately not
+   included: their keyframes animate opacity themselves, and a static value here
+   would freeze them mid-loop.
+   The dark pair is spelled out rather than inherited: the scheme rule above
+   carries more attributes than this one, so it would otherwise win on a dark
+   wallpaper and drop the fish back to 0.4. */
+html[data-dsh-aqua-media] [data-aqua-critter='fish'],
+html[data-dsh-aqua-media] [data-aqua-critter='fish-left'] {
+  opacity: 0.6;
+  /* Pale blue on a bright photo never reads on alpha alone; a soft white rim
+     keeps the silhouette on top of any picture instead of dissolving into it. */
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 55%));
+}
+
+html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish'],
+html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left'] {
+  opacity: 0.68;
 }
 
 [data-dsh-aqua] [data-aqua-critter='fish'] {
@@ -1035,14 +1068,18 @@
 }
 
 [data-dsh-aqua] [data-aqua-critter='bubble'] {
-  color: #a9c6ef;
+  color: #8fb4e6;
   opacity: 0;
   animation: dsh-aqua-bubble-rise 9s ease-in infinite;
 }
 
 [data-dsh-aqua] [data-aqua-critter='plankton'] {
-  color: #7ea4df;
+  color: #5b86c4;
   animation: dsh-aqua-plankton 5s ease-in-out infinite;
+}
+
+[data-dsh-aqua] body[data-ds-dark-theme] [data-aqua-critter='plankton'] {
+  color: #a8cdff;
 }
 
 /* Uneven timing percentages make the swim read as living tempo: a quick

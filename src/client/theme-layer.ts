@@ -700,6 +700,7 @@ export class AquaLayer {
       this.themeListener = this.ctx.on('theme/change', () => {
         this.dark = this.resolveScheme()
         this.whaleHandle?.setDark(this.dark)
+        this.meshHandle?.setDark(this.dark)
         if (this.enabled) {
           this.applySettings()
           this.applyFluidPalettes()
@@ -1031,6 +1032,9 @@ export class AquaLayer {
     // Mirror the wallpaper state onto <html> so the stylesheet can scope
     // video-mode readability rules (bubble plates) without touching the app.
     const wallpaperOn = backdrop === 'wallpaper'
+    // The grid is drawn at a whisper over the fluid board; on a picture or a
+    // film it competes with real imagery, so it takes a small gain there.
+    this.meshHandle?.setBackdrop(wallpaperOn)
     document.documentElement.toggleAttribute('data-dsh-aqua-wallpaper', wallpaperOn)
     if (wallpaperOn) {
       document.documentElement.setAttribute('data-dsh-aqua-media', isVideo ? 'video' : 'image')
@@ -1197,7 +1201,10 @@ export class AquaLayer {
       if (this.meshHandle !== undefined) return
       const ambient = document.querySelector<HTMLElement>('[data-dsh-aqua-ambient]')
       if (ambient === null) return
-      this.meshHandle = mountMesh(ambient)
+      this.meshHandle = mountMesh(ambient, this.dark)
+      // Mounted after the page has already resolved a backdrop, so the first
+      // frame must be told which one it is painting over.
+      this.meshHandle.setBackdrop(this.backdrop() === 'wallpaper')
     } else {
       this.meshHandle?.dispose()
       this.meshHandle = undefined

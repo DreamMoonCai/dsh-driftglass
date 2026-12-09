@@ -73,7 +73,9 @@ export const AMBIENT_SCENE = [
   '<canvas data-dsh-aqua-fluid-canvas></canvas>',
   fish('top:22%;left:58%;animation-duration:9s', 30),
   fishLeft('top:36%;left:10%;animation-duration:14s;animation-delay:-4s', 20),
-  fish('top:64%;left:76%;animation-duration:19s;animation-delay:-9s;opacity:0.55', 14),
+  // No inline `opacity` on any critter: an inline value beats every rule in the
+  // sheet, so the scheme ink and the wallpaper gain above could never reach it.
+  fish('top:64%;left:76%;animation-duration:19s;animation-delay:-9s', 14),
   bubble('bottom:8%;left:9%;animation-duration:8s', 7),
   bubble('bottom:5%;left:13%;animation-duration:10s;animation-delay:2.5s', 5),
   bubble('bottom:10%;left:17%;animation-duration:9s;animation-delay:5s', 6),

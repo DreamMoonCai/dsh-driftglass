@@ -28,7 +28,12 @@ vi.mock('../src/client/spotlight.ts', () => ({
   startSpotlight: () => () => {}, SPOTLIGHT_ATTRIBUTE: 'data-dsh-aqua-spotlight', PRESS_ATTRIBUTE: 'data-dsh-aqua-press',
 }))
 vi.mock('../src/client/whale.ts', () => ({ mountWhale: () => ({ dispose: () => {} }) }))
-vi.mock('../src/client/mesh.ts', () => ({ mountMesh: vi.fn(() => ({ dispose: () => {} })) }))
+// The handle carries the scheme and backdrop followers, not just disposal: the
+// layer calls both on the live handle, so a dispose-only stub would throw.
+const meshHandle = { dispose: vi.fn(), setDark: vi.fn(), setBackdrop: vi.fn() }
+vi.mock('../src/client/mesh.ts', () => ({
+  mountMesh: vi.fn(() => meshHandle),
+}))
 vi.mock('../src/client/wallpaper-store.ts', () => ({
   deleteVideoBlob: vi.fn(),
   loadVideoBlob: vi.fn(async () => new Blob(['video'], { type: 'video/mp4' })),
@@ -44,7 +49,12 @@ const disposers: Array<() => void> = []
 function makeContext(colorScheme: 'dark' | 'light' = 'dark') {
   return {
     theme: { getTheme: () => ({ active: { colorScheme } }), overrideTokens: () => () => {} },
-    on: () => () => {},
+    // `ctx.on` is how the layer subscribes to `theme/change`; record the handlers
+    // so a test can fire one without a real host.
+    on: (event: string, handler: () => void) => {
+      if (event === 'theme/change') themeListeners.push(handler)
+      return () => {}
+    },
     effect: (setup: () => (() => void) | void) => {
       const dispose = setup()
       if (dispose) disposers.push(dispose)
@@ -52,6 +62,9 @@ function makeContext(colorScheme: 'dark' | 'light' = 'dark') {
     },
   }
 }
+
+/** Handlers the layer registered for `theme/change` (fired by a test). */
+const themeListeners: Array<() => void> = []
 
 /** Build a layer directly from whatever is already in localStorage. */
 function layerFromStorage(colorScheme: 'dark' | 'light' = 'dark'): AquaLayer {
@@ -63,11 +76,16 @@ function slot(image = '') {
   return { image, blur: 0, frost: 0, videoBlur: 6, videoBrightness: 45 }
 }
 
-function createLayer(wallpaper: string, colorScheme: 'dark' | 'light' = 'dark'): AquaLayer {
+function createLayer(
+  wallpaper: string,
+  colorScheme: 'dark' | 'light' = 'dark',
+  overrides: Record<string, string> = {},
+): AquaLayer {
   localStorage.setItem('dsh.ui-aqua.background', 'wallpaper')
   localStorage.setItem('dsh.ui-aqua.wallpaper', wallpaper)
   localStorage.setItem('dsh.ui-aqua.whale', 'false')
   localStorage.setItem('dsh.ui-aqua.mesh', 'false')
+  for (const [key, value] of Object.entries(overrides)) localStorage.setItem(key, value)
   return layerFromStorage(colorScheme)
 }
 
@@ -101,6 +119,30 @@ describe('settings shared by windows', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: 'dsh.ui-aqua.mesh', newValue: 'true' }))
     expect(mountMesh).toHaveBeenCalledOnce()
   })
+
+  it('tells the mesh which scheme and backdrop it is painting over', () => {
+    // The grid is drawn on a canvas, so the sheet cannot recolour it: the ink
+    // is fixed at paint time. A handle that only disposes left the dark board
+    // painting the light scheme's dark navy, and the whole decoration was a
+    // two-point luminance step on the navy — invisible with its switch still
+    // reading 开启.
+    meshHandle.setBackdrop.mockClear()
+    createLayer('', 'dark', { 'dsh.ui-aqua.mesh': 'true' })
+    expect(mountMesh).toHaveBeenCalledWith(expect.anything(), true)
+    expect(meshHandle.setBackdrop).toHaveBeenCalledWith(false)
+  })
+})
+
+it('follows an Appearance flip without a reload', () => {
+  // The mesh had no `setDark` at all, so flipping the scheme left the grid in
+  // the other scheme's ink until the page was reloaded. The whale has done this
+  // since day one.
+  themeListeners.length = 0
+  createLayer('', 'light', { 'dsh.ui-aqua.mesh': 'true' })
+  meshHandle.setDark.mockClear()
+  expect(themeListeners.length).toBeGreaterThan(0)
+  for (const handler of themeListeners) handler()
+  expect(meshHandle.setDark).toHaveBeenCalled()
 })
 
 it('clamps color depth to the supported 0–100 range', () => {
