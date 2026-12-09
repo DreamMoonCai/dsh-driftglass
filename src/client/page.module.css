@@ -189,9 +189,16 @@
 .sideSheetInner {
   position: absolute;
   top: 4px;
-  right: 12px;
   bottom: 12px;
   left: 24px;
+  /* A FIXED width, not two opposing insets: pinning both sides made the pane
+     squeeze to nothing in place, which read as an instant disappearance. With
+     a width it travels with the lane's growing edge and is revealed by the
+     lane's own clip — a slide. */
+  width: 336px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   /* The skin writes `position: relative` on every hover spot; this block is
      pinned inside a zero-width lane, so it keeps its own positioning. The
      extra attribute selector is what out-ranks the base rule (0,3,0). */
@@ -216,14 +223,18 @@
   transition: opacity 160ms ease-out 40ms;
 }
 
+/* Leaving: the pane slides out with the lane and stays opaque the whole way.
+   It used to fade on the same 200ms, which made the exit read as a flash
+   rather than a movement. */
+.sideSheet[data-phase='closing'] .sideSheetInner {
+  opacity: 1;
+  transition: none;
+}
+
 .sideSheet[data-phase='open'] .sideSheetInner {
   opacity: 1;
 }
 
-.sideSheet[data-phase='closing'] .sideSheetInner {
-  opacity: 0;
-  transition: opacity 100ms ease-in;
-}
 
 .sideSheet[data-phase='open'] {
   /* 24 gap + 336 pane + 12 right inset; see `.sideSheetInner`. */
@@ -238,8 +249,12 @@
   width: 0;
 }
 
+/* Leaving takes the same 220ms as arriving: 180ms next to a 240ms entrance read
+   as a flash, and the pane now stays opaque while it travels, so the movement
+   is what is seen. */
 .sideSheet[data-phase='closing'] {
-  transition-duration: 180ms;
+  width: 0;
+  transition-duration: 220ms;
 }
 
 /* Dark scheme: the pane material, not the lane. */
@@ -1193,8 +1208,8 @@
    a pointer event — because it is a picture of the effect, not a control. */
 .sampleFrame {
   position: relative;
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
   justify-content: center;
   height: 140px;
   padding: 10px 14px;
@@ -1357,6 +1372,10 @@
 
 .glowPane {
   position: relative;
+  /* Border-box, or `height: 100%` plus the vertical padding makes the block
+     taller than the frame it sits in — the paragraph spilled out of the
+     sample card. */
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
   display: flex;
@@ -1480,6 +1499,7 @@
    `TILT_PERSPECTIVE`. */
 .pressPane {
   position: relative;
+  box-sizing: border-box;
   width: calc(100% - 20px);
   height: calc(100% - 18px);
   display: flex;

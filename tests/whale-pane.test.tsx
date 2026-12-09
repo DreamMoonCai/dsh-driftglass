@@ -238,6 +238,23 @@ describe('the pane behaves like the host right sidebar', () => {
     expect(bodyOf(".sideSheet[data-phase='open'] .sideSheetInner")).toMatch(/opacity: 1/)
   })
 
+  it('stays opaque while it slides out', () => {
+    // Fading on the same clock as the travel made the exit read as a flash.
+    expect(bodyOf(".sideSheet[data-phase='closing'] .sideSheetInner")).toMatch(/opacity: 1/)
+  })
+
+  it('lays its blocks out with a gap and a fixed width', () => {
+    // Without a column layout the title row and the cards butted together;
+    // without a width the pane squeezed to nothing in place instead of travelling.
+    const pane = bodyOf('.sideSheetInner')
+    expect(pane).toMatch(/display: flex/)
+    expect(pane).toMatch(/flex-direction: column/)
+    expect(pane).toMatch(/gap: 12px/)
+    expect(pane).toMatch(/width: 336px/)
+    // …anchored on one side, so the lane's clip reveals it.
+    expect(pane).not.toMatch(/right: 12px/)
+  })
+
   it('pushes the content column instead of moving on its own', () => {
     // The lane animates its WIDTH, so the column beside it is pushed by layout.
     // A transform on the pane (the first attempt) moved the pane and left the
