@@ -59,6 +59,12 @@ function hash(n: number): number {
 export interface WhaleHandle {
   /** Flip the particle color between the dark (white) and light (gray) sets. */
   setDark: (dark: boolean) => void
+  /**
+   * Replace the scheme ink with two custom colours.
+   * @param light - `#rrggbb` for the light board, or null to keep the shipped ink.
+   * @param dark - `#rrggbb` for the dark board, or null to keep the shipped ink.
+   */
+  setInk: (light: string | null, dark: string | null) => void
   /** Stop the engine and remove the DOM. */
   dispose: () => void
 }
@@ -90,13 +96,18 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
   const ctx = canvas.getContext('2d')
   if (ctx === null) {
     holder.remove()
-    return { setDark: () => {}, dispose: () => {} }
+    return { setDark: () => {}, setInk: () => {}, dispose: () => {} }
   }
 
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   /** Live tunables, read off the host; see `effect-params.ts`. */
   let params = readParams(host, WHALE_PARAMS)
   const particles: Particle[] = []
+  /**
+   * Per-scheme ink, as 0-1 channel triples. `null` keeps the shipped ink for
+   * that scheme, which is what the theme has always used.
+   */
+  let inkCustom: { light: [number, number, number]; dark: [number, number, number] } | null = null
   let raf = 0
   let disposed = false
   let startedAt = performance.now()
@@ -267,9 +278,12 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
       const baseAlpha = 0.45 + 0.3 * assembly
       const shimmer = Math.sin(time * 1.5 + px * 5 + py * 3) * 0.1 + 0.9
       const alpha = p.opacity * (baseAlpha + glow) * shimmer * Math.min(vLight, 1)
-      const br = darkMode ? 0.75 : 0.42
-      const bg = darkMode ? 0.8 : 0.44
-      const bb = darkMode ? 0.9 : 0.47
+      // A custom ink rides the same three channels the shipped pair uses, so the
+      // light shading and the additive glow keep working unchanged.
+      const custom = inkCustom === null ? null : (darkMode ? inkCustom.dark : inkCustom.light)
+      const br = custom === null ? (darkMode ? 0.75 : 0.42) : custom[0]
+      const bg = custom === null ? (darkMode ? 0.8 : 0.44) : custom[1]
+      const bb = custom === null ? (darkMode ? 0.9 : 0.47) : custom[2]
       const r = Math.min(255, Math.round((br * assembly + glow * 0.2) * vLight * 255))
       const g = Math.min(255, Math.round((bg * assembly + glow * 0.3) * vLight * 255))
       const b = Math.min(255, Math.round((bb * assembly + glow * 0.5) * vLight * 255))
@@ -359,6 +373,20 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
       if (darkMode === dark) return
       darkMode = dark
       holder.setAttribute('data-scheme', dark ? 'dark' : 'light')
+      if (reduced && particles.length > 0) draw(1, 2)
+    },
+    setInk: (light: string | null, dark: string | null): void => {
+      const parse = (hex: string | null): [number, number, number] | null => {
+        if (hex === null || !/^#[0-9a-f]{6}$/i.test(hex)) return null
+        return [
+          Number.parseInt(hex.slice(1, 3), 16) / 255,
+          Number.parseInt(hex.slice(3, 5), 16) / 255,
+          Number.parseInt(hex.slice(5, 7), 16) / 255,
+        ]
+      }
+      const l = parse(light)
+      const d = parse(dark)
+      inkCustom = l === null || d === null ? null : { light: l, dark: d }
       if (reduced && particles.length > 0) draw(1, 2)
     },
     dispose: (): void => {

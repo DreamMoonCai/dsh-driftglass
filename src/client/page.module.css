@@ -7,11 +7,20 @@
  * spotlight/tilt target — the same glow and press every other floating pane
  * answers the pointer with. */
 
+/* The page is a two-column shell when the side sheet is open, one column when
+   it is not. `align-items: stretch` is what lets the pane be as tall as the
+   column beside it; the sheet pins itself with `position: sticky`.
+
+   `data-sheet` on the root is the state, so the layout change costs one
+   attribute flip rather than a second class name to keep in sync. */
 .page {
   flex: 1;
   min-height: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
   box-sizing: border-box;
   width: 100%;
   /* The scroll viewport. The host's `mainPanel` is `flex:1; min-height:0;
@@ -84,10 +93,237 @@
   flex-direction: column;
   gap: 14px;
   box-sizing: border-box;
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
+  flex: 0 1 760px;
+  min-width: 0;
   padding: 4px 24px 40px;
+  transition: opacity 0.2s ease;
+}
+
+/* Narrow window with the pane open: the content column gives way, exactly as
+   the host hides its conversation when the workbench needs the room. The pane
+   then takes the whole width instead of half of a sliver. */
+.page[data-narrow] .pageBody {
+  display: none;
+}
+
+/* ---------- The side sheet ---------- */
+
+/* A pane of the same glass as the cards, sliding in from the right edge. It
+   stays inside the page flow (`position: sticky`), so it does not fight the
+   page's own scroll and does not need a portal. */
+.sideSheet {
+  position: sticky;
+  top: 0;
+  flex: 0 0 336px;
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-height: calc(100% - 8px);
+  margin: 0 12px 0 0;
+  padding: 14px;
+  border: 1px solid rgba(19, 45, 83, 0.26);
+  border-radius: 18px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 30px rgba(19, 45, 83, 0.16);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px)) saturate(140%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The entrance. `translateX` from the edge, opacity with it, and a slight
+     scale so it reads as glass arriving rather than a column appearing. */
+  transform: translateX(24px);
+  opacity: 0;
+  transition:
+    transform 240ms cubic-bezier(0.33, 0.9, 0.24, 1),
+    opacity 240ms cubic-bezier(0.33, 0.9, 0.24, 1);
+}
+
+:global(body[data-ds-dark-theme]) .sideSheet {
+  border-color: rgba(148, 180, 220, 0.28);
+  background: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 30px rgba(2, 6, 14, 0.45);
+}
+
+.sideSheet[data-phase='open'],
+.sideSheet[data-phase='opening'] {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+/* Leaving: back out the way it came in, a touch faster than the entrance so a
+   dismissal feels immediate. */
+.sideSheet[data-phase='closing'] {
+  transform: translateX(24px);
+  opacity: 0;
+  transition-duration: 180ms;
+}
+
+/* The sheet's own scrollbar: the same treatment the page uses, so a narrow lane
+   does not put a native grey strip over the glass. */
+.sideSheet::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sideSheet::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sideSheet::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  background-clip: padding-box;
+}
+
+.sideSheet:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(19, 45, 83, 0.24);
+}
+
+.sideSheetInner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A card inside the pane: same glass as a page card, quieter radius so it
+   reads as nested rather than as a second page. */
+.paneCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  border-radius: 13px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+:global(body[data-ds-dark-theme]) .paneCard {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(22 33 48) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* The pane's dismiss button, in the card header. */
+.paneClose {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.paneClose:hover {
+  background: color-mix(in srgb, rgb(255 255 255) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+:global(body[data-ds-dark-theme]) .paneClose:hover {
+  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* One colour row: label on the left, swatch on the right. */
+.inkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.inkLabel {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* The native colour input, reshaped into a glass swatch. It keeps its own
+   picker behaviour — the whole control is the hit area. */
+.inkSwatch {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  border-radius: 8px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.inkSwatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.inkSwatch::-webkit-color-swatch {
+  border: none;
+  border-radius: 6px;
+}
+
+.inkSwatch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:global(body[data-ds-dark-theme]) .inkSwatch {
+  border-color: rgba(148, 180, 220, 0.24);
+  background: color-mix(in srgb, rgb(34 48 70) calc(65% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* The card header row: title on the left, actions on the right. Shared by the
+   sampled cards (which gain a "open in the pane" arrow) and the pane itself. */
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardHeadText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The trailing arrow that opens the pane. A quiet ghost button until hovered,
+   so a card with a pane does not look busier than one without. */
+.openPane {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.openPane:hover {
+  border-color: rgba(19, 45, 83, 0.2);
+  background: color-mix(in srgb, rgb(255 255 255) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+:global(body[data-ds-dark-theme]) .openPane:hover {
+  border-color: rgba(148, 180, 220, 0.24);
+  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---------- The glass recipe, shared by every card ---------- */
@@ -917,12 +1153,6 @@
 .sampleFrame[data-sample-off] {
   filter: grayscale(1);
   opacity: 0.45;
-}
-
-.sampleSvg {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 /* The switch sits alone on its own line, right-aligned: the samples have no

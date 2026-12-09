@@ -36,6 +36,12 @@ export interface AquaRowState {
   wallpapers: Record<AquaScheme, AquaWallpaperSettings>
   /** Particle whale in the chat area center. */
   whale: boolean
+  /** Whale ink mode: follow the scheme, or the two colours below. */
+  whaleInk: 'scheme' | 'custom'
+  /** Custom whale ink on the light board. */
+  whaleInkLight: string
+  /** Custom whale ink on the dark board. */
+  whaleInkDark: string
   /** Ambient marine life (fish / bubbles / plankton). */
   critters: boolean
   /** Interactive mesh (the site's dot-grid with pointer repel). */
@@ -63,6 +69,9 @@ export interface AquaSettingsPayload {
   background: 'fluid' | 'wallpaper'
   wallpapers: Record<AquaScheme, AquaWallpaperSettings>
   whale: boolean
+  whaleInk: 'scheme' | 'custom'
+  whaleInkLight: string
+  whaleInkDark: string
   critters: boolean
   mesh: boolean
   spotlight: boolean
@@ -93,6 +102,9 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       background: 'fluid',
       wallpapers: { light: { ...EMPTY_WALLPAPERS.light }, dark: { ...EMPTY_WALLPAPERS.dark } },
       whale: true,
+      whaleInk: 'scheme',
+      whaleInkLight: '#3f5a7d',
+      whaleInkDark: '#dceeff',
       critters: true,
       mesh: true,
       spotlight: true,
@@ -114,6 +126,9 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.background = next.background
         d.wallpapers = next.wallpapers
         d.whale = next.whale
+        d.whaleInk = next.whaleInk
+        d.whaleInkLight = next.whaleInkLight
+        d.whaleInkDark = next.whaleInkDark
         d.critters = next.critters
         d.mesh = next.mesh
         d.spotlight = next.spotlight

@@ -106,10 +106,12 @@ describe('the page fills and scrolls the main column', () => {
 
   it('keeps the measured column as a child of the scroller', () => {
     // A scroller and a 760px measured column cannot be the same box: the column
-    // needs its own padding, the viewport needs to be the full width.
+    // needs its own padding, the viewport needs to be the full width. Since the
+    // side sheet exists the page is also a row, so the column is a flex child with
+    // a basis rather than a centred block.
     const body = bodyOf('.pageBody')
-    expect(body).toMatch(/max-width: 760px/)
-    expect(body).toMatch(/margin: 0 auto/)
+    expect(body).toMatch(/flex: 0 1 760px/)
+    expect(body).toMatch(/min-width: 0/)
     expect(bodyOf('.page')).not.toMatch(/max-width: 760px/)
   })
 })

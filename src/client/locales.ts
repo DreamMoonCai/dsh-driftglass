@@ -71,6 +71,17 @@ export const zh = {
   'aqua.mesh': '网状交互',
   'aqua.meshDesc': '网站首页那张点阵，鼠标靠近会被推开',
 
+  // 粒子鲸鱼的独立侧栏
+  'aqua.whalePane': '粒子鲸鱼',
+  'aqua.whalePaneOpen': '打开粒子鲸鱼的设置',
+  'aqua.paneClose': '关闭',
+  'aqua.whaleInk': '粒子颜色',
+  'aqua.whaleInkHint': '默认跟随亮暗色各用一套；自定义时两套各选一个颜色',
+  'aqua.whaleInkScheme': '跟随亮暗色',
+  'aqua.whaleInkCustom': '自定义',
+  'aqua.whaleInkLight': '亮色下的颜色',
+  'aqua.whaleInkDark': '暗色下的颜色',
+
   // 悬停效果
   'aqua.spotlight': '鼠标辉光',
   'aqua.spotlightDesc': '指针附近的玻璃会被照亮一块',
@@ -151,6 +162,16 @@ export const en = {
   'aqua.crittersDesc': 'Schools, bubbles and plankton under the surface',
   'aqua.mesh': 'Interactive grid',
   'aqua.meshDesc': "The site's dot grid; the pointer pushes it away",
+
+  'aqua.whalePane': 'Particle whale',
+  'aqua.whalePaneOpen': 'Open the whale settings',
+  'aqua.paneClose': 'Close',
+  'aqua.whaleInk': 'Particle colour',
+  'aqua.whaleInkHint': 'Follows the scheme by default; custom keeps one colour per board',
+  'aqua.whaleInkScheme': 'Follow scheme',
+  'aqua.whaleInkCustom': 'Custom',
+  'aqua.whaleInkLight': 'Colour on light',
+  'aqua.whaleInkDark': 'Colour on dark',
   'aqua.spotlight': 'Cursor glow',
   'aqua.spotlightDesc': 'The glass lights up near the pointer',
   'aqua.press': 'Hover press',

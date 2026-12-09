@@ -1,0 +1,214 @@
+// @vitest-environment jsdom
+/**
+ * The whale's own pane.
+ *
+ * The host has a right sidebar, but it belongs to the workbench: a plugin page
+ * cannot put its own panel there. This is the page's equivalent — a pane a card
+ * opens, which slides in from the right edge, closes on Escape, and gives way to
+ * the content column on a narrow window the way the host's columns do.
+ *
+ * The interesting part is that the pane is a COLUMN OF THE PAGE, not a child of
+ * the card that opens it. That is what makes the narrow-window rule possible:
+ * hide the content column, keep the pane.
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import React from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AquaPanelPage } from '../src/client/panel-page.tsx'
+import { zh } from '../src/client/locales.ts'
+
+const css = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
+const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
+const sheet = readFileSync(resolve(process.cwd(), 'src/client/side-sheet.tsx'), 'utf8')
+
+/** One rule body, comments stripped, parsed as a rule list. */
+function bodyOf(selector: string): string {
+  const flat = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  let depth = 0
+  let start = -1
+  const rules: Array<{ selector: string; body: string }> = []
+  for (let index = 0; index < flat.length; index += 1) {
+    const char = flat[index]
+    if (char === '{') {
+      if (depth === 0) start = index
+      depth += 1
+    } else if (char === '}') {
+      depth -= 1
+      if (depth === 0 && start >= 0) {
+        const head = flat.slice(0, start)
+        const open = head.lastIndexOf('}')
+        rules.push({ selector: head.slice(open + 1).trim(), body: flat.slice(start + 1, index) })
+        start = -1
+      }
+    }
+  }
+  const match = rules.find(rule => rule.selector === selector)
+  if (match === undefined) throw new Error(`no rule for ${selector}`)
+  return match.body
+}
+
+/** jsdom has no canvas 2D context, so the samples' engines bail out safely. */
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function state() {
+  return {
+    enabled: true,
+    blur: 20,
+    frost: 7,
+    fluidHue: { light: 320, dark: 320 },
+    fluidDepth: { light: 25, dark: 25 },
+    bgBrightness: { light: 50, dark: 50 },
+    dark: false,
+    preference: 'system',
+    background: 'fluid',
+    wallpapers: {
+      light: { image: '', blur: 0, frost: 0, videoBlur: 6, videoBrightness: 45 },
+      dark: { image: '', blur: 0, frost: 0, videoBlur: 6, videoBrightness: 45 },
+    },
+    whale: true,
+    whaleInk: 'scheme',
+    whaleInkLight: '#3f5a7d',
+    whaleInkDark: '#dceeff',
+    critters: true, mesh: true, spotlight: true, press: true, edgeFade: true,
+  }
+}
+
+function renderPage(overrides: Record<string, unknown> = {}) {
+  const store = { ...state(), ...overrides }
+  const setters = {
+    setWhaleInk: vi.fn(),
+    setWhaleInkColour: vi.fn(),
+    setWhale: vi.fn(),
+  }
+  const noop = () => {}
+  render(<AquaPanelPage {...({
+    t: (key: keyof typeof zh) => zh[key],
+    useStore: (select: (s: typeof store) => unknown) => select(store),
+    ...setters,
+    setEnabled: noop, setBlur: noop, setFrost: noop, setFluidHue: noop, setFluidDepth: noop,
+    setBgBrightness: noop, setPreference: noop, setBackground: noop, setWallpaper: noop,
+    setCritters: noop, setMesh: noop, setSpotlight: noop, setPress: noop, setEdgeFade: noop,
+    setWallpaperBlur: noop, setWallpaperFrost: noop, setVideoBlur: noop, setVideoBrightness: noop,
+  } as unknown as React.ComponentProps<typeof AquaPanelPage>)} />)
+  fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabAmbient'] }))
+  return setters
+}
+
+/** Open the pane from the whale card's arrow. */
+function openPane() {
+  fireEvent.click(screen.getByRole('button', { name: zh['aqua.whalePaneOpen'] }))
+}
+
+describe('the whale card opens a pane', () => {
+  it('carries an arrow next to its title', () => {
+    renderPage()
+    expect(screen.getByRole('button', { name: zh['aqua.whalePaneOpen'] })).toBeTruthy()
+    // Only the whale has one — the other two decorations have nothing to add.
+    expect(screen.getAllByRole('button', { name: /打开/ })).toHaveLength(1)
+  })
+
+  it('shows nothing until the arrow is pressed', () => {
+    renderPage()
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+
+  it('slides in on the press, with the whale card copied into it', () => {
+    renderPage()
+    openPane()
+    const pane = screen.getByRole('complementary')
+    expect(pane.getAttribute('data-phase')).toBe('opening')
+    // The card comes with it, so the pane opens on the thing it is about.
+    expect(pane.querySelector('[aria-label="' + zh['aqua.whale'] + '"]')).toBeTruthy()
+  })
+
+  it('settles into the open phase on the next frame', async () => {
+    renderPage()
+    openPane()
+    await act(async () => { await new Promise(resolve => { setTimeout(resolve, 40) }) })
+    expect(screen.getByRole('complementary').getAttribute('data-phase')).toBe('open')
+  })
+
+  it('closes on Escape', async () => {
+    renderPage()
+    openPane()
+    await act(async () => { await new Promise(resolve => { setTimeout(resolve, 40) }) })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    // The exit animation keeps it mounted for its own duration.
+    expect(screen.getByRole('complementary').getAttribute('data-phase')).toBe('closing')
+    await act(async () => { await new Promise(resolve => { setTimeout(resolve, 260) }) })
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+})
+
+describe('the pane holds the whale customizations', () => {
+  it('offers the ink mode as two cells', () => {
+    const { setWhaleInk } = renderPage()
+    openPane()
+    const group = screen.getByRole('group', { name: zh['aqua.whaleInk'] })
+    expect(group).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: zh['aqua.whaleInkCustom'] }))
+    expect(setWhaleInk).toHaveBeenCalledWith('custom')
+  })
+
+  it('keeps one colour per scheme, disabled until custom is on', () => {
+    renderPage()
+    openPane()
+    const light = screen.getByLabelText(zh['aqua.whaleInkLight']) as HTMLInputElement
+    const dark = screen.getByLabelText(zh['aqua.whaleInkDark']) as HTMLInputElement
+    // One colour cannot read on both boards, so custom mode has two.
+    expect(light.disabled).toBe(true)
+    expect(dark.disabled).toBe(true)
+  })
+
+  it('writes a picked colour to the scheme it belongs to', () => {
+    const { setWhaleInkColour } = renderPage({ whaleInk: 'custom' })
+    openPane()
+    fireEvent.change(screen.getByLabelText(zh['aqua.whaleInkDark']), { target: { value: '#112233' } })
+    expect(setWhaleInkColour).toHaveBeenCalledWith('#112233', 'dark')
+  })
+})
+
+describe('the pane behaves like the host right sidebar', () => {
+  it('is a column of the page, not a child of the card', () => {
+    // The shell owns it: a page body renders inside column one and cannot put a
+    // sibling beside itself, and the narrow-window rule needs that sibling.
+    expect(page).toContain('<WhalePane')
+    expect(page).toContain('useColumnCollapse')
+    expect(page).not.toContain('createPortal')
+  })
+
+  it('slides in and out on the phase attribute', () => {
+    const pane = bodyOf('.sideSheet')
+    expect(pane).toMatch(/transform: translateX\(24px\)/)
+    expect(pane).toMatch(/opacity: 0/)
+    expect(bodyOf(".sideSheet[data-phase='open'],\n.sideSheet[data-phase='opening']"))
+      .toMatch(/transform: translateX\(0\)/)
+    expect(bodyOf(".sideSheet[data-phase='closing']")).toMatch(/opacity: 0/)
+  })
+
+  it('hides the content column when the window is too narrow for both', () => {
+    // Same ordering as the host: the middle gives way, the pane keeps the room.
+    expect(bodyOf('.page[data-narrow] .pageBody')).toMatch(/display: none/)
+    expect(sheet).toContain('const COLLAPSE_BELOW = 900')
+  })
+
+  it('is a second column while it is open', () => {
+    expect(bodyOf('.page')).toMatch(/flex-direction: row/)
+    expect(bodyOf('.sideSheet')).toMatch(/flex: 0 0 336px/)
+  })
+})

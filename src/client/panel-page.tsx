@@ -16,7 +16,21 @@ import type { ReactElement } from 'react'
 import { AmbientPage, BackgroundPage, HoverPage, MaterialPage } from './sections.tsx'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
+import { WhalePane } from './whale-pane.tsx'
+import { useColumnCollapse } from './side-sheet.tsx'
 import css from './page.module.css'
+
+/**
+ * What a page body can ask the shell to do.
+ *
+ * The shell owns the pane because the pane is a second COLUMN of the page; a
+ * page body renders inside the first column and cannot put a sibling beside
+ * itself. A card that has a pane calls `openWhalePane`.
+ */
+export interface AquaPageActions {
+  /** Open the whale pane. */
+  openWhalePane: () => void
+}
 
 /** One page in the tab strip. */
 interface PageDef {
@@ -27,14 +41,14 @@ interface PageDef {
   /** Subtitle under the title; changes with the page, per the brief. */
   subtitle: AquaLocaleKey
   /** Body renderer. */
-  render: (props: AquaPageComponentProps) => ReactElement
+  render: (props: AquaPageComponentProps, pageActions: AquaPageActions) => ReactElement
 }
 
 /** The four pages, in the order the brief listed them. */
 const PAGES: readonly PageDef[] = [
   { id: 'material', label: 'aqua.tabMaterial', subtitle: 'aqua.subMaterial', render: props => <MaterialPage {...props} /> },
   { id: 'background', label: 'aqua.tabBackground', subtitle: 'aqua.subBackground', render: props => <BackgroundPage {...props} /> },
-  { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: props => <AmbientPage {...props} /> },
+  { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: (props, pageActions) => <AmbientPage {...props} pageActions={pageActions} /> },
   { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: props => <HoverPage {...props} /> },
 ]
 
@@ -94,9 +108,14 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
   const enabled = useStore(s => s.enabled)
   const [active, setActive] = useState<PageDef['id']>('material')
   const page = PAGES.find(entry => entry.id === active) ?? PAGES[0]
+  // The pane is the page's second column, so the shell owns it and hands the
+  // cards a way to ask for it.
+  const [whalePane, setWhalePane] = useState(false)
+  const narrow = useColumnCollapse()
+  const pageActions: AquaPageActions = { openWhalePane: () => { setWhalePane(true) } }
 
   return (
-    <div className={css.page}>
+    <div className={css.page} data-narrow={narrow && whalePane ? '' : undefined}>
       <div className={css.pageBody}>
         <div className={css.headCard} data-dsh-theme-card>
           <div className={css.headText}>
@@ -135,10 +154,13 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
                 </button>
               ))}
             </div>
-            {page.render(props)}
+            {page.render(props, pageActions)}
           </>
         )}
       </div>
+      {enabled && (
+        <WhalePane {...props} open={whalePane} onClose={() => { setWhalePane(false) }} />
+      )}
     </div>
   )
 }

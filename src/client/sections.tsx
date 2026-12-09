@@ -10,6 +10,8 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
+import { OpenPaneButton } from './side-sheet.tsx'
+import type { AquaPageActions } from './panel-page.tsx'
 import { saveVideoBlob, saveVideoHandle } from './wallpaper-store.ts'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
@@ -284,8 +286,8 @@ const APPEARANCE = [
  * @param props - the page's injected setters and store.
  * @returns the ambient page.
  */
-export function AmbientPage(props: AquaPageComponentProps) {
-  const { t, setWhale, setCritters, setMesh, useStore } = props
+export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
+  const { t, setWhale, setCritters, setMesh, pageActions, useStore } = props
   const whale = useStore(s => s.whale)
   const critters = useStore(s => s.critters)
   const mesh = useStore(s => s.mesh)
@@ -299,6 +301,12 @@ export function AmbientPage(props: AquaPageComponentProps) {
         on={whale}
         onChange={setWhale}
         sample={<WhaleSample dark={dark} />}
+        action={(
+          <OpenPaneButton
+            label={t('aqua.whalePaneOpen')}
+            onClick={pageActions.openWhalePane}
+          />
+        )}
       />
       <FeatureCard
         title={t('aqua.critters')}
@@ -358,17 +366,27 @@ interface FeatureCardProps {
   onChange: (value: boolean) => void
   /** The static preview of what the switch turns on. */
   sample: ReactNode
+  /**
+   * Optional trailing control on the title row. Used for the arrow that opens
+   * the card's own pane; cards without a pane pass nothing and look unchanged.
+   */
+  action?: ReactNode
 }
 
-function FeatureCard({ title, desc, on, onChange, sample }: FeatureCardProps) {
+function FeatureCard({ title, desc, on, onChange, sample, action }: FeatureCardProps) {
   return (
     <section
       className={on ? `${css.section} ${css.sectionOff}` : css.section}
       data-dsh-theme-card
       aria-label={title}
     >
-      <div className={css.sectionTitle}>{title}</div>
-      <div className={css.sectionHint}>{desc}</div>
+      <div className={css.cardHead}>
+        <div className={css.cardHeadText}>
+          <div className={css.sectionTitle}>{title}</div>
+          <div className={css.sectionHint}>{desc}</div>
+        </div>
+        {action}
+      </div>
       {/* The sample dims with the switch: an off feature still shows what it is,
           but it should not look live. */}
       <div className={css.sampleFrame} aria-hidden="true" data-sample-off={on ? undefined : ''}>

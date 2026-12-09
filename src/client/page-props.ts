@@ -33,6 +33,10 @@ export interface AquaPageInjected {
   setWallpaper: (value: string, scheme?: AquaScheme) => void
   /** Set the particle-whale flag. */
   setWhale: (value: boolean) => void
+  /** Set the whale ink mode: follow the scheme, or the two colours. */
+  setWhaleInk: (value: 'scheme' | 'custom') => void
+  /** Set one scheme's custom whale ink (a #rrggbb colour). */
+  setWhaleInkColour: (value: string, scheme: AquaScheme) => void
   /** Set the ambient marine-life flag. */
   setCritters: (value: boolean) => void
   /** Set the interactive-mesh flag. */

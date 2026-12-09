@@ -55,6 +55,9 @@ export function apply(ctx: ClientContext): void {
       background: s.background,
       wallpapers: s.wallpapers,
       whale: s.whale,
+      whaleInk: s.whaleInk,
+      whaleInkLight: s.whaleInkLight,
+      whaleInkDark: s.whaleInkDark,
       critters: s.critters,
       mesh: s.mesh,
       spotlight: s.spotlight,
@@ -114,6 +117,14 @@ export function apply(ctx: ClientContext): void {
       },
       setWhale: (whale) => {
         layer.setWhale(whale)
+        sync()
+      },
+      setWhaleInk: (whaleInk) => {
+        layer.setWhaleInk(whaleInk)
+        sync()
+      },
+      setWhaleInkColour: (colour, scheme) => {
+        layer.setWhaleInkColour(colour, scheme)
         sync()
       },
       setCritters: (critters) => {

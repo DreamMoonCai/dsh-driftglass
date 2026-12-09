@@ -269,6 +269,19 @@ export interface AquaSettings {
   wallpapers: Record<AquaScheme, AquaWallpaperSettings>
   /** Particle whale in the chat area center (the harness hero fish). */
   whale: boolean
+  /**
+   * Whale ink: follow the resolved scheme, or the two colours below.
+   *
+   * The engine has always picked its own ink per scheme — near-white on the
+   * dark board, gray on the light one — because the same colour cannot read on
+   * both. That stays the default; \`custom\` is for the case the scheme ink
+   * cannot serve, and it keeps one colour per scheme for the same reason.
+   */
+  whaleInk: 'scheme' | 'custom'
+  /** Custom whale ink on the light board, a \`#rrggbb\` string. */
+  whaleInkLight: string
+  /** Custom whale ink on the dark board, a \`#rrggbb\` string. */
+  whaleInkDark: string
   /** Ambient marine life (fish / bubbles / plankton). */
   critters: boolean
   /** Interactive mesh (the site's dot-grid with pointer repel). */
@@ -298,6 +311,9 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   background: 'fluid',
   wallpapers: { light: { ...WALLPAPER_DEFAULTS }, dark: { ...WALLPAPER_DEFAULTS } },
   whale: true,
+  whaleInk: 'scheme',
+  whaleInkLight: '#3f5a7d',
+  whaleInkDark: '#dceeff',
   critters: true,
   mesh: true,
   spotlight: true,
@@ -357,6 +373,9 @@ const LEGACY_KNOB_KEYS: Record<WallpaperKnob, string> = {
   videoBrightness: 'dsh.ui-aqua.videoBrightness',
 }
 const WHALE_KEY = 'dsh.ui-aqua.whale'
+const WHALE_INK_KEY = 'dsh.ui-aqua.whaleInk'
+const WHALE_INK_LIGHT_KEY = 'dsh.ui-aqua.whaleInkLight'
+const WHALE_INK_DARK_KEY = 'dsh.ui-aqua.whaleInkDark'
 const CRITTERS_KEY = 'dsh.ui-aqua.critters'
 const MESH_KEY = 'dsh.ui-aqua.mesh'
 const SPOTLIGHT_KEY = 'dsh.ui-aqua.spotlight'
@@ -564,6 +583,43 @@ function isVideoMarker(image: string): boolean {
   return image.startsWith('data:video/') || image.startsWith('idb:') || image.startsWith('fsa:')
 }
 
+/** Read the whale ink mode ('scheme' when nothing usable is stored). */
+function readWhaleInk(): 'scheme' | 'custom' {
+  try {
+    return localStorage.getItem(WHALE_INK_KEY) === 'custom' ? 'custom' : 'scheme'
+  } catch {
+    return 'scheme'
+  }
+}
+
+/**
+ * Read a stored ink colour.
+ *
+ * Only a #rrggbb string is accepted; anything else falls back to the default,
+ * because this value is written into a canvas fill and a malformed one would
+ * paint nothing at all.
+ * @param key - the storage key.
+ * @param fallback - the shipped colour for that slot.
+ * @returns the colour.
+ */
+function readInkColour(key: string, fallback: string): string {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw !== null && /^#[0-9a-f]{6}$/i.test(raw) ? raw : fallback
+  } catch {
+    return fallback
+  }
+}
+
+/** Persist one value, ignoring a storage failure (in-memory state still applies). */
+function writeRaw(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
 /** Read the particle-whale flag (absent means on). */
 function readWhale(): boolean {
   try {
@@ -735,6 +791,7 @@ export class AquaLayer {
           || key === FLUID_KEYS.fluidHue.light || key === FLUID_KEYS.fluidHue.dark
           || key === FLUID_KEYS.fluidDepth.light || key === FLUID_KEYS.fluidDepth.dark
           || key === BACKGROUND_KEY || key === WHALE_KEY
+          || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
           || key === EDGE_FADE_KEY
         if (settingsChanged) {
@@ -864,6 +921,9 @@ export class AquaLayer {
       /* ignore */
     }
     this.settings = {
+      whaleInk: readWhaleInk(),
+      whaleInkLight: readInkColour(WHALE_INK_LIGHT_KEY, SETTINGS_DEFAULTS.whaleInkLight),
+      whaleInkDark: readInkColour(WHALE_INK_DARK_KEY, SETTINGS_DEFAULTS.whaleInkDark),
       blur: readSetting('blur'),
       frost: readSetting('frost'),
       fluidHue: { light: readSchemeSetting('fluidHue', 'light'), dark: readSchemeSetting('fluidHue', 'dark') },
@@ -979,6 +1039,33 @@ export class AquaLayer {
     this.settings.whale = value
     writeWhale(value)
     if (this.enabled) this.syncWhale()
+  }
+
+  /**
+   * Set the whale ink mode.
+   * @param value - `scheme` (follow light/dark) or `custom` (the two colours).
+   */
+  setWhaleInk(value: 'scheme' | 'custom'): void {
+    if (value === this.settings.whaleInk) return
+    this.settings.whaleInk = value
+    writeRaw(WHALE_INK_KEY, value)
+    if (this.enabled) this.applyWhaleInk()
+  }
+
+  /**
+   * Set one scheme's custom whale ink.
+   * @param value - a `#rrggbb` colour; anything else is ignored, because it is
+   *   written straight into a canvas fill.
+   * @param scheme - which scheme's slot to write.
+   */
+  setWhaleInkColour(value: string, scheme: AquaScheme): void {
+    if (!/^#[0-9a-f]{6}$/i.test(value)) return
+    const next = value.toLowerCase()
+    const key = scheme === 'light' ? 'whaleInkLight' as const : 'whaleInkDark' as const
+    if (next === this.settings[key]) return
+    this.settings = { ...this.settings, [key]: next }
+    writeRaw(scheme === 'light' ? WHALE_INK_LIGHT_KEY : WHALE_INK_DARK_KEY, next)
+    if (this.enabled) this.applyWhaleInk()
   }
 
   /** Set the ambient marine-life flag (fish / bubbles / plankton). */
@@ -1265,13 +1352,35 @@ export class AquaLayer {
   /** Mount or drop the particle whale to match enabled + the whale flag. */
   private syncWhale(): void {
     if (this.enabled && this.settings.whale) {
-      if (this.whaleHandle !== undefined) return
+      if (this.whaleHandle !== undefined) {
+        // Already mounted: only the ink can have changed, and re-mounting would
+        // replay the assembly animation for a colour tweak.
+        this.applyWhaleInk()
+        return
+      }
       const ambient = document.querySelector<HTMLElement>('[data-dsh-aqua-ambient]')
       if (ambient === null) return
       this.whaleHandle = mountWhale(ambient, this.dark)
+      this.applyWhaleInk()
     } else {
       this.whaleHandle?.dispose()
       this.whaleHandle = undefined
+    }
+  }
+
+  /**
+   * Push the ink to the mounted whale.
+   *
+   * `scheme` mode passes nulls, which is the engine's own per-scheme pair — the
+   * appearance the theme has always shipped. `custom` passes both colours,
+   * because one colour cannot read on both boards either.
+   */
+  private applyWhaleInk(): void {
+    if (this.whaleHandle === undefined) return
+    if (this.settings.whaleInk === 'custom') {
+      this.whaleHandle.setInk(this.settings.whaleInkLight, this.settings.whaleInkDark)
+    } else {
+      this.whaleHandle.setInk(null, null)
     }
   }
 

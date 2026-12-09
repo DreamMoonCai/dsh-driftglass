@@ -27,7 +27,10 @@ vi.mock('../src/client/seam-stamper.ts', () => ({ startSeamStamper: () => () => 
 vi.mock('../src/client/spotlight.ts', () => ({
   startSpotlight: () => () => {}, SPOTLIGHT_ATTRIBUTE: 'data-dsh-aqua-spotlight', PRESS_ATTRIBUTE: 'data-dsh-aqua-press',
 }))
-vi.mock('../src/client/whale.ts', () => ({ mountWhale: () => ({ dispose: () => {} }) }))
+// The handle carries the ink setter too: the layer pushes the whale colour on
+// every mount, so a dispose-only stub would throw before any assertion runs.
+const whaleHandle = { dispose: vi.fn(), setDark: vi.fn(), setInk: vi.fn() }
+vi.mock('../src/client/whale.ts', () => ({ mountWhale: vi.fn(() => whaleHandle) }))
 // The handle carries the scheme and backdrop followers, not just disposal: the
 // layer calls both on the live handle, so a dispose-only stub would throw.
 const meshHandle = { dispose: vi.fn(), setDark: vi.fn(), setBackdrop: vi.fn() }

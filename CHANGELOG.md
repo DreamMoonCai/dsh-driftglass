@@ -1,6 +1,27 @@
 # Changelog
 
 ## Unreleased
+- Give the whale card a pane of its own. The host has a right sidebar, but it
+  belongs to the workbench — a plugin page cannot put its own panel there — and
+  the page had no equivalent, so a card with real customizations had nowhere to
+  put them. The 粒子鲸鱼 card now carries a trailing arrow that opens one.
+  - The pane copies the card verbatim at the top (title, description, the live
+    sample and the switch), then holds what only makes sense for the whale: its
+    ink mode (follow the scheme, or two colours) with one colour per scheme,
+    because one colour cannot read on both boards.
+  - It enters from the right edge over 240ms and leaves in 180ms, closing on
+    Escape as well as on its own button. It sits inside the page flow
+    (`position: sticky`) rather than in a portal, so it does not fight the page's
+    scroll.
+  - It is a second COLUMN of the page, which is what makes the narrow-window rule
+    possible: below 900px with the pane open, the content column gives way and the
+    pane keeps the room — the same ordering the host uses for its own columns.
+  - The whale engine took a `setInk` so the two colours reach the particles; the
+    shipped per-scheme pair stays the default and a custom ink rides the same
+    three channels, so the light shading and the additive glow are unchanged.
+  - `AquaPageActions` is the new seam: the shell owns the pane and hands the page
+    bodies a way to ask for it, since a body renders inside column one and cannot
+    put a sibling beside itself.
 - Nine follow-ups on the four-page theme page, several of them the same class of
   bug: state that was shared between two schemes that do not share a board.
   - Appearance is not a wallpaper option any more. The picker sits above the
