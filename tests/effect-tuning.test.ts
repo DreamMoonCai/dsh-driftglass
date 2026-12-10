@@ -83,7 +83,10 @@ describe('one pane, four effects', () => {
 
   it('remembers WHICH pane was open, not just that one was', () => {
     // Four cards open a pane; coming back to the wrong one is a different page.
-    expect(state).toContain("export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press'")
+    // Ten panes: four effects plus the five panes of the window the map offers,
+    // so the map can send you to the one you pointed at.
+    expect(state).toContain("'whale', 'critters', 'mesh', 'spotlight', 'press',")
+    expect(state).toContain("'sidebar', 'rightbar', 'composer', 'header', 'env',")
     expect(state).toContain('export function loadPaneOpen(): PaneId | null')
   })
 
@@ -196,6 +199,69 @@ describe('only one glow can be lit at a time', () => {
     // The loser fades rather than dropping its radial in the same tick: an instant
     // clear leaves the opacity transition with nothing to fade.
     expect(spotlight).toContain('fadeGlow(current)')
+  })
+})
+
+describe('the press is tuned per pane of the window', () => {
+  it('offers the same three sources the ink panes do', () => {
+    // The panes differ in size and in how much room they have to move, so one tip
+    // angle cannot mean the same thing on all of them. A region either inherits the
+    // global pair, takes the shipped preset, or carries its own numbers.
+    const regions = readFileSync(resolve(process.cwd(), 'src/client/region-tuning.ts'), 'utf8')
+    expect(regions).toContain("export type RegionMode = 'global' | 'preset' | 'custom'")
+    expect(regions).toContain("'sidebar', 'rightbar', 'composer', 'header', 'env',")
+    expect(regions).toContain('export function normaliseRegion(')
+  })
+
+  it('stamps a region onto every pane it stamps a glow onto', () => {
+    // Two hooks that could disagree about which panes exist would drift; the region
+    // rides on the same selector as the spotlight seam.
+    const seams = readFileSync(resolve(process.cwd(), 'src/client/seam-stamper.ts'), 'utf8')
+    for (const id of ['sidebar', 'rightbar', 'composer', 'header', 'env']) {
+      expect(seams).toContain(`value: '${id}'`)
+    }
+  })
+
+  it('reads the pane own pair, falling back to the global one', () => {
+    // A dialog or a menu has no region, so it must keep the behaviour it had before
+    // regions existed rather than silently losing its press.
+    const spotlight = readFileSync(resolve(process.cwd(), 'src/client/spotlight.ts'), 'utf8')
+    expect(spotlight).toContain("const REGION_ATTR = 'data-dsh-aqua-region'")
+    expect(spotlight).toContain('pressTuning(spot)')
+    expect(spotlight).toContain('--dsh-aqua-press-angle${suffix}')
+  })
+
+  it('resolves the three sources when it writes the properties', () => {
+    // Resolved in the layer, not the controller: the controller should not have to
+    // know what a mode is, only which pair applies to the pane it is pressing.
+    expect(layer).toContain("if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme] }")
+    expect(layer).toContain("if (region.mode === 'preset') return { angle: 1, strength: 1 }")
+  })
+
+  it('shows knobs only where they have numbers to move', () => {
+    // 跟随全局 and 跟随预设 both read a pair that lives elsewhere; a knob under
+    // either would edit a value that is not in force.
+    const pane = readFileSync(resolve(process.cwd(), 'src/client/region-pane.tsx'), 'utf8')
+    expect(pane).toContain("region.mode === 'custom' && (")
+    expect(pane).toContain('setRegionAngle(id, value, scheme)')
+    expect(pane).toContain('setRegionStrength(id, value, scheme)')
+  })
+})
+
+describe('the window map is the way in', () => {
+  it('draws every pane of the window', () => {
+    const map = readFileSync(resolve(process.cwd(), 'src/client/ui-map.tsx'), 'utf8')
+    for (const id of ['sidebar', 'rightbar', 'composer', 'header', 'env']) {
+      expect(map).toContain(`id: '${id}'`)
+    }
+  })
+
+  it('stays a miniature until it is expanded', () => {
+    // Collapsed it is a picture: the blocks are divs and take no pointer. Expanded
+    // each block is a button that opens that region.
+    const map = readFileSync(resolve(process.cwd(), 'src/client/ui-map.tsx'), 'utf8')
+    expect(map).toContain('const interactive = onPick !== undefined')
+    expect(map).toContain('onPick={open ? onPick : undefined}')
   })
 })
 

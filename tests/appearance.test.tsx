@@ -44,6 +44,13 @@ function state(overrides: Record<string, unknown> = {}) {
       spotlight: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
     press: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
     },
+    regions: {
+      sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+      rightbar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+      composer: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+      header: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+      env: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+    },
     ...overrides,
   }
 }
@@ -272,7 +279,9 @@ describe('the hover page', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
     expect(screen.queryByRole('switch', { name: zh['aqua.edgeFade'] })).toBeNull()
-    expect(screen.getAllByRole('region')).toHaveLength(2)
+    // Three regions on this page now: the glow card, the press card, and the
+    // window map the press card carries in its footer.
+    expect(screen.getAllByRole('region')).toHaveLength(3)
 
     cleanup()
     renderPage()

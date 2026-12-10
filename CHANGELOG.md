@@ -1,6 +1,24 @@
 # Changelog
 
 ## Unreleased
+- The hover press can be tuned per pane of the window, and there is a map to pick
+  the pane with.
+  - The press card's preview now carries a miniature of the window with its six
+    glass panes in place, collapsed to the corner behind one button. Expanded, each
+    pane is a button: press the composer on the map and the composer's settings open
+    in the same right-hand pane the effect cards use.
+  - Each of the five panes — left rail, right rail, composer, session header,
+    environment card — gets its own pane with the same three sources the ink panes
+    offer: follow the global pair from the press pane, take the shipped preset, or
+    carry its own tilt and strength. Only 自定义 shows knobs; the other two read a
+    pair that lives elsewhere.
+  - The panes differ in size and in how much room they have to move, which is why
+    one angle cannot mean the same thing on all of them: 1° on a card is a gentle
+    tip, 1° on a rail as wide as the window throws its edge several pixels.
+  - The layer resolves each region's source and writes one pair of custom
+    properties per region; the controller reads the pair for the pane it is pressing
+    and falls back to the global one for anything with no region — a dialog, a menu,
+    the image viewer.
 - The page scrolls anywhere, not just over the cards. The scroll container was
   the measured column — capped at 760px and centred — so a wheel tick over either
   gutter landed on `.page`, which is `overflow: hidden`. Scrolling now happens in

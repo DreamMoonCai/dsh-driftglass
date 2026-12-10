@@ -5,6 +5,8 @@
  */
 import { EFFECT_DEFAULTS } from './effect-tuning.ts'
 import type { EffectId, EffectTuning } from './effect-tuning.ts'
+import { REGION_DEFAULTS } from './region-tuning.ts'
+import type { PressRegion, RegionTuning } from './region-tuning.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
 
@@ -56,6 +58,8 @@ export interface AquaRowState {
   edgeFade: boolean
   /** Per-effect colour / size / density, one set per scheme. */
   tuning: Record<EffectId, EffectTuning>
+  /** Per-region hover press. */
+  regions: Record<PressRegion, RegionTuning>
   /** Monotonic revision; -1 until first sync so revision 0 lands as a change. */
   revision: number
 }
@@ -82,6 +86,8 @@ export interface AquaSettingsPayload {
   press: boolean
   edgeFade: boolean
   tuning: Record<EffectId, EffectTuning>
+  /** Per-region hover press. */
+  regions: Record<PressRegion, RegionTuning>
 }
 
 /** Declared action shape giving the exported factory a stable return type. */
@@ -115,6 +121,13 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       spotlight: true,
       press: true,
       edgeFade: true,
+      regions: {
+        sidebar: REGION_DEFAULTS.sidebar,
+        rightbar: REGION_DEFAULTS.rightbar,
+        composer: REGION_DEFAULTS.composer,
+        header: REGION_DEFAULTS.header,
+        env: REGION_DEFAULTS.env,
+      },
       tuning: {
         critters: EFFECT_DEFAULTS.critters,
         mesh: EFFECT_DEFAULTS.mesh,
@@ -149,6 +162,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         // properties itself — but the page never saw the new value, so the pane
         // buttons stopped responding and the colour row froze.
         d.tuning = next.tuning
+        d.regions = next.regions
         d.revision = revision
       },
     },

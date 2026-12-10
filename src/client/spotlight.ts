@@ -83,14 +83,25 @@ interface PressTuning {
   strength: number
 }
 
+/** Which region a pane is, stamped next to the spotlight hook. */
+const REGION_ATTR = 'data-dsh-aqua-region'
+
 /**
- * Read the press tuning off the page.
+ * Read the press tuning for one pane.
+ *
+ * Every glass pane carries a region id and the layer writes one pair of properties
+ * per region, so the same knob can mean a different number of degrees on a narrow
+ * rail and on a wide slab. A pane with no region — a dialog, a menu, the image
+ * viewer — reads the global pair, which is what it used before regions existed.
+ * @param spot - the pane being pressed.
  * @returns the tilt and the strength, clamped to ranges that still read as a press.
  */
-function pressTuning(): PressTuning {
+function pressTuning(spot: HTMLElement): PressTuning {
   const style = getComputedStyle(document.documentElement)
-  const angle = Number.parseFloat(style.getPropertyValue('--dsh-aqua-press-angle').trim())
-  const strength = Number.parseFloat(style.getPropertyValue('--dsh-aqua-press-strength').trim())
+  const region = spot.getAttribute(REGION_ATTR)
+  const suffix = region === null || region === '' ? '' : `-${region}`
+  const angle = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-angle${suffix}`).trim())
+  const strength = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-strength${suffix}`).trim())
   return {
     angle: Number.isFinite(angle) ? Math.min(4, Math.max(0, angle)) * (Math.PI / 180) : TILT_MAX,
     strength: Number.isFinite(strength) ? Math.min(1.5, Math.max(0, strength)) : 1,
@@ -506,7 +517,7 @@ const GLOW_FADE_MS = 320
         const dy = Math.min(0.5, Math.max(-0.5, (clientY - visual.top) / visual.height - 0.5))
         // The trajectory pane is far larger than the other glass — half the
         // magnitude there so the press stays gentle.
-        const tuning = pressTuning()
+        const tuning = pressTuning(spot)
         const base = tuning.angle * tuning.strength * (spot.hasAttribute('data-dsh-trajectory') ? 0.5 : 1)
         // Both terms that push an edge outward are proportional to the pane's own
         // half-width, so the travel is divided back out: a pane keeps the full
@@ -592,7 +603,7 @@ const GLOW_FADE_MS = 320
     }
     const dx = Math.min(0.5, Math.max(-0.5, (clientX - rect.left) / rect.width - 0.5))
     const dy = Math.min(0.5, Math.max(-0.5, (clientY - rect.top) / rect.height - 0.5))
-    const tuning = pressTuning()
+    const tuning = pressTuning(popup)
     const base = tuning.angle * tuning.strength
     const halfWidth = Math.max(1, rect.width / 2)
     const need = halfWidth * (Math.sin(base) + SCALE_GROWTH)

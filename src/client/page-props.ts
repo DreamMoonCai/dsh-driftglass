@@ -11,6 +11,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { createAquaRowStore } from './settings-store.ts'
 import type { AquaScheme } from './theme-layer.ts'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
+import type { PressRegion, RegionMode } from './region-tuning.ts'
 
 /** Injected business face for the master switch and every knob. */
 export interface AquaPageInjected {
@@ -64,6 +65,12 @@ export interface AquaPageInjected {
   setEffectScale: (id: EffectId, value: number, scheme: EffectScheme) => void
   /** Set one scheme's density multiplier for an effect. */
   setEffectDensity: (id: EffectId, value: number, scheme: EffectScheme) => void
+  /** Choose where a region's press numbers come from. */
+  setRegionMode: (id: PressRegion, mode: RegionMode) => void
+  /** Set one region's own tip, per scheme, in degrees. */
+  setRegionAngle: (id: PressRegion, value: number, scheme: EffectScheme) => void
+  /** Set one region's own strength, per scheme. */
+  setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
 }
 
 /** Full component props: runtime share + store share + locale seat + injected face. */

@@ -16,12 +16,20 @@
  */
 
 interface Seam {
-  /** Attribute to stamp (bare name; value is always ''). */
+  /** Attribute to stamp (bare name; value is always '' unless `value` says otherwise). */
   readonly attribute: string
   /** CSS selector for the element(s) to stamp. */
   readonly selector: string
   /** Stamp only the first (topmost) match, not every descendant match. */
   readonly first?: boolean
+  /**
+   * Attribute value, when the attribute has to carry one.
+   *
+   * The press is tuned per region, so the pane has to say which region it is.
+   * Carrying it in the same attribute keeps one hook instead of two that could
+   * disagree about which panes exist.
+   */
+  readonly value?: string
 }
 
 const SEAMS: readonly Seam[] = [
@@ -69,18 +77,23 @@ const SEAMS: readonly Seam[] = [
   // strip of buttons. The panel itself is stamped below, so the whole card
   // answers the pointer and the toolbar inside it stays still.
   { attribute: 'data-dsh-aqua-spot', selector: 'header:not([data-plugin-panel] *):not([data-global-panel] *)', first: true },
+  { attribute: 'data-dsh-aqua-region', selector: 'header:not([data-plugin-panel] *):not([data-global-panel] *)', first: true, value: 'header' },
   // A main-area panel page (plugin manager, scheduled tasks): it is one big
   // glass card, so it takes the same glow and press as the floating panes.
   { attribute: 'data-dsh-aqua-spot', selector: 'section[data-plugin-panel]', first: true },
   { attribute: 'data-dsh-aqua-spot', selector: '[class*="sidebarCol"]', first: true },
+  { attribute: 'data-dsh-aqua-region', selector: '[class*="sidebarCol"]', first: true, value: 'sidebar' },
   { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-inputbar]' },
+  { attribute: 'data-dsh-aqua-region', selector: '[data-dsh-inputbar]', value: 'composer' },
   { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-trajectory]' },
   // The right workbench card: the third floating pane, so it takes the same
   // cursor glow and press as the other two. Stamped after the details seam.
   { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-details]', first: true },
+  { attribute: 'data-dsh-aqua-region', selector: '[data-dsh-details]', first: true, value: 'rightbar' },
   // The session panel (the floating "环境" card over the transcript): the
   // fifth glass pane, so it answers the pointer exactly like the others.
   { attribute: 'data-dsh-aqua-spot', selector: 'aside[data-session-panel]', first: true },
+  { attribute: 'data-dsh-aqua-region', selector: 'aside[data-session-panel]', first: true, value: 'env' },
   // The settings sheet and the confirm panels: `role='dialog'` portals on
   // <body> that this skin paints as glass, so they take the same glow and
   // press as the cards.
@@ -141,13 +154,14 @@ const SEAMS: readonly Seam[] = [
 ]
 
 function stamp(seam: Seam): void {
+  const value = seam.value ?? ''
   if (seam.first) {
     const el = document.querySelector(seam.selector)
-    if (el !== null && !el.hasAttribute(seam.attribute)) el.setAttribute(seam.attribute, '')
+    if (el !== null && el.getAttribute(seam.attribute) !== value) el.setAttribute(seam.attribute, value)
     return
   }
   for (const el of document.querySelectorAll(seam.selector)) {
-    if (!el.hasAttribute(seam.attribute)) el.setAttribute(seam.attribute, '')
+    if (el.getAttribute(seam.attribute) !== value) el.setAttribute(seam.attribute, value)
   }
 }
 

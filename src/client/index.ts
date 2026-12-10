@@ -64,6 +64,7 @@ export function apply(ctx: ClientContext): void {
       press: s.press,
       edgeFade: s.edgeFade,
       tuning: s.tuning,
+      regions: s.regions,
     }
   }
   const sync = (): void => {
@@ -178,6 +179,18 @@ export function apply(ctx: ClientContext): void {
       },
       setEffectDensity: (id, value, scheme) => {
         layer.setEffectDensity(id, value, scheme)
+        sync()
+      },
+      setRegionMode: (id, mode) => {
+        layer.setRegionMode(id, mode)
+        sync()
+      },
+      setRegionAngle: (id, value, scheme) => {
+        layer.setRegionAngle(id, value, scheme)
+        sync()
+      },
+      setRegionStrength: (id, value, scheme) => {
+        layer.setRegionStrength(id, value, scheme)
         sync()
       },
     }

@@ -85,7 +85,11 @@ export function savePaneWidth(width: number): void {
 }
 
 /** Which pane the page can show: the whale, or one of the three effects. */
-export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press'
+export type PaneId =
+  | 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press'
+  // The map's five regions. Each is its own pane, so a row of text does not have
+  // to name which pane of the window it means.
+  | 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env'
 
 /**
  * The pane that was open when the page was last visited.
@@ -96,9 +100,11 @@ export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press'
  */
 export function loadPaneOpen(): PaneId | null {
   const raw = read(KEY_PANE)
-  return raw === 'whale' || raw === 'critters' || raw === 'mesh' || raw === 'spotlight' || raw === 'press'
-    ? raw
-    : null
+  const known: readonly string[] = [
+    'whale', 'critters', 'mesh', 'spotlight', 'press',
+    'sidebar', 'rightbar', 'composer', 'header', 'env',
+  ]
+  return raw !== null && known.includes(raw) ? (raw as PaneId) : null
 }
 
 /** Persist which pane is open. */

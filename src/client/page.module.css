@@ -1629,6 +1629,165 @@
 }
 
 
+/* ---------- The window map
+
+   Six panes drawn where they actually sit, so choosing one is pointing at the
+   pane instead of translating a row of text back into a location. The frame is
+   the window ratio; the blocks are to scale relative to each other. */
+.uiMap {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1000 / 640;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(19, 45, 83, 0.16);
+  background: color-mix(in srgb, rgb(255 255 255) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+:global(body[data-ds-dark-theme]) .uiMap {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(24 34 50) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* The transcript: three lines of "text" in the middle, so the frame reads as a
+   window rather than as a set of rectangles on a board. */
+.uiMapBody {
+  position: absolute;
+  left: 24%;
+  top: 16%;
+  width: 52%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0.5;
+}
+
+.uiMapLine {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+.uiMapLine:nth-child(2) {
+  width: 82%;
+}
+
+.uiMapLine:nth-child(3) {
+  width: 64%;
+}
+
+/* One pane. A button when the map is a picker, a div when it is a picture. */
+.uiMapBlock {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(19, 45, 83, 0.22);
+  background: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(22, 33, 51, 0.72);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.uiMapBlock:hover {
+  border-color: rgba(19, 45, 83, 0.42);
+  background: color-mix(in srgb, rgb(255 255 255) calc(54% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.uiMapBlockOn {
+  border-color: var(--dsw-alias-state-business-primary, #4a7fd0);
+  background: color-mix(in srgb, rgb(120 170 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapBlock {
+  border-color: rgba(148, 180, 220, 0.26);
+  background: color-mix(in srgb, rgb(60 84 116) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(226, 238, 252, 0.78);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapBlockOn {
+  border-color: rgba(150, 196, 255, 0.7);
+  background: color-mix(in srgb, rgb(96 148 224) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.uiMapLabel {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The card the map lives in. Same material as every other card in the pane. */
+.mapCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  border-radius: 13px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+:global(body[data-ds-dark-theme]) .mapCard {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(30 42 60) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.mapCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* The collapsed map in the corner: a miniature, and the way in. */
+.mapCorner {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.mapCornerMini {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mapCornerOpen {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(22, 33, 51, 0.78);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.mapCornerOpen:hover {
+  border-color: rgba(19, 45, 83, 0.4);
+  background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .mapCornerOpen {
+  border-color: rgba(148, 180, 220, 0.26);
+  background: color-mix(in srgb, rgb(60 84 116) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(226, 238, 252, 0.82);
+}
+
 /* ---------- The switch ---------- */
 
 /* A track-and-knob switch in the same liquid language as the rest of the skin:

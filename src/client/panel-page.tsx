@@ -21,6 +21,10 @@ import { EffectPane } from './effect-pane.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample } from './live-samples.tsx'
 import { useColumnCollapse } from './side-sheet.tsx'
 import type { PageId, PaneId } from './page-state.ts'
+import type { PressRegion } from './region-tuning.ts'
+import { REGION_IDS } from './region-tuning.ts'
+import { RegionPane } from './region-pane.tsx'
+import { regionHintKey, regionLabelKey } from './ui-map.tsx'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
 import css from './page.module.css'
 
@@ -42,6 +46,8 @@ export interface AquaPageActions {
   openSpotlightPane: () => void
   /** Open the press pane. */
   openPressPane: () => void
+  /** Open one pane of the window, chosen on the map. */
+  openRegionPane: (id: PressRegion) => void
 }
 
 /** One page in the tab strip. */
@@ -138,6 +144,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openMeshPane: () => { setPane('mesh') },
     openSpotlightPane: () => { setPane('spotlight') },
     openPressPane: () => { setPane('press') },
+    openRegionPane: (id) => { setPane(id) },
   }
   const closePane = (): void => { setPane(null) }
 
@@ -246,6 +253,17 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             densityLabel={t('aqua.pressDensity')}
             densityRange={{ min: 0, max: 1.5, step: 0.1, unit: 'x' }}
           />
+          {REGION_IDS.map(id => (
+            <RegionPane
+              key={id}
+              {...props}
+              id={id}
+              open={pane === id}
+              onClose={closePane}
+              title={t(regionLabelKey(id) as AquaLocaleKey)}
+              hint={t(regionHintKey(id) as AquaLocaleKey)}
+            />
+          ))}
         </>
       )}
     </div>

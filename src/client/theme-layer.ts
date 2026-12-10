@@ -23,6 +23,14 @@ import { mountWhale, type WhaleHandle } from './whale.ts'
 import { mountMesh, type MeshHandle } from './mesh.ts'
 import { EFFECT_DEFAULTS, EFFECT_IDS, clampTuning, normaliseColour } from './effect-tuning.ts'
 import type { ColourMode, EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
+import {
+  REGION_DEFAULTS,
+  REGION_IDS,
+  normaliseRegion,
+  type PressRegion,
+  type RegionMode,
+  type RegionTuning,
+} from './region-tuning.ts'
 import { startSpotlight, SPOTLIGHT_ATTRIBUTE, PRESS_ATTRIBUTE } from './spotlight.ts'
 import { startTitleTips } from './title-tips.ts'
 
@@ -302,6 +310,14 @@ export interface AquaSettings {
    * are not. `EFFECT_DEFAULTS` holds the shipped values.
    */
   tuning: Record<EffectId, EffectTuning>
+  /**
+   * Per-region hover press, one record per pane.
+   *
+   * The panes differ in size and in how much room they have to move, so one tip
+   * angle cannot mean the same thing on all of them. A region either inherits the
+   * global pair, falls back to the shipped preset, or carries its own numbers.
+   */
+  regions: Record<PressRegion, RegionTuning>
 }
 
 /** First-run wallpaper slot: no media, neutral knobs. */
@@ -334,6 +350,13 @@ const SETTINGS_DEFAULTS: AquaSettings = {
     mesh: EFFECT_DEFAULTS.mesh,
     spotlight: EFFECT_DEFAULTS.spotlight,
     press: EFFECT_DEFAULTS.press,
+  },
+  regions: {
+    sidebar: REGION_DEFAULTS.sidebar,
+    rightbar: REGION_DEFAULTS.rightbar,
+    composer: REGION_DEFAULTS.composer,
+    header: REGION_DEFAULTS.header,
+    env: REGION_DEFAULTS.env,
   },
   fluidHue: { light: 320, dark: 320 },
   fluidDepth: { light: 25, dark: 25 },
@@ -407,6 +430,30 @@ const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
  */
 function tuningKey(id: EffectId): string {
   return `dsh.ui-aqua.tuning.${id}`
+}
+
+function regionKey(id: PressRegion): string {
+  return `dsh.ui-aqua.region.${id}`
+}
+
+/** Read one region's press, filling anything missing from the defaults. */
+function readRegion(id: PressRegion): RegionTuning {
+  try {
+    const raw = localStorage.getItem(regionKey(id))
+    return normaliseRegion(id, raw === null ? null : JSON.parse(raw))
+  } catch {
+    /* a corrupt blob falls back to the shipped values */
+    return REGION_DEFAULTS[id]
+  }
+}
+
+/** Store one region's press. */
+function writeRegion(id: PressRegion, value: RegionTuning): void {
+  try {
+    localStorage.setItem(regionKey(id), JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
 }
 
 /** Read one effect's tuning, filling anything missing from the defaults. */
@@ -1011,6 +1058,13 @@ export class AquaLayer {
         spotlight: readTuning('spotlight'),
         press: readTuning('press'),
       },
+      regions: {
+        sidebar: readRegion('sidebar'),
+        rightbar: readRegion('rightbar'),
+        composer: readRegion('composer'),
+        header: readRegion('header'),
+        env: readRegion('env'),
+      },
     }
   }
 
@@ -1192,6 +1246,54 @@ export class AquaLayer {
     const next = clampTuning(value, 0.2, 2, current.density[scheme])
     if (current.density[scheme] === next) return
     this.commitTuning(id, { ...current, density: { ...current.density, [scheme]: next } })
+  }
+
+  /**
+   * Set one region's source: the global pair, the shipped preset, or its own.
+   * @param id - which pane.
+   * @param mode - where its numbers come from.
+   */
+  setRegionMode(id: PressRegion, mode: RegionMode): void {
+    const current = this.settings.regions[id]
+    if (current.mode === mode) return
+    this.commitRegion(id, { ...current, mode })
+  }
+
+  /**
+   * Set one region's own tip, per scheme.
+   * @param id - which pane.
+   * @param value - degrees.
+   * @param scheme - which scheme's slot to write.
+   */
+  setRegionAngle(id: PressRegion, value: number, scheme: EffectScheme): void {
+    const current = this.settings.regions[id]
+    const next = clampTuning(value, 0, 3, current.angle[scheme])
+    if (current.angle[scheme] === next) return
+    this.commitRegion(id, { ...current, angle: { ...current.angle, [scheme]: next } })
+  }
+
+  /**
+   * Set one region's own strength, per scheme.
+   * @param id - which pane.
+   * @param value - share of the gesture.
+   * @param scheme - which scheme's slot to write.
+   */
+  setRegionStrength(id: PressRegion, value: number, scheme: EffectScheme): void {
+    const current = this.settings.regions[id]
+    const next = clampTuning(value, 0, 1.5, current.strength[scheme])
+    if (current.strength[scheme] === next) return
+    this.commitRegion(id, { ...current, strength: { ...current.strength, [scheme]: next } })
+  }
+
+  /**
+   * Store one region's press and push it onto the page.
+   * @param id - which pane.
+   * @param value - the whole record, already merged.
+   */
+  private commitRegion(id: PressRegion, value: RegionTuning): void {
+    this.settings = { ...this.settings, regions: { ...this.settings.regions, [id]: value } }
+    writeRegion(id, value)
+    if (this.enabled) this.applyEffectTuning()
   }
 
   /**
@@ -1575,6 +1677,23 @@ export class AquaLayer {
     const press = of('press')
     style.setProperty('--dsh-aqua-press-angle', String(custom('press') ? Math.round(press.scale[scheme] * 10) / 10 : 1))
     style.setProperty('--dsh-aqua-press-strength', String(custom('press') ? press.density[scheme] : 1))
+
+    // One pair per region. `global` reads the press effect's own pair, `preset`
+    // means the shipped gesture, and `custom` uses the region's numbers — resolved
+    // here so the controller never has to know about modes.
+    const globalAngle = custom('press') ? Math.round(press.scale[scheme] * 10) / 10 : 1
+    const globalStrength = custom('press') ? press.density[scheme] : 1
+    const resolve = (id: PressRegion): { angle: number; strength: number } => {
+      const region = this.settings.regions[id]
+      if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme] }
+      if (region.mode === 'preset') return { angle: 1, strength: 1 }
+      return { angle: globalAngle, strength: globalStrength }
+    }
+    for (const id of REGION_IDS) {
+      const pair = resolve(id)
+      style.setProperty(`--dsh-aqua-press-angle-${id}`, String(pair.angle))
+      style.setProperty(`--dsh-aqua-press-strength-${id}`, String(pair.strength))
+    }
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
     // is invalid, and an invalid gradient paints NOTHING — which is why the sample
     // went dark as soon as the density knob passed 1.5.

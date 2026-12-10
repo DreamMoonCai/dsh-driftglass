@@ -10,6 +10,8 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
+import { UiMapCard, regionLabelKey } from './ui-map.tsx'
+import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
 import type { EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
 import { OpenPaneButton } from './side-sheet.tsx'
@@ -411,6 +413,16 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
             onClick={pageActions.openPressPane}
           />
         )}
+        footer={(
+          <UiMapCard
+            title={t('aqua.mapTitle')}
+            hint={t('aqua.mapHint')}
+            openLabel={t('aqua.mapOpen')}
+            collapseLabel={t('aqua.mapCollapse')}
+            label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
+            onPick={pageActions.openRegionPane}
+          />
+        )}
       />
     </>
   )
@@ -429,9 +441,16 @@ interface FeatureCardProps {
    * the card's own pane; cards without a pane pass nothing and look unchanged.
    */
   action?: ReactNode
+  /**
+   * Optional block under the switch row.
+   *
+   * The press card uses it for the window map. A card that only needs words and a
+   * switch passes nothing, so the slot costs the other four cards nothing.
+   */
+  footer?: ReactNode
 }
 
-function FeatureCard({ title, desc, on, onChange, sample, action }: FeatureCardProps) {
+function FeatureCard({ title, desc, on, onChange, sample, action, footer }: FeatureCardProps) {
   return (
     <section
       className={on ? `${css.section} ${css.sectionOff}` : css.section}
@@ -462,6 +481,7 @@ function FeatureCard({ title, desc, on, onChange, sample, action }: FeatureCardP
           <span className={css.switchKnob} />
         </button>
       </div>
+      {footer}
     </section>
   )
 }
