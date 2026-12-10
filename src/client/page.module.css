@@ -1458,13 +1458,20 @@
      the sample stays inside its own box. */
   width: min(var(--dsh-aqua-glow-radius, 180px), 100%);
   height: min(var(--dsh-aqua-glow-radius, 180px), 100%);
-  margin-top: calc(min(var(--dsh-aqua-glow-radius, 180px), 100%) / -2);
-  margin-left: calc(min(var(--dsh-aqua-glow-radius, 180px), 100%) / -2);
+  /* Centred on its own box, not offset by a percentage MARGIN: margin
+     percentages resolve against the container's WIDTH, so a bigger radius
+     walked the circle upward and eventually out of the frame. */
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(
     closest-side,
-    var(--dsh-aqua-spot-color, rgba(255, 255, 255, 0.16)),
+    color-mix(
+      in srgb,
+      var(--dsh-aqua-glow-color, var(--dsh-aqua-spot-color, rgba(255, 255, 255, 0.16)))
+        var(--dsh-aqua-glow-strength, 100%),
+      transparent
+    ),
     transparent 100%
   );
   animation: dsh-aqua-sample-glow 6s linear infinite alternate;

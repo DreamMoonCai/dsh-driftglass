@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- Three knobs were decorative. All three are real settings now.
+  - The grid's size knob drove only the preview. It is the stroke weight, and the
+    page reads it as `--dsh-aqua-mesh-line-width` — the renderer used a hard-coded
+    `0.7` before, so nothing outside the card could ever change it.
+  - The glow's strength was a sample-only alpha mix. The controller scales the real
+    radial through `--dsh-aqua-glow-strength`, clamped at 100%: past that the
+    `color-mix` is invalid, and an invalid gradient paints nothing — which is why the
+    preview went dark as soon as the knob passed 1.5.
+  - The glow walked upward as its radius grew, and left the frame at the top. It was
+    centred with percentage MARGINS, and a percentage margin resolves against the
+    container's WIDTH: half of a wide sample is a long way up. It is
+    `transform: translate(-50%, -50%)` now, which is relative to its own box.
 - Restore the fish glyph, which had been truncated to its first 97 characters.
   - The brand path is 3448 characters, written as a chain of concatenated string
     literals over 36 lines. Moving it into `critters.ts` picked up only the first

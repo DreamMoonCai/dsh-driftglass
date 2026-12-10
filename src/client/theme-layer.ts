@@ -1551,6 +1551,9 @@ export class AquaLayer {
     // Density maps onto grid spacing: a denser field means a tighter grid, which
     // is what `density` means for a grid (there is no count to multiply).
     style.setProperty('--dsh-aqua-mesh-spacing', String(custom('mesh') ? Math.round(90 / mesh.density[scheme]) : 90))
+    // The size knob is the stroke weight. It was only reaching the sample, which
+    // made it look like a preview-only decoration instead of a real setting.
+    style.setProperty('--dsh-aqua-mesh-line-width', (custom('mesh') ? (0.7 * mesh.scale[scheme]).toFixed(2) : '0.7'))
 
     const spotlight = of('spotlight')
     style.setProperty('--dsh-aqua-glow-radius', String(custom('spotlight') ? Math.round(180 * spotlight.scale[scheme]) : 180))
@@ -1559,6 +1562,10 @@ export class AquaLayer {
     } else {
       style.removeProperty('--dsh-aqua-glow-color')
     }
+    // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
+    // is invalid, and an invalid gradient paints NOTHING — which is why the sample
+    // went dark as soon as the density knob passed 1.5.
+    style.setProperty('--dsh-aqua-glow-strength', `${custom('spotlight') ? Math.min(100, Math.round(spotlight.density[scheme] * 100)) : 100}%`)
 
     // A changed count needs new elements, not a new value.
     const scene = document.querySelector<HTMLElement>('[data-dsh-aqua-ambient]')

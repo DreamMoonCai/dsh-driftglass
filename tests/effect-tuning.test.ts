@@ -144,6 +144,33 @@ describe('跟随样式 is the built-in look, not a saved custom value', () => {
   })
 })
 
+describe('a knob that is only in the preview is not a setting', () => {
+  it('drives the grid stroke from the size knob on the page too', () => {
+    // It reached only the sample, so the knob looked like a decoration.
+    expect(layer).toContain("'--dsh-aqua-mesh-line-width'")
+    const mesh = readFileSync(resolve(process.cwd(), 'src/client/mesh.ts'), 'utf8')
+    expect(mesh).toContain('ctx.lineWidth = params.lineWidth')
+    // …and no literal is left behind to silently win.
+    expect(mesh).not.toContain('ctx.lineWidth = 0.7')
+  })
+
+  it('writes the glow strength as a percentage a mix can use', () => {
+    // Past 100% the `color-mix` is invalid and an invalid gradient paints nothing,
+    // which is why the sample went black above 1.5.
+    expect(layer).toContain("Math.min(100, Math.round(spotlight.density[scheme] * 100))")
+    const spotlight = readFileSync(resolve(process.cwd(), 'src/client/spotlight.ts'), 'utf8')
+    expect(spotlight).toContain('var(--dsh-aqua-glow-strength, 100%)')
+  })
+
+  it('centres the glow on its own box instead of a percentage margin', () => {
+    // A percentage margin resolves against the container's WIDTH, so a bigger
+    // radius walked the circle upward and out of the frame.
+    const css = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
+    expect(css).toContain('transform: translate(-50%, -50%)')
+    expect(css).not.toContain('margin-top: calc(min(var(--dsh-aqua-glow-radius')
+  })
+})
+
 describe('the canvas previews redraw when their box changes', () => {
   it('observes the canvas box, not just the window', () => {
     // Dragging the pane's handle changes the canvas size while the window stays

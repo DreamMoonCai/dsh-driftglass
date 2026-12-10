@@ -42,6 +42,8 @@ export const MESH_PARAMS = {
   dotRadius: { name: '--dsh-aqua-mesh-dot-radius', fallback: 2, min: 0.5, max: 6 },
   /** Overall ink multiplier (the wallpaper gain rides this too). */
   ink: { name: '--dsh-aqua-mesh-ink', fallback: 1, min: 0, max: 3 },
+  /** Stroke width of the connecting lines, px. The size knob drives it. */
+  lineWidth: { name: '--dsh-aqua-mesh-line-width', fallback: 0.7, min: 0.2, max: 3 },
 } as const satisfies Record<string, EffectParam>
 
 /** Tunables of the particle whale. */

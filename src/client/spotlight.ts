@@ -431,7 +431,7 @@ export function startSpotlight(): () => void {
         if (glowGated()) {
           // background-image only: the shorthand would wipe any CSS paint.
           glow.style.backgroundImage =
-            `radial-gradient(${glowRadius()}px at ${clientX - visual.left}px ${clientY - visual.top}px, var(--dsh-aqua-glow-color, var(--dsh-aqua-spot-color, ${GLOW_FALLBACK})), transparent 70%)`
+            `radial-gradient(${glowRadius()}px at ${clientX - visual.left}px ${clientY - visual.top}px, color-mix(in srgb, var(--dsh-aqua-glow-color, var(--dsh-aqua-spot-color, ${GLOW_FALLBACK})) var(--dsh-aqua-glow-strength, 100%), transparent), transparent 70%)`
         } else {
           // Toggle flipped off mid-hover: drop the last radial so the
           // now-ungated div turns invisible immediately.

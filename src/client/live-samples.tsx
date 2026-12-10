@@ -126,6 +126,7 @@ export function MeshSample({ dark, tuning }: { dark: boolean; tuning?: SampleTun
         ['--dsh-aqua-mesh-spacing' as string]: `${Math.round(26 / values.density)}px`,
         ['--dsh-aqua-mesh-repel-radius' as string]: `${Math.round(46 * values.scale)}px`,
         ['--dsh-aqua-mesh-dot-radius' as string]: `${(1.6 * values.scale).toFixed(2)}px`,
+        ['--dsh-aqua-mesh-line-width' as string]: `${(0.7 * values.scale).toFixed(2)}px`,
         ...(values.colour === null ? {} : {
           ['--dsh-aqua-mesh-color' as string]: values.colour,
         }),
@@ -261,8 +262,11 @@ export function SpotlightSample({ tuning }: { tuning?: SampleTuning }) {
       className={css.glowStage}
       style={{
         ['--dsh-aqua-glow-radius' as string]: `${Math.round(180 * values.scale)}px`,
+        // The same strength property the real controller reads, clamped so the mix
+        // stays valid — an invalid gradient paints nothing.
+        ['--dsh-aqua-glow-strength' as string]: `${Math.min(100, Math.round(values.density * 100))}%`,
         ...(values.colour === null ? {} : {
-          ['--dsh-aqua-spot-color' as string]: `color-mix(in srgb, ${values.colour} ${Math.round(30 + values.density * 50)}%, transparent)`,
+          ['--dsh-aqua-glow-color' as string]: values.colour,
         }),
       }}
     >

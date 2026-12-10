@@ -243,7 +243,7 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
       if (v > maxV) maxV = v
     }
     ctx.strokeStyle = `${ink().line}${lineAlpha()})`
-    ctx.lineWidth = 0.7
+    ctx.lineWidth = params.lineWidth
     for (let ry = 0; ry < rows; ry++) {
       for (let rx = 0; rx < cols - 1; rx++) {
         const a = dots[ry * cols + rx]
@@ -306,7 +306,7 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
     ctx.clearRect(0, 0, w, h)
     const c = ink()
     ctx.strokeStyle = `${c.line}${lineAlpha()})`
-    ctx.lineWidth = 0.7
+    ctx.lineWidth = params.lineWidth
     for (let ry = 0; ry < rows; ry++) {
       for (let rx = 0; rx < cols - 1; rx++) {
         const a = dots[ry * cols + rx]
