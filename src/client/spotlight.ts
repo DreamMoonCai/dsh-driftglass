@@ -69,6 +69,34 @@ function glowRadius(): number {
 /** Fallback glow color (the CSS var is normally provided by the stylesheet). */
 const GLOW_FALLBACK = 'rgba(255, 255, 255, 0.16)'
 
+/**
+ * The press gesture as the page has tuned it.
+ *
+ * Two custom properties on `<html>`, written by the layer from the press tuning.
+ * Absolute values rather than a multiplier so the knob can be stated in the units
+ * it is labelled in — degrees of tip, and how much of the gesture survives.
+ */
+interface PressTuning {
+  /** Tilt at the pane edge, radians. */
+  angle: number
+  /** 0..1.5; 0 turns the press into a glow-only hover. */
+  strength: number
+}
+
+/**
+ * Read the press tuning off the page.
+ * @returns the tilt and the strength, clamped to ranges that still read as a press.
+ */
+function pressTuning(): PressTuning {
+  const style = getComputedStyle(document.documentElement)
+  const angle = Number.parseFloat(style.getPropertyValue('--dsh-aqua-press-angle').trim())
+  const strength = Number.parseFloat(style.getPropertyValue('--dsh-aqua-press-strength').trim())
+  return {
+    angle: Number.isFinite(angle) ? Math.min(4, Math.max(0, angle)) * (Math.PI / 180) : TILT_MAX,
+    strength: Number.isFinite(strength) ? Math.min(1.5, Math.max(0, strength)) : 1,
+  }
+}
+
 /** Tilt magnitude at the pane edge, radians (≈1° — perceptible but gentle). */
 const TILT_MAX = 0.0175
 
@@ -261,7 +289,9 @@ export function startSpotlight(): () => void {
   let refreshRaf = 0
   /** Panes currently carrying a JS-written transform (wipe only those). */
   const tilted = new WeakSet<HTMLElement>()
-  /** Pending ease-back removal timers per pane (leave → neutral → cleanup). */
+  /** Pending glow fades per overlay, so a re-entry can cancel one. */
+const glowFade = new WeakMap<HTMLElement, number>()
+/** Pending ease-back removal timers per pane (leave → neutral → cleanup). */
   const settle = new Map<HTMLElement, number>()
 
   /**
@@ -374,6 +404,16 @@ export function startSpotlight(): () => void {
     settle.set(spot, id)
   }
 
+/**
+ * How long the glow overlay takes to fade out, ms.
+ *
+ * The stylesheet fades `opacity` on this clock when `data-spot-on` is dropped.
+ * The radial itself has to outlive that: removing the background in the same tick
+ * leaves nothing to fade, and the light disappears in one frame — which reads as a
+ * glitch rather than a release.
+ */
+const GLOW_FADE_MS = 320
+
   /** Drop every effect this controller wrote onto a pane. */
   const clearSpot = (spot: HTMLElement): void => {
     spot.removeAttribute(ON_ATTR)
@@ -381,8 +421,7 @@ export function startSpotlight(): () => void {
       current = null
       session = null
     }
-    const glow = spot.querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
-    if (glow !== null) glow.style.removeProperty('background-image')
+    fadeGlow(spot)
     // A frame queued before the pointer left would otherwise run after this
     // release and write a fresh tilt back onto the pane — with its guests already
     // on their way home, which is the same flash from the other direction.
@@ -391,6 +430,26 @@ export function startSpotlight(): () => void {
       raf = 0
     }
     easeBack(spot)
+  }
+
+  /**
+   * Let the glow fade instead of dropping it.
+   *
+   * The overlay stays in the DOM either way; only its inline radial is cleared,
+   * and only after the opacity transition has finished. A queued fade is cancelled
+   * by re-entry, so a fast hand does not blank a pane that is already lit again.
+   * @param spot - the pane whose glow is being released.
+   */
+  const fadeGlow = (spot: HTMLElement): void => {
+    const glow = spot.querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
+    if (glow === null) return
+    const queued = glowFade.get(glow)
+    if (queued !== undefined) clearTimeout(queued)
+    const id = window.setTimeout(() => {
+      glowFade.delete(glow)
+      glow.style.removeProperty('background-image')
+    }, GLOW_FADE_MS)
+    glowFade.set(glow, id)
   }
 
   /** Capture (or refresh) the hover geometry; sets the glow overlay box. */
@@ -447,7 +506,8 @@ export function startSpotlight(): () => void {
         const dy = Math.min(0.5, Math.max(-0.5, (clientY - visual.top) / visual.height - 0.5))
         // The trajectory pane is far larger than the other glass — half the
         // magnitude there so the press stays gentle.
-        const base = spot.hasAttribute('data-dsh-trajectory') ? TILT_MAX * 0.5 : TILT_MAX
+        const tuning = pressTuning()
+        const base = tuning.angle * tuning.strength * (spot.hasAttribute('data-dsh-trajectory') ? 0.5 : 1)
         // Both terms that push an edge outward are proportional to the pane's own
         // half-width, so the travel is divided back out: a pane keeps the full
         // angle until that would move it more than the budget, and larger panes
@@ -532,7 +592,8 @@ export function startSpotlight(): () => void {
     }
     const dx = Math.min(0.5, Math.max(-0.5, (clientX - rect.left) / rect.width - 0.5))
     const dy = Math.min(0.5, Math.max(-0.5, (clientY - rect.top) / rect.height - 0.5))
-    const base = TILT_MAX
+    const tuning = pressTuning()
+    const base = tuning.angle * tuning.strength
     const halfWidth = Math.max(1, rect.width / 2)
     const need = halfWidth * (Math.sin(base) + SCALE_GROWTH)
     const fit = Math.min(1, TILT_LIFT_BUDGET / Math.max(1, need))
@@ -641,15 +702,25 @@ export function startSpotlight(): () => void {
       clearTimeout(id)
       settle.delete(spot)
     }
+    // …and a pending glow fade: the pane is being lit again.
+    const glowNode = spot.querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
+    if (glowNode !== null) {
+      const pendingFade = glowFade.get(glowNode)
+      if (pendingFade !== undefined) {
+        clearTimeout(pendingFade)
+        glowFade.delete(glowNode)
+      }
+    }
     // ONE glow in the whole app, not one per pane. Entering a pane while another
     // was still lit left the previous radial on screen — two highlights, both
     // following the same pointer. The leaving pane is cleared the moment another
     // one takes over, and its glow is dropped rather than faded so the handover
     // cannot show both for a frame.
     if (current !== null && current !== spot) {
+      // `data-spot-on` is what raises the overlay's opacity; dropping it starts the
+      // CSS fade, and the radial is cleared when that fade is over (see `fadeGlow`).
       current.removeAttribute(ON_ATTR)
-      const leftover = current.querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
-      if (leftover !== null) leftover.style.removeProperty('background-image')
+      fadeGlow(current)
     }
     spot.setAttribute(ON_ATTR, '')
     current = spot
@@ -723,14 +794,39 @@ export function startSpotlight(): () => void {
     })
   })
 
+  /**
+   * Release everything when the window stops being the one the pointer is over.
+   *
+   * Switching apps or showing the desktop hides DSH without a `pointerout`: the
+   * glow stays frozen at its last position and nothing clears it, because the events
+   * that would have cleared it belong to a window that is no longer receiving input.
+   * The rule is that a highlight follows a pointer that is here, so it is released
+   * on both focus loss and visibility change.
+   */
+  const releaseAll = (): void => {
+    if (current !== null) clearSpot(current)
+    current = null
+    session = null
+    if (currentPopup !== null) endPress(currentPopup)
+  }
+
+  const onBlur = (): void => { releaseAll() }
+  const onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') releaseAll()
+  }
+
   document.addEventListener('pointermove', onMove, { passive: true })
   document.addEventListener('pointerover', onOver, { passive: true })
   document.addEventListener('pointerout', onOut, { passive: true })
+  window.addEventListener('blur', onBlur)
+  document.addEventListener('visibilitychange', onVisibility)
 
   return () => {
     document.removeEventListener('pointermove', onMove)
     document.removeEventListener('pointerover', onOver)
     document.removeEventListener('pointerout', onOut)
+    window.removeEventListener('blur', onBlur)
+    document.removeEventListener('visibilitychange', onVisibility)
     keeper()
     if (raf !== 0) cancelAnimationFrame(raf)
     if (refreshRaf !== 0) cancelAnimationFrame(refreshRaf)

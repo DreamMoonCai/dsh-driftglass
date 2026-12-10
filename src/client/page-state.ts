@@ -85,7 +85,7 @@ export function savePaneWidth(width: number): void {
 }
 
 /** Which pane the page can show: the whale, or one of the three effects. */
-export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight'
+export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press'
 
 /**
  * The pane that was open when the page was last visited.
@@ -96,7 +96,9 @@ export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight'
  */
 export function loadPaneOpen(): PaneId | null {
   const raw = read(KEY_PANE)
-  return raw === 'whale' || raw === 'critters' || raw === 'mesh' || raw === 'spotlight' ? raw : null
+  return raw === 'whale' || raw === 'critters' || raw === 'mesh' || raw === 'spotlight' || raw === 'press'
+    ? raw
+    : null
 }
 
 /** Persist which pane is open. */

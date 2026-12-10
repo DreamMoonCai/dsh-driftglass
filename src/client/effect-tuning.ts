@@ -33,7 +33,7 @@ export interface EffectTuning {
 }
 
 /** The shipped values, used as the fallback for anything not stored yet. */
-export const EFFECT_DEFAULTS: Readonly<Record<'critters' | 'mesh' | 'spotlight', EffectTuning>> = {
+export const EFFECT_DEFAULTS: Readonly<Record<'critters' | 'mesh' | 'spotlight' | 'press', EffectTuning>> = {
   critters: {
     mode: 'scheme',
     colour: { light: '#5b86c4', dark: '#96c4ff' },
@@ -52,13 +52,22 @@ export const EFFECT_DEFAULTS: Readonly<Record<'critters' | 'mesh' | 'spotlight',
     scale: { light: 1, dark: 1 },
     density: { light: 1, dark: 1 },
   },
+  // The hover press is the fourth effect with tunables of its own. Its "size" is
+  // how far the pane tips, in degrees; `density` scales the whole gesture, so 0
+  // turns it into a glow-only hover without switching the feature off.
+  press: {
+    mode: 'scheme',
+    colour: { light: '#ffffff', dark: '#ffffff' },
+    scale: { light: 1, dark: 1 },
+    density: { light: 1, dark: 1 },
+  },
 }
 
 /** The effects that have tunables. */
 export type EffectId = keyof typeof EFFECT_DEFAULTS
 
 /** Every effect id, in the order the page lists them. */
-export const EFFECT_IDS: readonly EffectId[] = ['critters', 'mesh', 'spotlight']
+export const EFFECT_IDS: readonly EffectId[] = ['critters', 'mesh', 'spotlight', 'press']
 
 /**
  * Clamp a tuning value into its declared range.

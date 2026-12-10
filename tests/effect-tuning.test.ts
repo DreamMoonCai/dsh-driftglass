@@ -22,7 +22,7 @@ const sections = readFileSync(resolve(process.cwd(), 'src/client/sections.tsx'),
 
 describe('the tuning values', () => {
   it('ships one set per scheme for every effect', () => {
-    expect(EFFECT_IDS).toEqual(['critters', 'mesh', 'spotlight'])
+    expect(EFFECT_IDS).toEqual(['critters', 'mesh', 'spotlight', 'press'])
     for (const id of EFFECT_IDS) {
       const tuning = EFFECT_DEFAULTS[id]
       // A slot per scheme even where the shipped value is the same one: the glow
@@ -30,7 +30,9 @@ describe('the tuning values', () => {
       // need their own pair.
       expect(tuning.colour.light).toMatch(/^#[0-9a-f]{6}$/)
       expect(tuning.colour.dark).toMatch(/^#[0-9a-f]{6}$/)
-      if (id !== 'spotlight') expect(tuning.colour.light).not.toBe(tuning.colour.dark)
+      // The glow and the press paint no ink of their own: a white specular both ways.
+      const inkless = id === 'spotlight' || id === 'press'
+      if (!inkless) expect(tuning.colour.light).not.toBe(tuning.colour.dark)
       expect(tuning.scale.light).toBe(1)
       expect(tuning.density.light).toBe(1)
       expect(tuning.mode).toBe('scheme')
@@ -71,17 +73,17 @@ describe('one pane, four effects', () => {
     expect(pane).toContain('setEffectDensity(id, value, scheme)')
   })
 
-  it('is rendered for the three effects that have tunables', () => {
-    for (const id of ['critters', 'mesh', 'spotlight']) {
+  it('is rendered for all four effects', () => {
+    for (const id of ['critters', 'mesh', 'spotlight', 'press']) {
       expect(page).toContain(`id="${id}"`)
     }
-    // The press card has nothing to tune, so it gets no pane.
-    expect(page).not.toContain('id="press"')
+    // The press has no ink of its own, so its pane shows no colour row.
+    expect(page).toContain('showColour={false}')
   })
 
   it('remembers WHICH pane was open, not just that one was', () => {
     // Four cards open a pane; coming back to the wrong one is a different page.
-    expect(state).toContain("export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight'")
+    expect(state).toContain("export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press'")
     expect(state).toContain('export function loadPaneOpen(): PaneId | null')
   })
 
@@ -172,14 +174,17 @@ describe('a knob that is only in the preview is not a setting', () => {
 })
 
 describe('the pane is the card, so its settings sit on it', () => {
-  it('draws no plate inside the pane', () => {
-    // A `paneCard` inside a pane draws an outline inside an outline; the choice
-    // pair and the knobs belong on the pane surface.
-    expect(pane).not.toContain('css.paneCard')
+  it('keeps the mode pair on the pane and the custom rows on a card', () => {
+    // The pair is the pane's own header, so it sits on the pane surface. The rows
+    // BELOW it belong to 自定义 alone, and grouping them on a card is what makes
+    // that read as one block rather than a list that lost its heading.
     expect(pane).toContain('css.paneSection')
+    expect(pane).toContain('css.paneCard')
+    // The whale pane follows the same split: ink source on the pane, the two
+    // colour rows on a card.
     const whale = readFileSync(resolve(process.cwd(), 'src/client/whale-pane.tsx'), 'utf8')
-    expect(whale).not.toContain('css.paneCard')
     expect(whale).toContain('css.paneSection')
+    expect(whale).toContain('css.paneCard')
   })
 })
 
@@ -188,7 +193,42 @@ describe('only one glow can be lit at a time', () => {
     // Two panes lit at once showed two highlights following the same pointer.
     const spotlight = readFileSync(resolve(process.cwd(), 'src/client/spotlight.ts'), 'utf8')
     expect(spotlight).toContain('if (current !== null && current !== spot) {')
-    expect(spotlight).toContain("leftover.style.removeProperty('background-image')")
+    // The loser fades rather than dropping its radial in the same tick: an instant
+    // clear leaves the opacity transition with nothing to fade.
+    expect(spotlight).toContain('fadeGlow(current)')
+  })
+})
+
+describe('an effect that loses the window releases itself', () => {
+  it('drops the glow on blur and on hide', () => {
+    // Switching apps or showing the desktop hides DSH without a `pointerout` — the
+    // events that would have cleared the glow belong to a window that no longer has
+    // input. Without this the highlight froze at its last position and stayed there
+    // until some other pane happened to light up.
+    const spotlight = readFileSync(resolve(process.cwd(), 'src/client/spotlight.ts'), 'utf8')
+    expect(spotlight).toContain("window.addEventListener('blur', onBlur)")
+    expect(spotlight).toContain("document.addEventListener('visibilitychange', onVisibility)")
+    expect(spotlight).toContain('const releaseAll = ')
+  })
+
+  it('lets the glow fade instead of clearing it in one frame', () => {
+    const spotlight = readFileSync(resolve(process.cwd(), 'src/client/spotlight.ts'), 'utf8')
+    // The radial is what fades; dropping it in the same tick as the attribute
+    // leaves the opacity transition with nothing to fade, and the light vanished
+    // in a single frame — a glitch rather than a release.
+    expect(spotlight).toContain('const fadeGlow = ')
+    expect(spotlight).toContain('GLOW_FADE_MS')
+  })
+})
+
+describe('the message editor takes the material', () => {
+  it('repaints the host editor inside the queue dock', () => {
+    // Editing a queued message swaps its row for the shared `InlineEditor`, which
+    // paints `var(--dsw-alias-bg-base)` — opaque white. Against the glass dock it
+    // read as a paper rectangle, the one thing in the composer without the skin.
+    const sheet = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
+    expect(sheet).toContain('[data-dsh-float] [data-queue-dock] textarea {')
+    expect(sheet).toContain('[data-dsh-float] body[data-ds-dark-theme] [data-queue-dock] textarea {')
   })
 })
 

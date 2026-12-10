@@ -333,6 +333,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
     critters: EFFECT_DEFAULTS.critters,
     mesh: EFFECT_DEFAULTS.mesh,
     spotlight: EFFECT_DEFAULTS.spotlight,
+    press: EFFECT_DEFAULTS.press,
   },
   fluidHue: { light: 320, dark: 320 },
   fluidDepth: { light: 25, dark: 25 },
@@ -1004,7 +1005,12 @@ export class AquaLayer {
       spotlight: readSpotlight(),
       press: readPress(),
       edgeFade: readEdgeFade(),
-      tuning: { critters: readTuning('critters'), mesh: readTuning('mesh'), spotlight: readTuning('spotlight') },
+      tuning: {
+        critters: readTuning('critters'),
+        mesh: readTuning('mesh'),
+        spotlight: readTuning('spotlight'),
+        press: readTuning('press'),
+      },
     }
   }
 
@@ -1562,6 +1568,13 @@ export class AquaLayer {
     } else {
       style.removeProperty('--dsh-aqua-glow-color')
     }
+
+    // The press: the tip is stated in degrees because that is what the knob says,
+    // and the strength is a share of the gesture so the whole thing can be softened
+    // without losing the shape of the tilt.
+    const press = of('press')
+    style.setProperty('--dsh-aqua-press-angle', String(custom('press') ? Math.round(press.scale[scheme] * 10) / 10 : 1))
+    style.setProperty('--dsh-aqua-press-strength', String(custom('press') ? press.density[scheme] : 1))
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
     // is invalid, and an invalid gradient paints NOTHING — which is why the sample
     // went dark as soon as the density knob passed 1.5.

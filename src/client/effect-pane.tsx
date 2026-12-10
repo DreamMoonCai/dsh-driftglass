@@ -30,6 +30,8 @@ export interface EffectPaneProps extends AquaPageComponentProps {
   title: string
   /** One line under the title. */
   hint: string
+  /** Whether this effect has an ink of its own; false hides the colour row. */
+  showColour?: boolean
   /** Label of the size knob. */
   scaleLabel: string
   /** Range of the size knob. */
@@ -96,7 +98,7 @@ function CloseIcon(): ReactElement {
  */
 export function EffectPane(props: EffectPaneProps): ReactElement {
   const {
-    t, useStore, open, onClose, id, title, hint, sample,
+    t, useStore, open, onClose, id, title, hint, sample, showColour = true,
     scaleLabel, scaleRange, densityLabel, densityRange,
     setEffectMode, setEffectColour, setEffectScale, setEffectDensity,
   } = props
@@ -162,8 +164,9 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
             colour, size, density — belongs to 自定义, and showing them in both modes
             made the built-in look editable when it is not. */}
         {tuning.mode === 'custom' && (
-          <>
-            <label className={css.inkRow}>
+          <section className={css.paneCard} data-dsh-theme-card aria-label={title}>
+            {showColour && (
+              <label className={css.inkRow}>
               <span className={css.inkLabel}>
                 {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
               </span>
@@ -172,9 +175,10 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
                 className={css.inkSwatch}
                 aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
                 value={colour}
-                onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
-              />
-            </label>
+                  onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
+                />
+              </label>
+            )}
             <Knob
               label={scaleLabel}
               value={tuning.scale[scheme]}
@@ -194,7 +198,7 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
               onChange={(value) => { setEffectDensity(id, value, scheme) }}
             />
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
-          </>
+          </section>
         )}
       </div>
     </SideSheet>

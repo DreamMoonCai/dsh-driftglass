@@ -109,7 +109,8 @@ export function WhalePane(props: WhalePaneProps): ReactElement {
         {/* The colour row exists only in custom mode, and it edits the scheme on
             screen — that is the one whose effect the user can see. */}
         {whaleInk === 'custom' && (
-          <label className={css.inkRow}>
+          <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.whaleInk')}>
+            <label className={css.inkRow}>
             <span className={css.inkLabel}>
               {t(scheme === 'dark' ? 'aqua.whaleInkDark' : 'aqua.whaleInkLight')}
             </span>
@@ -121,8 +122,9 @@ export function WhalePane(props: WhalePaneProps): ReactElement {
               onChange={(e) => { setWhaleInkColour(e.target.value, scheme) }}
             />
           </label>
+            <div className={css.sectionHint}>{t('aqua.whaleInkHint')}</div>
+          </section>
         )}
-        <div className={css.sectionHint}>{t('aqua.whaleInkHint')}</div>
       </div>
     </SideSheet>
   )

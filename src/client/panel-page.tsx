@@ -18,7 +18,7 @@ import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { WhalePane } from './whale-pane.tsx'
 import { EffectPane } from './effect-pane.tsx'
-import { CrittersSample, MeshSample, SpotlightSample } from './live-samples.tsx'
+import { CrittersSample, MeshSample, PressSample, SpotlightSample } from './live-samples.tsx'
 import { useColumnCollapse } from './side-sheet.tsx'
 import type { PageId, PaneId } from './page-state.ts'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
@@ -40,6 +40,8 @@ export interface AquaPageActions {
   openMeshPane: () => void
   /** Open the glow pane. */
   openSpotlightPane: () => void
+  /** Open the press pane. */
+  openPressPane: () => void
 }
 
 /** One page in the tab strip. */
@@ -135,6 +137,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openCrittersPane: () => { setPane('critters') },
     openMeshPane: () => { setPane('mesh') },
     openSpotlightPane: () => { setPane('spotlight') },
+    openPressPane: () => { setPane('press') },
   }
   const closePane = (): void => { setPane(null) }
 
@@ -226,6 +229,20 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
             densityLabel={t('aqua.spotlightDensity')}
             densityRange={{ min: 0.2, max: 2, step: 0.1, unit: 'x' }}
+          />
+          <EffectPane
+            {...props}
+            id="press"
+            open={pane === 'press'}
+            onClose={closePane}
+            title={t('aqua.press')}
+            hint={t('aqua.pressPaneHint')}
+            showColour={false}
+            sample={() => <PressSample />}
+            scaleLabel={t('aqua.pressScale')}
+            scaleRange={{ min: 0.2, max: 3, step: 0.1, unit: 'x' }}
+            densityLabel={t('aqua.pressDensity')}
+            densityRange={{ min: 0, max: 1.5, step: 0.1, unit: 'x' }}
           />
         </>
       )}

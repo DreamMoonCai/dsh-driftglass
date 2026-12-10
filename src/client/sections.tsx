@@ -405,6 +405,12 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
         on={press}
         onChange={setPress}
         sample={<PressSample />}
+        action={(
+          <OpenPaneButton
+            label={t('aqua.pressPaneOpen')}
+            onClick={pageActions.openPressPane}
+          />
+        )}
       />
     </>
   )

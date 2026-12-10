@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- Release the highlight when the window loses the pointer.
+  - Switching apps or showing the desktop hides DSH without a `pointerout`: the
+    glow stayed frozen at its last position and nothing cleared it, because the
+    events that would have cleared it belong to a window that no longer has input.
+    It only went away when another pane happened to light up. Released on `blur` and
+    on `visibilitychange` now.
+  - The release fades. The radial used to be removed in the same tick the
+    attribute was dropped, which left the opacity transition with nothing to fade —
+    the light disappeared in one frame. The radial now outlives the fade, and a
+    re-entry cancels the pending cleanup.
+- Give the message editor the material. Editing a queued message swaps its row for
+  the host's shared `InlineEditor`, which paints `var(--dsw-alias-bg-base)` —
+  opaque white in light mode. Against the glass dock it read as a paper rectangle.
+- The press has a pane of its own: tilt angle in degrees and a strength share, both
+  read by the controller off two custom properties. The colour row is hidden there
+  because the press has no ink of its own.
 - One glow at a time. Entering a pane while another was still lit left the previous
   radial on screen, so two highlights followed the same pointer. The leaving pane is
   cleared the moment another takes over, and its glow is dropped rather than faded so

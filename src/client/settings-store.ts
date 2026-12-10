@@ -119,6 +119,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         critters: EFFECT_DEFAULTS.critters,
         mesh: EFFECT_DEFAULTS.mesh,
         spotlight: EFFECT_DEFAULTS.spotlight,
+        press: EFFECT_DEFAULTS.press,
       },
       revision: -1,
     }),
