@@ -1384,8 +1384,12 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  /* The critters inside carry the scene's `data-aqua-critter` markers, so their
+     colour, opacity and swim all come from the skin's sheet. This rule only has to
+     supply the inheritable ink, which the fish paths paint with `currentColor`. */
   color: var(--dsh-aqua-critter-color, #5b86c4);
 }
+
 
 :global(body[data-ds-dark-theme]) .critterScene {
   color: var(--dsh-aqua-critter-color-dark, #96c4ff);

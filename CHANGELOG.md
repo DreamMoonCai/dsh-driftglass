@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Restore the fish glyph, which had been truncated to its first 97 characters.
+  - The brand path is 3448 characters, written as a chain of concatenated string
+    literals over 36 lines. Moving it into `critters.ts` picked up only the first
+    literal, which left an unterminated `d` attribute: a path that stops mid-curve
+    draws nothing at all. Every fish vanished — the ambient scene's and the sample's
+    — while DevTools showed correct geometry, the right colour and 0.35 opacity,
+    because nothing about the element was wrong. Only the geometry was empty.
+  - The test that should have caught it asserted `startsWith`, which the truncated
+    prefix satisfies. It now checks the length, that the path closes with `Z`, and
+    that it keeps its four subpaths.
 - Fix the critter sample, which drew nothing.
   - Its fish carried a `critterFish` class from `page.module.css` whose
     `animation-name` pointed at `dsh-aqua-fish-swim` — a keyframe defined in

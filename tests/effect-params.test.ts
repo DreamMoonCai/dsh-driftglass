@@ -146,6 +146,13 @@ describe('the samples are the real renderers', () => {
     expect(samples).toContain('data-aqua-critter={kind}')
     expect(ambientCss).toContain('animation: dsh-aqua-fish-swim')
     expect(FISH_PATH.startsWith('M22.9168 1.43018')).toBe(true)
+    // The whole path, not just its opening: it was truncated to 97 characters while
+    // being moved into this file, and an unterminated `d` draws NOTHING — the markup
+    // still looked right in DevTools, so `startsWith` alone could not catch it.
+    expect(FISH_PATH.length).toBe(3448)
+    expect(FISH_PATH.trimEnd().endsWith('Z')).toBe(true)
+    // Four subpaths: the body, the belly line, and the two parts of the eye.
+    expect((FISH_PATH.match(/M/g) ?? []).length).toBe(4)
   })
 
   it('reuses the critters keyframes, not a reimplementation', () => {
