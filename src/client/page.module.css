@@ -236,6 +236,14 @@
 
 /* The pane's heading, flat on the pane surface: the close button belongs to the
    pane, not to a card inside it. */
+/* A grouped block on the pane surface: the same vertical rhythm the cards use,
+   without their border or fill. The pane is the card, so a second plate inside it
+   draws an outline inside an outline — that is what this replaces. */
+.paneSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .paneHead {
   display: flex;
   align-items: flex-start;

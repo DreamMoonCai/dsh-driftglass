@@ -641,6 +641,16 @@ export function startSpotlight(): () => void {
       clearTimeout(id)
       settle.delete(spot)
     }
+    // ONE glow in the whole app, not one per pane. Entering a pane while another
+    // was still lit left the previous radial on screen — two highlights, both
+    // following the same pointer. The leaving pane is cleared the moment another
+    // one takes over, and its glow is dropped rather than faded so the handover
+    // cannot show both for a frame.
+    if (current !== null && current !== spot) {
+      current.removeAttribute(ON_ATTR)
+      const leftover = current.querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
+      if (leftover !== null) leftover.style.removeProperty('background-image')
+    }
     spot.setAttribute(ON_ATTR, '')
     current = spot
     session = next

@@ -171,6 +171,37 @@ describe('a knob that is only in the preview is not a setting', () => {
   })
 })
 
+describe('the pane is the card, so its settings sit on it', () => {
+  it('draws no plate inside the pane', () => {
+    // A `paneCard` inside a pane draws an outline inside an outline; the choice
+    // pair and the knobs belong on the pane surface.
+    expect(pane).not.toContain('css.paneCard')
+    expect(pane).toContain('css.paneSection')
+    const whale = readFileSync(resolve(process.cwd(), 'src/client/whale-pane.tsx'), 'utf8')
+    expect(whale).not.toContain('css.paneCard')
+    expect(whale).toContain('css.paneSection')
+  })
+})
+
+describe('only one glow can be lit at a time', () => {
+  it('drops the previous pane before lighting the next', () => {
+    // Two panes lit at once showed two highlights following the same pointer.
+    const spotlight = readFileSync(resolve(process.cwd(), 'src/client/spotlight.ts'), 'utf8')
+    expect(spotlight).toContain('if (current !== null && current !== spot) {')
+    expect(spotlight).toContain("leftover.style.removeProperty('background-image')")
+  })
+})
+
+describe('menus take the press too', () => {
+  it('stamps the portalled menu surfaces', () => {
+    // They arrive through a portal with no role of their own; `data-menu-popup`
+    // and `data-dockkit-tab-menu` are the only stable hooks across releases.
+    const seams = readFileSync(resolve(process.cwd(), 'src/client/seam-stamper.ts'), 'utf8')
+    expect(seams).toContain("selector: '[data-menu-popup]:not([data-composer-card] *)'")
+    expect(seams).toContain("selector: '[data-dockkit-tab-menu]'")
+  })
+})
+
 describe('the canvas previews redraw when their box changes', () => {
   it('observes the canvas box, not just the window', () => {
     // Dragging the pane's handle changes the canvas size while the window stays

@@ -128,7 +128,7 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
         {sample(shown, dark)}
       </div>
 
-      <section className={css.paneCard} data-dsh-theme-card aria-label={title}>
+      <div className={css.paneSection} aria-label={title}>
         <div className={css.choices}>
           <button
             type="button"
@@ -196,7 +196,7 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
           </>
         )}
-      </section>
+      </div>
     </SideSheet>
   )
 }

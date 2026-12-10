@@ -72,7 +72,7 @@ export function WhalePane(props: WhalePaneProps): ReactElement {
         <WhaleSample dark={dark} ink={whaleInk} inkLight={inkLight} inkDark={inkDark} />
       </div>
 
-      <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.whaleInk')}>
+      <div className={css.paneSection} aria-label={t('aqua.whaleInk')}>
         <div className={css.sectionTitle}>{t('aqua.whaleInk')}</div>
         {/* The same two-card picker the backdrop source uses: a mode is a choice
             between two things, and a segmented pair of labels cannot say what
@@ -123,7 +123,7 @@ export function WhalePane(props: WhalePaneProps): ReactElement {
           </label>
         )}
         <div className={css.sectionHint}>{t('aqua.whaleInkHint')}</div>
-      </section>
+      </div>
     </SideSheet>
   )
 }

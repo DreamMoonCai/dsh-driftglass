@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- One glow at a time. Entering a pane while another was still lit left the previous
+  radial on screen, so two highlights followed the same pointer. The leaving pane is
+  cleared the moment another takes over, and its glow is dropped rather than faded so
+  the handover cannot show both for a frame. The sample on the theme page keeps its
+  own light, which is the point of a preview.
+- Menus take the press. The sidebar and panel menus arrive through a portal with no
+  `role` of their own, so the existing `[role="menu"]` seam never matched them;
+  `data-menu-popup` and `data-dockkit-tab-menu` are the stable hooks.
+- The panes lost their inner plate. `跟随样式` / `自定义` and everything under them sat
+  in a card inside the pane, which drew an outline inside an outline. They sit on the
+  pane surface now, with a plain grouped wrapper that keeps the vertical rhythm and
+  none of the box.
 - Three knobs were decorative. All three are real settings now.
   - The grid's size knob drove only the preview. It is the stroke weight, and the
     page reads it as `--dsh-aqua-mesh-line-width` — the renderer used a hard-coded

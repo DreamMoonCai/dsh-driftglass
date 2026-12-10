@@ -130,6 +130,11 @@ const SEAMS: readonly Seam[] = [
   // card, which is already a spot, and pressing the list separately would fight
   // the card's own press mid-gesture.
   { attribute: 'data-dsh-aqua-pressable', selector: '[role="menu"]:not([data-composer-card] *), [role="listbox"]:not([data-composer-card] *)' },
+  // The panel and tab menus reach the document through a portal and carry no
+  // role of their own: the host marks them `data-menu-popup`, which is the only
+  // stable hook across releases (the module classes are hashed).
+  { attribute: 'data-dsh-aqua-pressable', selector: '[data-menu-popup]:not([data-composer-card] *)' },
+  { attribute: 'data-dsh-aqua-pressable', selector: '[data-dockkit-tab-menu]' },
   // An anchored sheet (`position-anchor`, i.e. a CSS-anchor-positioned popup)
   // reaches <body> through the same document portal the dialogs use.
   { attribute: 'data-dsh-aqua-pressable', selector: 'body > [role="dialog"][style*="position-anchor"], body > [role="dialog"][style*="positionAnchor"], body > [data-document-portal] > [role="dialog"][style*="position-anchor"], body > [data-document-portal] > [role="dialog"][style*="positionAnchor"]' },
