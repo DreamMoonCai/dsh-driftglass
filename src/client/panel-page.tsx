@@ -24,6 +24,7 @@ import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import { RegionPane } from './region-pane.tsx'
+import { FontPage } from './font-page.tsx'
 import { regionHintKey, regionLabelKey } from './ui-map.tsx'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
 import css from './page.module.css'
@@ -68,6 +69,7 @@ const PAGES: readonly PageDef[] = [
   { id: 'background', label: 'aqua.tabBackground', subtitle: 'aqua.subBackground', render: props => <BackgroundPage {...props} /> },
   { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: (props, pageActions) => <AmbientPage {...props} pageActions={pageActions} /> },
   { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: (props, pageActions) => <HoverPage {...props} pageActions={pageActions} /> },
+  { id: 'font', label: 'aqua.tabFont', subtitle: 'aqua.subFont', render: props => <FontPage {...props} /> },
 ]
 
 /**

@@ -1,6 +1,26 @@
 # Changelog
 
 ## Unreleased
+- Fonts get a page of their own: family, size and weight for the conversation, the
+  code blocks and the sidebar terminal.
+  - Sizes are the host's own. 设置 → 外观 edits the same two values, so this page
+    calls the host instead of keeping a copy, and the two surfaces cannot drift.
+    The pick lists are the host's as well: a chosen stack lands in its theme
+    service, so both pages show the same face.
+  - Weights have no host equivalent and leave as custom properties. The body and
+    heading channels write the host's own font tokens, so the transcript and its
+    headings follow without this skin naming a class that moves every release.
+  - Every knob ships at the value the skin already had: 400 body, 600 headings,
+    100% for the explanatory lines. A page that dims every hint line the moment
+    it lands is a change nobody asked for.
+  - A font file can be imported, which is the only way to reach a face the machine
+    does not have installed. The bytes go to IndexedDB — a CJK face is far past the
+    localStorage quota — and the page gets one `@font-face` per family, named from
+    the font's own `name` table. A record that cannot be read is pruned on its own
+    instead of taking the whole list down, and removing one releases its object URL.
+  - The body pick writes the skin's own stack variable as well as the host token.
+    The skin's `body { font-family }` rule outranks the token, so a pick that only
+    reached the host changed 设置 → 外观 and left the transcript on the shipped face.
 - Every pane of the window can be switched off on its own.
   - Each region pane opens with a switch above its three sources. Off writes a zero
     tip rather than a second property, so the switch and the gesture cannot disagree

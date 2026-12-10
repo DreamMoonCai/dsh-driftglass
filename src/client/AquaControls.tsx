@@ -68,6 +68,72 @@ export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps
   )
 }
 
+/**
+ * A stepped slider, for values that only make sense in steps.
+ *
+ * A weight axis has six usable stops; a continuous 300–800 slider implies the
+ * ones between them exist, and dragging there produces a value the face cannot
+ * show. The stops are printed under the track so the reader can see where they
+ * are instead of discovering them by landing on one.
+ */
+export interface StopKnobProps extends KnobProps {
+  /** Every reachable value, in order. */
+  stops: readonly number[]
+}
+
+/** Render a stepped knob row. */
+export function StopKnob({ stops, ...knob }: StopKnobProps) {
+  const active = stops.indexOf(knob.value)
+  return (
+    <div className={css.stopKnob}>
+      <Knob {...knob} />
+      <div className={css.stopRow} aria-hidden="true">
+        {stops.map((stop, index) => (
+          <span
+            key={stop}
+            className={index === active ? `${css.stopTick} ${css.stopTickOn}` : css.stopTick}
+          >
+            {stop}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A dropdown of font families.
+ *
+ * Native `<select>` on purpose: the list is long, it has to be filterable by
+ * typing, and the platform already does both. Imported families are marked so the
+ * list says where each one came from.
+ */
+export interface FontPickerProps {
+  label: string
+  value: string
+  options: ReadonlyArray<{ id: string; label: string; source: string }>
+  onChange: (value: string) => void
+}
+
+/** Render one font picker row. */
+export function FontPicker({ label, value, options, onChange }: FontPickerProps) {
+  return (
+    <label className={css.fontRow}>
+      <span className={css.fontLabel}>{label}</span>
+      <select
+        className={css.fontSelect}
+        aria-label={label}
+        value={value}
+        onChange={(event) => { onChange(event.target.value) }}
+      >
+        {options.map(option => (
+          <option key={option.id} value={option.id}>{option.label}</option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 /** Read a file without changing its media type. */
 export function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise<string>((resolve, reject) => {

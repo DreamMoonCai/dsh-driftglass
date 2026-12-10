@@ -7,6 +7,8 @@ import { EFFECT_DEFAULTS } from './effect-tuning.ts'
 import type { EffectId, EffectTuning } from './effect-tuning.ts'
 import { REGION_DEFAULTS } from './region-tuning.ts'
 import type { PressRegion, RegionTuning } from './region-tuning.ts'
+import type { FontRole, TypographyTuning } from './typography.ts'
+import { TYPOGRAPHY_DEFAULTS } from './typography.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
 
@@ -60,6 +62,12 @@ export interface AquaRowState {
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
   regions: Record<PressRegion, RegionTuning>
+  /** Font family pick per role. */
+  fonts: Record<FontRole, string>
+  /** Weights and the explanatory-text channel. */
+  typography: TypographyTuning
+  /** The host's live font sizes, role by role; it owns these. */
+  fontSizes: Record<FontRole, number>
   /** Monotonic revision; -1 until first sync so revision 0 lands as a change. */
   revision: number
 }
@@ -88,6 +96,12 @@ export interface AquaSettingsPayload {
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
   regions: Record<PressRegion, RegionTuning>
+  /** Font family pick per role. */
+  fonts: Record<FontRole, string>
+  /** Weights and the explanatory-text channel. */
+  typography: TypographyTuning
+  /** The host's live font sizes, role by role; it owns these. */
+  fontSizes: Record<FontRole, number>
 }
 
 /** Declared action shape giving the exported factory a stable return type. */
@@ -121,6 +135,16 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       spotlight: true,
       press: true,
       edgeFade: true,
+      fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
+      fontSizes: { text: 14, code: 11, terminal: 13 },
+      typography: {
+        weight: {
+          body: { ...TYPOGRAPHY_DEFAULTS.weight.body },
+          heading: { ...TYPOGRAPHY_DEFAULTS.weight.heading },
+          hint: { ...TYPOGRAPHY_DEFAULTS.weight.hint },
+        },
+        hintOpacity: { ...TYPOGRAPHY_DEFAULTS.hintOpacity },
+      },
       regions: {
         sidebar: REGION_DEFAULTS.sidebar,
         rightbar: REGION_DEFAULTS.rightbar,
@@ -163,6 +187,9 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         // buttons stopped responding and the colour row froze.
         d.tuning = next.tuning
         d.regions = next.regions
+        d.fonts = next.fonts
+        d.typography = next.typography
+        d.fontSizes = next.fontSizes
         d.revision = revision
       },
     },

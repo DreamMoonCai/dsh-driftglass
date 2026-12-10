@@ -44,6 +44,16 @@ function state(overrides: Record<string, unknown> = {}) {
       spotlight: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
     press: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
     },
+    fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
+    fontSizes: { text: 14, code: 11, terminal: 13 },
+    typography: {
+      weight: {
+        body: { light: 400, dark: 400 },
+        heading: { light: 600, dark: 600 },
+        hint: { light: 400, dark: 400 },
+      },
+      hintOpacity: { light: 80, dark: 80 },
+    },
     regions: {
       sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
       rightbar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
@@ -114,9 +124,9 @@ describe('paging', () => {
     expect(screen.queryByText(zh['aqua.materialSampleText'])).toBeNull()
   })
 
-  it('renders four tabs', () => {
+  it('renders five tabs', () => {
     renderPage()
-    expect(screen.getAllByRole('tab')).toHaveLength(4)
+    expect(screen.getAllByRole('tab')).toHaveLength(5)
   })
 
   it('hides the page body while the theme is off', () => {

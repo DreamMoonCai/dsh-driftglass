@@ -53,7 +53,19 @@ const disposers: Array<() => void> = []
 /** Fake client context good enough for `AquaLayer`. */
 function makeContext(colorScheme: 'dark' | 'light' = 'dark') {
   return {
-    theme: { getTheme: () => ({ active: { colorScheme } }), overrideTokens: () => () => {} },
+    theme: {
+      // The layer reads the sizes and the family lists off the snapshot, and
+      // writes back through the two setters; a mock without them threw on the
+      // first font sync.
+      getTheme: () => ({
+        active: { colorScheme },
+        fontSizes: { text: 14, code: 11, terminal: 13 },
+        fontFamilies: { text: '', code: '', terminal: '' },
+      }),
+      setFontSize: () => {},
+      setFontFamily: () => {},
+      overrideTokens: () => () => {},
+    },
     // `ctx.on` is how the layer subscribes to `theme/change`; record the handlers
     // so a test can fire one without a real host.
     on: (event: string, handler: () => void) => {

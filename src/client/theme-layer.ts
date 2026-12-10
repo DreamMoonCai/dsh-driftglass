@@ -31,6 +31,21 @@ import {
   type RegionMode,
   type RegionTuning,
 } from './region-tuning.ts'
+import {
+  FONT_ROLES,
+  FONT_SIZE_SPECS,
+  HINT_OPACITY,
+  TYPOGRAPHY_DEFAULTS,
+  WEIGHT_SPECS,
+  WEIGHT_ROLES,
+  clampWeight,
+  presetsFor,
+  type FontRole,
+  type ImportedFont,
+  type TypographyTuning,
+  type WeightRole,
+} from './typography.ts'
+import { ensureImportedFontFaces } from './font-store.ts'
 import { startSpotlight, SPOTLIGHT_ATTRIBUTE, PRESS_ATTRIBUTE } from './spotlight.ts'
 import { startTitleTips } from './title-tips.ts'
 
@@ -318,6 +333,17 @@ export interface AquaSettings {
    * global pair, falls back to the shipped preset, or carries its own numbers.
    */
   regions: Record<PressRegion, RegionTuning>
+  /**
+   * Font family choice per role: a preset id, or `imported:<fontId>`.
+   *
+   * The resulting STACK goes to the host (`setFontFamily`), so 设置 → 外观 and
+   * this page edit one value. The id is kept here because the host only stores
+   * the stack, and a stack cannot say which preset produced it.
+   */
+  fonts: Record<FontRole, string>
+  /** Weights and the explanatory-text channel, per scheme. None of it has a host
+   * equivalent, so it lands as custom properties the skin reads. */
+  typography: TypographyTuning
 }
 
 /** First-run wallpaper slot: no media, neutral knobs. */
@@ -358,6 +384,8 @@ const SETTINGS_DEFAULTS: AquaSettings = {
     header: REGION_DEFAULTS.header,
     env: REGION_DEFAULTS.env,
   },
+  fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
+  typography: { weight: { body: { light: 400, dark: 400 }, heading: { light: 600, dark: 600 }, hint: { light: 400, dark: 400 } }, hintOpacity: { light: 100, dark: 100 } },
   fluidHue: { light: 320, dark: 320 },
   fluidDepth: { light: 25, dark: 25 },
 }
@@ -434,6 +462,97 @@ function tuningKey(id: EffectId): string {
 
 function regionKey(id: PressRegion): string {
   return `dsh.ui-aqua.region.${id}`
+}
+
+const FONTS_KEY = 'dsh.ui-aqua.fonts'
+const TYPOGRAPHY_KEY = 'dsh.ui-aqua.typography'
+
+/**
+ * The CSS stack one pick stands for.
+ *
+ * A preset carries its stack; an imported font carries the family read out of
+ * its own `name` table, with the preset stacks behind it so a face that lacks a
+ * glyph still renders. `theme` yields `''`, which the host reads as "use your
+ * own stack" — that is how the option keeps meaning what it says.
+ * @param role - which role.
+ * @param pick - preset id, or `imported:<fontId>`.
+ * @param imported - the imported fonts, so an id resolves to a family.
+ * @returns the family list to hand the host.
+ */
+function fontStackOf(role: FontRole, pick: string, imported: readonly ImportedFont[]): string {
+  const importedId = pick.startsWith('imported:') ? pick.slice('imported:'.length) : null
+  if (importedId !== null) {
+    const found = imported.find(item => item.id === importedId)
+    if (found === undefined) return ''
+    const tail = presetsFor(role).filter(preset => preset.stack !== '').slice(0, 2).map(preset => preset.stack)
+    return [`"${found.family}"`, ...tail].join(', ')
+  }
+  const preset = presetsFor(role).find(entry => entry.id === pick)
+  return preset === undefined ? '' : preset.stack
+}
+
+/** Read the three font picks; anything unknown falls back to the theme stack. */
+function readFonts(): Record<FontRole, string> {
+  let stored: Partial<Record<FontRole, string>> = {}
+  try {
+    const raw = localStorage.getItem(FONTS_KEY)
+    if (raw !== null) stored = JSON.parse(raw) as Partial<Record<FontRole, string>>
+  } catch {
+    /* a corrupt blob falls back to the shipped picks */
+  }
+  const pick = (role: FontRole): string => {
+    const value = stored[role]
+    if (typeof value !== 'string' || value === '') return 'theme'
+    return value
+  }
+  return { text: pick('text'), code: pick('code'), terminal: pick('terminal') }
+}
+
+/** Store the three font picks. */
+function writeFonts(value: Record<FontRole, string>): void {
+  try {
+    localStorage.setItem(FONTS_KEY, JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
+/** Read the weights and the hint channel, clamped to their specs. */
+function readTypography(): TypographyTuning {
+  let stored: Partial<TypographyTuning> = {}
+  try {
+    const raw = localStorage.getItem(TYPOGRAPHY_KEY)
+    if (raw !== null) stored = JSON.parse(raw) as Partial<TypographyTuning>
+  } catch {
+    /* a corrupt blob falls back to the shipped weights */
+  }
+  const weight = (role: WeightRole): Record<EffectScheme, number> => {
+    const slot = (stored.weight?.[role] ?? {}) as Partial<Record<EffectScheme, number>>
+    const spec = WEIGHT_SPECS[role]
+    return {
+      light: clampWeight(Number(slot.light ?? spec.default), spec),
+      dark: clampWeight(Number(slot.dark ?? spec.default), spec),
+    }
+  }
+  const opacity = (stored.hintOpacity ?? {}) as Partial<Record<EffectScheme, number>>
+  const one = (raw: unknown): number => {
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) return HINT_OPACITY.default
+    return Math.min(HINT_OPACITY.max, Math.max(HINT_OPACITY.min, Math.round(parsed)))
+  }
+  return {
+    weight: { body: weight('body'), heading: weight('heading'), hint: weight('hint') },
+    hintOpacity: { light: one(opacity.light), dark: one(opacity.dark) },
+  }
+}
+
+/** Store the weights and the hint channel. */
+function writeTypography(value: TypographyTuning): void {
+  try {
+    localStorage.setItem(TYPOGRAPHY_KEY, JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
 }
 
 /** Read one region's press, filling anything missing from the defaults. */
@@ -1065,6 +1184,8 @@ export class AquaLayer {
         header: readRegion('header'),
         env: readRegion('env'),
       },
+      fonts: readFonts(),
+      typography: readTypography(),
     }
   }
 
@@ -1300,6 +1421,70 @@ export class AquaLayer {
   }
 
   /**
+   * Pick one role's font family.
+   *
+   * A preset resolves to its stack and an imported font to its own family; the
+   * stack goes to the host, so 设置 → 外观 shows the same list this page does.
+   * The id is kept because a stack cannot say which preset produced it.
+   * @param role - which role.
+   * @param pick - preset id, or `imported:<fontId>`.
+   * @param imported - the imported fonts, so an id can be resolved to a family.
+   */
+  setFontPick(role: FontRole, pick: string, imported: readonly ImportedFont[]): void {
+    const current = this.settings.fonts[role]
+    if (current === pick) return
+    const fonts = { ...this.settings.fonts, [role]: pick }
+    this.settings = { ...this.settings, fonts }
+    writeFonts(fonts)
+    const family = fontStackOf(role, pick, imported)
+    this.ctx.theme.setFontFamily(role, family)
+    // The skin's body rule wins over the host token, so the same choice has to
+    // land there. Without this, picking a face changed 设置 → 外观 and left the
+    // transcript on Space Grotesk.
+    const style = document.documentElement.style
+    if (role === 'text') {
+      if (family === '') style.removeProperty('--dsh-aqua-font-ui')
+      else style.setProperty('--dsh-aqua-font-ui', family)
+    }
+  }
+
+  /**
+   * Set one scheme's weight for a channel.
+   * @param role - which channel.
+   * @param value - the weight, snapped to the channel's step.
+   * @param scheme - which scheme's slot to write.
+   */
+  setWeight(role: WeightRole, value: number, scheme: EffectScheme): void {
+    const current = this.settings.typography
+    const next = clampWeight(value, WEIGHT_SPECS[role])
+    if (current.weight[role][scheme] === next) return
+    const typography: TypographyTuning = {
+      ...current,
+      weight: { ...current.weight, [role]: { ...current.weight[role], [scheme]: next } },
+    }
+    this.settings = { ...this.settings, typography }
+    writeTypography(typography)
+    this.applyTypography()
+  }
+
+  /**
+   * Set one scheme's opacity for the explanatory text.
+   * @param value - percent.
+   * @param scheme - which scheme's slot to write.
+   */
+  setHintOpacity(value: number, scheme: EffectScheme): void {
+    const current = this.settings.typography
+    const next = Number.isFinite(value)
+      ? Math.min(HINT_OPACITY.max, Math.max(HINT_OPACITY.min, Math.round(value)))
+      : HINT_OPACITY.default
+    if (current.hintOpacity[scheme] === next) return
+    const typography: TypographyTuning = { ...current, hintOpacity: { ...current.hintOpacity, [scheme]: next } }
+    this.settings = { ...this.settings, typography }
+    writeTypography(typography)
+    this.applyTypography()
+  }
+
+  /**
    * Store one region's press and push it onto the page.
    * @param id - which pane.
    * @param value - the whole record, already merged.
@@ -1515,6 +1700,34 @@ export class AquaLayer {
     }
   }
 
+  /**
+   * The host's live font sizes, role by role.
+   *
+   * Read from the theme service rather than stored here: the host owns them, DSH
+   * 设置 → 外观 edits the same values, and a second copy would drift the first time
+   * somebody used that page.
+   * @returns integer px sizes.
+   */
+  getFontSizes(): Record<FontRole, number> {
+    const sizes = this.ctx.theme.getTheme().fontSizes
+    return { text: sizes.text, code: sizes.code, terminal: sizes.terminal }
+  }
+
+  /**
+   * Change one role's size through the host.
+   *
+   * The host validates the value itself — an out-of-range or fractional number
+   * throws — so it is clamped here first rather than handed over to be rejected.
+   * @param role - which role.
+   * @param px - the wanted size.
+   */
+  setFontSize(role: FontRole, px: number): void {
+    const spec = FONT_SIZE_SPECS[role]
+    const next = Math.min(spec.max, Math.max(spec.min, Math.round(px)))
+    if (this.ctx.theme.getTheme().fontSizes[role] === next) return
+    this.ctx.theme.setFontSize(role, next)
+  }
+
   /** Adopt a freshly created object URL for the given slot marker. */
   private adoptVideo(video: HTMLVideoElement, url: string, marker: string): void {
     if (this.videoObjectUrl !== undefined) URL.revokeObjectURL(this.videoObjectUrl)
@@ -1585,6 +1798,7 @@ export class AquaLayer {
     this.startSeamStamper()
     this.startSpotlightFeed()
     this.startTitleTips()
+    this.syncFonts()
     this.syncWhale()
     this.syncMesh()
   }
@@ -1645,6 +1859,61 @@ export class AquaLayer {
    * and the samples on the theme page. Density is the exception: a count cannot
    * be expressed as a property, so the critter list is rebuilt instead.
    */
+/**
+   * Write the weights and the hint opacity onto <html>.
+   *
+   * The host has no weight channel, so these are the skin's own properties:
+   * its stylesheet reads them where it paints text, and nothing outside it does.
+   * A weight therefore cannot fight the host's own hard-coded rules.
+   */
+  /**
+   * Put the stored font picks back onto the page.
+   *
+   * The host stores the stacks it was given, so this only has to run when the
+   * record and the host could disagree — i.e. after a restart, or after the user
+   * cleared the host-side value from 设置 → 外观. The imported faces are injected
+   * first: handing the host a family whose `@font-face` is not registered yet
+   * would render one frame in the fallback.
+   */
+  private syncFonts(): void {
+    if (!this.enabled) return
+    // The skin's own body rule reads --dsh-aqua-font-ui, which outranks the host's
+    // token. A picked family therefore has to land there as well, or the choice
+    // shows in 设置 → 外观 and nowhere else.
+    const style = document.documentElement.style
+    const apply = (imported: readonly ImportedFont[]): void => {
+      for (const role of FONT_ROLES) {
+        const pick = this.settings.fonts[role]
+        if (pick === 'theme') {
+          if (role === 'text') style.removeProperty('--dsh-aqua-font-ui')
+          const current = this.ctx.theme.getTheme().fontFamilies[role]
+          if (current !== '') this.ctx.theme.setFontFamily(role, '')
+          continue
+        }
+        const family = fontStackOf(role, pick, imported)
+        if (family === '') continue
+        if (role === 'text') style.setProperty('--dsh-aqua-font-ui', family)
+        if (this.ctx.theme.getTheme().fontFamilies[role] === family) continue
+        this.ctx.theme.setFontFamily(role, family)
+      }
+    }
+    void ensureImportedFontFaces().then(apply, () => { apply([]) })
+    this.applyTypography()
+  }
+
+  private applyTypography(): void {
+    if (!this.enabled) return
+    const scheme = this.scheme()
+    const style = document.documentElement.style
+    const tuning = this.settings.typography
+    for (const role of WEIGHT_ROLES) {
+      const value = String(tuning.weight[role][scheme])
+      style.setProperty(WEIGHT_SPECS[role].variable, value)
+      for (const token of WEIGHT_SPECS[role].tokens) style.setProperty(token, value)
+    }
+    style.setProperty('--dsh-aqua-hint-opacity', String(tuning.hintOpacity[scheme] / 100))
+  }
+
   private applyEffectTuning(): void {
     const scheme = this.scheme()
     const style = document.documentElement.style
@@ -1719,6 +1988,8 @@ export class AquaLayer {
     // A changed count needs new elements, not a new value.
     const scene = document.querySelector<HTMLElement>('[data-dsh-aqua-ambient]')
     if (scene !== null) repopulateCritters(scene, custom('critters') ? critters.density[scheme] : 1)
+
+    this.applyTypography()
   }
 
   /** Mount or drop the interactive mesh to match enabled + the mesh flag. */

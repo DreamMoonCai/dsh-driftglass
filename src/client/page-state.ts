@@ -13,7 +13,7 @@
  */
 
 /** Tabs the page can show; kept in step with `panel-page.tsx`'s PAGES table. */
-export type PageId = 'material' | 'background' | 'ambient' | 'hover'
+export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'font'
 
 /** The four storage keys. */
 const KEY_TAB = 'dsh.ui-aqua.themePageTab'
@@ -115,9 +115,8 @@ export function savePaneOpen(pane: PaneId | null): void {
 /** The tab to open on: the last one visited, or 材质 on a first visit. */
 export function loadPageTab(): PageId {
   const raw = read(KEY_TAB)
-  return raw === 'material' || raw === 'background' || raw === 'ambient' || raw === 'hover'
-    ? raw
-    : 'material'
+  const known: readonly string[] = ['material', 'background', 'ambient', 'hover', 'font']
+  return raw !== null && known.includes(raw) ? (raw as PageId) : 'material'
 }
 
 /** Persist the tab on screen. */

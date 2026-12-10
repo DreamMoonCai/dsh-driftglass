@@ -12,6 +12,7 @@ import type { createAquaRowStore } from './settings-store.ts'
 import type { AquaScheme } from './theme-layer.ts'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { PressRegion, RegionMode } from './region-tuning.ts'
+import type { FontRole, ImportedFont, WeightRole } from './typography.ts'
 
 /** Injected business face for the master switch and every knob. */
 export interface AquaPageInjected {
@@ -71,6 +72,14 @@ export interface AquaPageInjected {
   setRegionEnabled: (id: PressRegion, value: boolean) => void
   /** Set one region's own tip, per scheme, in degrees. */
   setRegionAngle: (id: PressRegion, value: number, scheme: EffectScheme) => void
+  /** Change one role's font size, px; the host owns the value. */
+  setFontSize: (role: FontRole, px: number) => void
+  /** Pick one role's font family (a preset id, or `imported:<fontId>`). */
+  setFontPick: (role: FontRole, pick: string, imported: readonly ImportedFont[]) => void
+  /** Set one scheme's weight for a channel. */
+  setWeight: (role: WeightRole, value: number, scheme: EffectScheme) => void
+  /** Set one scheme's opacity for the explanatory text, percent. */
+  setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
 }

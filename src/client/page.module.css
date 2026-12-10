@@ -2074,3 +2074,196 @@
 .switchOn .switchKnob {
   transform: translateX(20px);
 }
+
+/* ---- the font page ---------------------------------------------------- */
+
+/* A stepped slider puts its knob row and its tick row in one column, so the
+   ticks line up under the track rather than under the label. */
+.stopKnob {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.stopRow {
+  display: flex;
+  justify-content: space-between;
+  margin: -6px 0 0 94px;
+  padding-right: 74px;
+}
+
+.stopTick {
+  flex: none;
+  width: 22px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--dsw-alias-label-quaternary);
+  text-align: center;
+  border-radius: 4px;
+}
+
+/* The value the knob is parked on. Without it the row reads as decoration and
+   the reader cannot tell 500 from 600 at a glance. */
+.stopTickOn {
+  color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* One family picker row: name on the left, dropdown on the right, matching the
+   knob rows so the page reads as one column of controls. */
+.fontRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fontLabel {
+  flex: none;
+  width: 84px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.fontSelect {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  border-radius: 8px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Three picker rows sit tighter than two knobs: each carries its own hint line,
+   so the section's own gap would double up between them. */
+.fontPickBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fontPickBlock + .fontPickBlock {
+  margin-top: 2px;
+}
+
+.importRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.importRow .sectionHint {
+  margin-top: 0;
+}
+
+/* The file input is opened by the button, so it never shows. Not `display: none`:
+   a hidden input cannot be clicked programmatically in every engine. */
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.importFailure {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-danger, #c0392b);
+}
+
+.importList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.importItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border: 1px solid rgba(19, 45, 83, 0.16);
+  border-radius: 8px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.importName {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.importRemove {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.importRemove:hover {
+  background: rgba(19, 45, 83, 0.1);
+  color: var(--dsw-alias-label-primary);
+}
+
+:global(body[data-ds-dark-theme]) .stopTickOn {
+  background: color-mix(in srgb, rgb(255 255 255) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+:global(body[data-ds-dark-theme]) .fontSelect,
+:global(body[data-ds-dark-theme]) .number {
+  border-color: rgba(148, 180, 220, 0.28);
+  background: color-mix(in srgb, rgb(255 255 255) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:global(body[data-ds-dark-theme]) .importItem {
+  border-color: rgba(148, 180, 220, 0.22);
+  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .importRemove:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---- hint channel ------------------------------------------------------ */
+
+/* The explanatory lines under a heading. Their weight and their opacity are two
+   knobs on the font page; both are no-ops at their shipped values (400 / 100%).
+   The opacity rides a property rather than a filter so it composes with the
+   token colour instead of flattening it. */
+.sectionHint {
+  font-weight: var(--dsh-aqua-weight-hint, 400);
+  opacity: var(--dsh-aqua-hint-opacity, 1);
+}

@@ -65,6 +65,9 @@ export function apply(ctx: ClientContext): void {
       edgeFade: s.edgeFade,
       tuning: s.tuning,
       regions: s.regions,
+      fonts: s.fonts,
+      fontSizes: layer.getFontSizes(),
+      typography: s.typography,
     }
   }
   const sync = (): void => {
@@ -195,6 +198,22 @@ export function apply(ctx: ClientContext): void {
       },
       setRegionStrength: (id, value, scheme) => {
         layer.setRegionStrength(id, value, scheme)
+        sync()
+      },
+      setFontSize: (role, px) => {
+        layer.setFontSize(role, px)
+        sync()
+      },
+      setFontPick: (role, pick, imported) => {
+        layer.setFontPick(role, pick, imported)
+        sync()
+      },
+      setWeight: (role, value, scheme) => {
+        layer.setWeight(role, value, scheme)
+        sync()
+      },
+      setHintOpacity: (value, scheme) => {
+        layer.setHintOpacity(value, scheme)
         sync()
       },
     }
