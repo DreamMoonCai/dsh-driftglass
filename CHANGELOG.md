@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- The page scrolls anywhere, not just over the cards. The scroll container was
+  the measured column — capped at 760px and centred — so a wheel tick over either
+  gutter landed on `.page`, which is `overflow: hidden`. Scrolling now happens in
+  a full-width viewport around that column, which also puts the bar flush against
+  the lane's right edge: the window edge when the pane is closed, the resize
+  handle when it is open.
+- The light scheme has a scrollbar again. `scrollbar-color` is a switch to the
+  standard scrollbar in Chromium, and while it is on, every `::-webkit-scrollbar`
+  rule is ignored — so the light scheme's `transparent` won out over the painted
+  thumb and left nothing to see, while dark only looked right because its hover
+  rule supplied a colour. Both the page and the pane body now keep the standard
+  properties behind `@supports not selector(::-webkit-scrollbar)`, which is
+  Firefox's door only.
+- The press sample follows its knobs. Its keyframes carried a fixed 0.0175rad, so
+  the card promised a preview of the gesture while showing a constant. The tip and
+  the strength now come from the same two properties the controller reads.
 - Release the highlight when the window loses the pointer.
   - Switching apps or showing the desktop hides DSH without a `pointerout`: the
     glow stayed frozen at its last position and nothing cleared it, because the

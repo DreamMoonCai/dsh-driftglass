@@ -143,7 +143,8 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
 
   return (
     <div className={css.page} data-narrow={narrow && pane !== null ? '' : undefined}>
-      <div className={css.pageBody}>
+      <div className={css.pageScroll}>
+        <div className={css.pageBody}>
         <div className={css.headCard} data-dsh-theme-card>
           <div className={css.headText}>
             <h1 className={css.headTitle}>{t('aqua.title')}</h1>
@@ -184,6 +185,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             {page.render(props, pageActions)}
           </>
         )}
+        </div>
       </div>
       {/* One lane, four possible bodies. `SideSheet` is keyed on the pane so a
           switch between two panes replays the entrance rather than swapping the
@@ -238,7 +240,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             title={t('aqua.press')}
             hint={t('aqua.pressPaneHint')}
             showColour={false}
-            sample={() => <PressSample />}
+            sample={(tuning) => <PressSample tuning={tuning} />}
             scaleLabel={t('aqua.pressScale')}
             scaleRange={{ min: 0.2, max: 3, step: 0.1, unit: 'x' }}
             densityLabel={t('aqua.pressDensity')}

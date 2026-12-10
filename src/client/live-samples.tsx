@@ -295,9 +295,20 @@ export function SpotlightSample({ tuning }: { tuning?: SampleTuning }) {
  * far edge lifts while the near edge sinks.
  * @returns the sample frame.
  */
-export function PressSample() {
+export function PressSample({ tuning }: { tuning?: SampleTuning }) {
+  const values = tuning ?? { scale: 1, density: 1, colour: null }
+  // The keyframes read `--press-angle`, the tip in degrees, and the strength is
+  // the share of the sweep they travel through. Both are the numbers the real
+  // controller reads off the page, so the sample cannot show a constant while the
+  // gesture next door obeys the knobs.
   return (
-    <div className={css.pressStage}>
+    <div
+      className={css.pressStage}
+      style={{
+        ['--press-angle' as string]: String(values.scale),
+        ['--press-strength' as string]: String(values.density),
+      }}
+    >
       <div className={css.pressGhost} />
       <div className={css.pressPane}>
         {/* The same paragraph shape as the glow sample, so the tilt is read

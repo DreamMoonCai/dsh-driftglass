@@ -184,7 +184,11 @@ describe('the glow and press samples loop instead of tracking the mouse', () => 
     // with `perspective(800px)` — the sample must tip like the real card.
     const press = css.slice(css.indexOf('@keyframes dsh-aqua-sample-press'))
     expect(press).toContain('perspective(800px)')
-    expect(press).toContain('0.0175rad')
+    // The tip comes off `--press-angle` so the knob reaches the sample too: a
+    // fixed radian value here would make the card promise a preview of a
+    // constant while the gesture next door obeyed the settings.
+    expect(press).toContain('--press-angle')
+    expect(press).toContain('--press-strength')
   })
 
   it('does not respond to the real pointer', () => {

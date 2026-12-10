@@ -37,31 +37,43 @@
 
 
 
-/* The measured column: gutters, the 760px cap and the stack of cards. It is a
-   child of the scroll viewport above, so it can be as tall as the content and
-   the viewport is what scrolls. */
+/* The scroll viewport.
+
+   It has to be the box that scrolls, not the measured column inside it. The
+   column is capped at 760px and centred, so it leaves a wide gutter on each
+   side — and a wheel tick over that gutter lands on `.page`, which is
+   `overflow: hidden`, so the page did not scroll at all unless the pointer
+   happened to be over the cards. The viewport spans the whole lane instead, so
+   a wheel anywhere on the page works.
+
+   It also puts the scrollbar where it belongs: flush against the right edge of
+   the lane, which is the window edge when the pane is closed and the resize
+   handle when it is open — the same order the host uses. */
+.pageScroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* `clip` on the x-axis: the cards take the hover press and its `scale(1.01)`
+     counts toward the scrollable overflow, so `auto` here would grow a
+     horizontal bar and shave height off the viewport. */
+  overflow-x: clip;
+  overflow-y: auto;
+}
+
+/* The measured column: gutters, the 760px cap and the stack of cards. It sizes
+   to its content and the viewport above is what scrolls. */
 .pageBody {
   display: flex;
   flex-direction: column;
   gap: 14px;
   box-sizing: border-box;
-  flex: 0 1 760px;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 760px;
   min-width: 0;
-  /* Stretched to the row, like the lane: this column IS the scroller now, and a
-     scroller has to be bounded by its container or its content simply grows and
-     nothing scrolls. Its own bottom padding is part of what scrolls, so the gap
-     at the end of the content is real. */
-  align-self: stretch;
-  margin: 0 auto;
-  /* This column is the scroller, so its scrollbar sits between the content and
-     the pane's resize handle — the order the host has. `overflow-x: clip`
-     because the cards take the hover press and its `scale(1.01)` counts toward
-     the scrollable overflow; `auto` on the x-axis would grow a horizontal bar
-     and shave height off the column. */
-  overflow-x: clip;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
   /* The gap at the end of the scroll belongs to this column. It used to be on
      the page box, which lifted the sheet lane with it — the pane stopped short
      of the bottom edge. */
@@ -73,16 +85,16 @@
    6px — narrow enough to read as an overlay, wide enough to grab. The track is
    transparent (a tinted track over glass looks like a stripe); the thumb is
    invisible at rest and only appears while the page is hovered. */
-.pageBody::-webkit-scrollbar {
+.pageScroll::-webkit-scrollbar {
   width: 10px;
   height: 0;
 }
 
-.pageBody::-webkit-scrollbar-track {
+.pageScroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.pageBody::-webkit-scrollbar-thumb {
+.pageScroll::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 5px;
   background-color: transparent;
@@ -90,31 +102,42 @@
   transition: background-color 0.2s ease;
 }
 
-.pageBody:hover::-webkit-scrollbar-thumb {
+.pageScroll:hover::-webkit-scrollbar-thumb {
   background-color: rgba(19, 45, 83, 0.22);
 }
 
-.pageBody::-webkit-scrollbar-thumb:hover {
+.pageScroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(19, 45, 83, 0.38);
 }
 
-:global(body[data-ds-dark-theme]) .pageBody:hover::-webkit-scrollbar-thumb {
+:global(body[data-ds-dark-theme]) .pageScroll::-webkit-scrollbar-thumb {
   background-color: rgba(174, 202, 235, 0.24);
 }
 
-:global(body[data-ds-dark-theme]) .pageBody::-webkit-scrollbar-thumb:hover {
+:global(body[data-ds-dark-theme]) .pageScroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(174, 202, 235, 0.42);
 }
 
-:global(body[data-ds-dark-theme]) .pageBody:hover {
-  scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
+/* Firefox only: it has no ::-webkit-scrollbar, so it needs the standard pair.
+   Kept out of the default path because Chromium takes `scrollbar-color` as a
+   switch to the standard scrollbar and then IGNORES every ::-webkit rule above
+   — which is what left the light scheme with no bar at all. */
+@supports not selector(::-webkit-scrollbar) {
+  .pageScroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
+  }
+
+  :global(body[data-ds-dark-theme]) .pageScroll {
+    scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
+  }
 }
 
 
 /* Narrow window with the pane open: the content column gives way, exactly as
    the host hides its conversation when the workbench needs the room. The pane
    then takes the whole width instead of half of a sliver. */
-.page[data-narrow] .pageBody {
+.page[data-narrow] .pageScroll {
   display: none;
 }
 
@@ -162,16 +185,20 @@
   padding: 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
 }
 
-.sideSheetBody:hover {
-  scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
-}
+/* Firefox only, for the same reason as the page viewport: Chromium treats
+   `scrollbar-color` as a switch to the standard bar and then ignores the 8px
+   ::-webkit lane below, so the bar changed width on hover. */
+@supports not selector(::-webkit-scrollbar) {
+  .sideSheetBody {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
+  }
 
-:global(body[data-ds-dark-theme]) .sideSheetBody:hover {
-  scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
+  :global(body[data-ds-dark-theme]) .sideSheetBody {
+    scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
+  }
 }
 
 .sideSheetBody::-webkit-scrollbar {
@@ -1582,18 +1609,22 @@
   background: color-mix(in srgb, rgb(26 38 56) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
+/* The tilt is written as `calc()` off `--press-angle`, the tip in degrees that
+   the pane sets inline from the knobs. A fixed radian value here would make the
+   sample the one place the settings do not reach — the card would promise a
+   preview and show a constant. */
 @keyframes dsh-aqua-sample-press {
   0%, 100% {
-    transform: perspective(800px) rotateX(0.0175rad) rotateY(-0.0175rad);
+    transform: perspective(800px) rotateX(calc(var(--press-angle, 1) * var(--press-strength, 1) * 1deg)) rotateY(calc(var(--press-angle, 1) * var(--press-strength, 1) * -1deg));
   }
   25% {
-    transform: perspective(800px) rotateX(0.0175rad) rotateY(0.0175rad);
+    transform: perspective(800px) rotateX(calc(var(--press-angle, 1) * var(--press-strength, 1) * 1deg)) rotateY(calc(var(--press-angle, 1) * var(--press-strength, 1) * 1deg));
   }
   50% {
-    transform: perspective(800px) rotateX(-0.0175rad) rotateY(0.0175rad);
+    transform: perspective(800px) rotateX(calc(var(--press-angle, 1) * var(--press-strength, 1) * -1deg)) rotateY(calc(var(--press-angle, 1) * var(--press-strength, 1) * 1deg));
   }
   75% {
-    transform: perspective(800px) rotateX(-0.0175rad) rotateY(-0.0175rad);
+    transform: perspective(800px) rotateX(calc(var(--press-angle, 1) * var(--press-strength, 1) * -1deg)) rotateY(calc(var(--press-angle, 1) * var(--press-strength, 1) * -1deg));
   }
 }
 

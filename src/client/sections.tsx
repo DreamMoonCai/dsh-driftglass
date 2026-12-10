@@ -404,7 +404,7 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
         desc={t('aqua.pressDesc')}
         on={press}
         onChange={setPress}
-        sample={<PressSample />}
+        sample={<PressSample tuning={tuningOf(tuning, 'press', dark)} />}
         action={(
           <OpenPaneButton
             label={t('aqua.pressPaneOpen')}

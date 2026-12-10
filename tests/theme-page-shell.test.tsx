@@ -83,36 +83,38 @@ function renderPage(enabled: boolean) {
 afterEach(cleanup)
 
 describe('the page fills and scrolls the main column', () => {
-  it('claims the leftover height and hands the scroll to the content column', () => {
-    // Without `flex: 1; min-height: 0` the host's column gives the page its
-    // natural height and then cuts it. The page itself must NOT scroll: its
-    // scrollbar would land at the far right — outside the pane lane and its
-    // resize handle — so the handle looked like it sat inside the content.
+  it('scrolls a full-width viewport, not the centred column', () => {
+    // The column is capped at 760px and centred, so it leaves a wide gutter on
+    // each side. A wheel tick over that gutter landed on `.page`, which is
+    // `overflow: hidden` — the page did not scroll at all unless the pointer
+    // happened to be over the cards. The viewport spans the lane instead.
     const page = bodyOf('.page')
     expect(page).toMatch(/flex: 1/)
     expect(page).toMatch(/min-height: 0/)
     expect(page).toMatch(/overflow: hidden/)
-    // The column scrolls instead.
-    expect(bodyOf('.pageBody')).toMatch(/overflow-y: auto/)
+    expect(bodyOf('.pageScroll')).toMatch(/flex: 1 1 auto/)
+    expect(bodyOf('.pageScroll')).toMatch(/overflow-y: auto/)
   })
 
   it('never grows a horizontal scrollbar from the press transform', () => {
     // The cards take the hover press, whose transform carries `scale(1.01)`; a
     // transform counts toward the scrollable overflow region, so `auto` on the
     // x-axis would shave height off the column — the composer's 5px jump again.
-    expect(bodyOf('.pageBody')).toMatch(/overflow-x: clip/)
+    expect(bodyOf('.pageScroll')).toMatch(/overflow-x: clip/)
   })
 
   it('hides its scrollbar until the pointer is on the column', () => {
     // A native grey strip laid over a glass card. The thumb is invisible at rest
     // and fades in on hover, with a transparent track so no stripe appears.
-    expect(bodyOf('.pageBody::-webkit-scrollbar')).toMatch(/width: 10px/)
-    expect(bodyOf('.pageBody::-webkit-scrollbar-track')).toMatch(/background: transparent/)
-    expect(bodyOf('.pageBody::-webkit-scrollbar-thumb')).toMatch(/background-color: transparent/)
-    expect(bodyOf('.pageBody:hover::-webkit-scrollbar-thumb')).toMatch(/background-color: rgba/)
-    // Firefox path.
-    expect(bodyOf('.pageBody')).toMatch(/scrollbar-width: thin/)
-    expect(bodyOf('.pageBody')).toMatch(/scrollbar-color: transparent transparent/)
+    expect(bodyOf('.pageScroll::-webkit-scrollbar')).toMatch(/width: 10px/)
+    expect(bodyOf('.pageScroll::-webkit-scrollbar-track')).toMatch(/background: transparent/)
+    expect(bodyOf('.pageScroll::-webkit-scrollbar-thumb')).toMatch(/background-color: transparent/)
+    expect(bodyOf('.pageScroll:hover::-webkit-scrollbar-thumb')).toMatch(/background-color: rgba/)
+    // Firefox path, and only there: `scrollbar-color` switches Chromium to the
+    // standard scrollbar, where every ::-webkit rule above is ignored — that is
+    // what left the light scheme with no visible bar at all while dark had one.
+    expect(css).toMatch(/@supports not selector\(::-webkit-scrollbar\)/)
+    expect(bodyOf('.pageScroll')).not.toMatch(/scrollbar-color/)
   })
 
   it('keeps the measured column as a child of the scroller', () => {
@@ -121,7 +123,8 @@ describe('the page fills and scrolls the main column', () => {
     // side sheet exists the page is also a row, so the column is a flex child with
     // a basis rather than a centred block.
     const body = bodyOf('.pageBody')
-    expect(body).toMatch(/flex: 0 1 760px/)
+    expect(body).toMatch(/flex: 0 0 auto/)
+    expect(body).toMatch(/max-width: 760px/)
     expect(body).toMatch(/min-width: 0/)
     expect(bodyOf('.page')).not.toMatch(/max-width: 760px/)
   })

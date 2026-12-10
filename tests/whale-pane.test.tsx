@@ -223,8 +223,8 @@ describe('the pane behaves like the host right sidebar', () => {
     // nothing scrolls and the page just clips it.
     expect(bodyOf('.page')).toMatch(/overflow: hidden/)
     const body = bodyOf('.pageBody')
-    expect(body).toMatch(/align-self: stretch/)
-    expect(body).toMatch(/overflow-y: auto/)
+    expect(bodyOf('.pageScroll')).toMatch(/align-self: stretch/)
+    expect(bodyOf('.pageScroll')).toMatch(/overflow-y: auto/)
     expect(body).toMatch(/padding: 4px 24px 56px/)
     // …and it is not on the page box, which would lift the sheet lane with it.
     expect(bodyOf('.page')).not.toMatch(/padding-bottom/)
@@ -300,7 +300,7 @@ describe('the pane behaves like the host right sidebar', () => {
 
   it('hides the content column when the window is too narrow for both', () => {
     // Same ordering as the host: the middle gives way, the pane keeps the room.
-    expect(bodyOf('.page[data-narrow] .pageBody')).toMatch(/display: none/)
+    expect(bodyOf('.page[data-narrow] .pageScroll')).toMatch(/display: none/)
     expect(sheet).toContain('const COLLAPSE_BELOW = 900')
   })
 
