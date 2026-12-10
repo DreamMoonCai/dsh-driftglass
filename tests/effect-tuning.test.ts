@@ -92,7 +92,7 @@ describe('one pane, four effects', () => {
     expect(layer).toContain("'--dsh-aqua-mesh-color'")
     expect(layer).toContain("'--dsh-aqua-glow-radius'")
     // A count cannot be a property, so density rebuilds the critter list.
-    expect(layer).toContain('repopulateCritters(scene, critters.density[scheme])')
+    expect(layer).toContain("repopulateCritters(scene, custom('critters') ? critters.density[scheme] : 1)")
   })
 })
 
@@ -118,10 +118,29 @@ describe('the knobs reach the component, not just the page', () => {
   it('feeds the samples the per-scheme values, colour only in custom mode', () => {
     // Passing the colour unconditionally would paint a custom ink onto a card in
     // 跟随样式 mode, which is the opposite of what the mode says.
-    expect(sections).toContain("colour: effect.mode === 'custom' ? effect.colour[scheme] : null")
+    // 跟随样式 is the built-in look: the sample shows 1x and the theme's own colour.
     expect(sections).toContain('tuningOf(tuning, \'critters\', dark)')
     expect(sections).toContain('tuningOf(tuning, \'mesh\', dark)')
     expect(sections).toContain('tuningOf(tuning, \'spotlight\', dark)')
+  })
+})
+
+describe('跟随样式 is the built-in look, not a saved custom value', () => {
+  it('applies the custom numbers only in custom mode', () => {
+    // Leaving the custom numbers in force meant choosing the built-in look changed
+    // nothing on screen, and the only way back was to retype them.
+    expect(layer).toContain("of(id).mode === 'custom'")
+    expect(layer).toContain("custom('critters') ? critters.scale[scheme] : 1")
+    expect(layer).toContain("custom('mesh') ? Math.round(90 / mesh.density[scheme]) : 90")
+    expect(layer).toContain("custom('spotlight') ? Math.round(180 * spotlight.scale[scheme]) : 180")
+  })
+
+  it('hides every knob outside custom mode', () => {
+    // The built-in look has nothing to tune; showing the knobs in both modes made
+    // it look editable when it is not.
+    const body = pane.slice(pane.indexOf("tuning.mode === 'custom' && ("))
+    expect(body).toContain('<Knob')
+    expect(body).toContain('css.inkRow')
   })
 })
 

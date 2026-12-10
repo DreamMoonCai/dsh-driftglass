@@ -22,6 +22,8 @@ const meshSource = readFileSync(resolve(process.cwd(), 'src/client/mesh.ts'), 'u
 const whaleSource = readFileSync(resolve(process.cwd(), 'src/client/whale.ts'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
 const samples = readFileSync(resolve(process.cwd(), 'src/client/live-samples.tsx'), 'utf8')
+// The skin's own sheet: the swim, the rise and the blink keyframes live there.
+const ambientCss = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -138,19 +140,22 @@ describe('the samples are the real renderers', () => {
     // The review caught a stock fish outline here: the decoration is the
     // DeepSeek brand silhouette, and the sample has to be the same animal.
     expect(samples).toContain('FISH_PATH')
-    // The swim itself is the shared keyframe, applied through the module class.
-    expect(samples).toContain('css.critterFish')
-    expect(css).toContain('animation-name: dsh-aqua-fish-swim')
+    // The sample draws with the scene's own hook, which is the only way it can
+    // inherit the swim: a CSS module scopes each file's keyframes separately, so a
+    // page-local class pointed at a name that does not exist in that sheet.
+    expect(samples).toContain('data-aqua-critter={kind}')
+    expect(ambientCss).toContain('animation: dsh-aqua-fish-swim')
     expect(FISH_PATH.startsWith('M22.9168 1.43018')).toBe(true)
   })
 
   it('reuses the critters keyframes, not a reimplementation', () => {
     // The tempo, the rise and the blink are the ambient scene's own animations,
     // so the sample cannot drift from them.
-    expect(css).toContain('animation-name: dsh-aqua-bubble-rise')
-    expect(css).toContain('animation: dsh-aqua-plankton')
-    expect(samples).toContain('css.critterBubble')
-    expect(samples).toContain('css.critterPlankton')
+    expect(ambientCss).toContain('animation: dsh-aqua-bubble-rise')
+    expect(ambientCss).toContain('animation: dsh-aqua-plankton')
+    expect(samples).toContain('data-aqua-critter="bubble"')
+    expect(samples).toContain('data-aqua-critter="plankton"')
+    expect(samples).toContain('data-aqua-critter="plankton"')
   })
 
   it('gives the frame its own smaller values', () => {

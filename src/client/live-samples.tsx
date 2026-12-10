@@ -89,6 +89,20 @@ const FISH_LANES = [
   { width: 15, top: '84%', left: '14%', duration: '16s', delay: '-2s' },
 ]
 
+/** Bubble lanes: where they start and how long they take to rise. */
+const BUBBLE_LANES = [
+  { left: '44%', bottom: '6%', animationDuration: '8s' },
+  { left: '52%', bottom: '2%', animationDuration: '10s', animationDelay: '2.5s' },
+  { left: '80%', bottom: '10%', animationDuration: '11s', animationDelay: '1.5s' },
+]
+
+/** Plankton lanes: the four drifting motes. */
+const PLANKTON_LANES = [
+  { left: '34%', top: '22%', animationDelay: '-1s' },
+  { left: '70%', top: '34%', animationDelay: '-3s' },
+  { left: '88%', top: '62%', animationDelay: '-2s' },
+]
+
 export function MeshSample({ dark, tuning }: { dark: boolean; tuning?: SampleTuning }) {
   const host = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
@@ -120,20 +134,32 @@ export function MeshSample({ dark, tuning }: { dark: boolean; tuning?: SampleTun
   )
 }
 
-/** One drift line of the real brand fish, scaled for a sample. */
-function fishAt(
-  className: string,
-  width: number,
-  style: Record<string, string | number>,
-  flip = false,
-) {
+/**
+ * One drift line of the real brand fish, scaled for a sample.
+ *
+ * `data-aqua-critter` is what the skin's stylesheet keys the colour, the opacity
+ * and the swim off, so the sample runs the real keyframes. The `--w` property is
+ * the size hook that sheet multiplies by the scale knob.
+ * @param kind - which critter it is, in the direction it faces.
+ * @param lane - position, width and tempo.
+ * @param index - list key.
+ * @returns the glyph.
+ */
+function fishAt(kind: string, lane: (typeof FISH_LANES)[number], index: number) {
   return (
     <svg
-      className={className}
+      key={`fish-${index}`}
+      data-aqua-critter={kind}
       viewBox="0 0 23.16 17.04"
-      width={width}
+      width={lane.width}
       aria-hidden="true"
-      style={flip ? { ...style, transform: 'scaleX(-1)' } : style}
+      style={{
+        '--w': `${lane.width}px`,
+        top: lane.top,
+        left: lane.left,
+        animationDuration: lane.duration,
+        animationDelay: lane.delay,
+      } as React.CSSProperties}
     >
       <path d={FISH_PATH} fill="currentColor" />
     </svg>
@@ -193,17 +219,24 @@ export function CrittersSample({ tuning }: { tuning?: SampleTuning }) {
   return (
     <div className={css.critterScene} style={tuningVars(values)}>
       {lines.map((lane, index) => fishAt(
-        css.critterFish,
-        lane.width,
-        { top: lane.top, left: lane.left, animationDuration: lane.duration, animationDelay: lane.delay },
-        index % 2 === 1,
+        index % 2 === 1 ? 'fish-left' : 'fish',
+        lane,
+        index,
       ))}
-      <span className={css.critterBubble} style={{ left: '44%', bottom: '6%', animationDuration: '8s' }} />
-      <span className={css.critterBubble} style={{ left: '52%', bottom: '2%', animationDuration: '10s', animationDelay: '2.5s' }} />
-      <span className={css.critterBubble} style={{ left: '80%', bottom: '10%', animationDuration: '11s', animationDelay: '1.5s' }} />
-      <span className={css.critterPlankton} style={{ left: '34%', top: '22%', animationDelay: '-1s' }} />
-      <span className={css.critterPlankton} style={{ left: '70%', top: '34%', animationDelay: '-3s' }} />
-      <span className={css.critterPlankton} style={{ left: '88%', top: '62%', animationDelay: '-2s' }} />
+      {BUBBLE_LANES.map((lane, index) => (
+        <span
+          key={`bubble-${index}`}
+          data-aqua-critter="bubble"
+          style={{ ...lane, width: 6, height: 6 }}
+        />
+      ))}
+      {PLANKTON_LANES.map((lane, index) => (
+        <span
+          key={`plankton-${index}`}
+          data-aqua-critter="plankton"
+          style={{ ...lane, width: 3, height: 3 }}
+        />
+      ))}
     </div>
   )
 }

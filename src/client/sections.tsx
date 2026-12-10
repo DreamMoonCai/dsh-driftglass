@@ -304,10 +304,13 @@ const APPEARANCE = [
 function tuningOf(tuning: Record<EffectId, EffectTuning>, id: EffectId, dark: boolean): SampleTuning {
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   const effect = tuning[id]
+  // 跟随样式 is the built-in look: the sample shows 1x and the theme's own colour,
+  // which is what the page renders in that mode.
+  if (effect.mode !== 'custom') return { scale: 1, density: 1, colour: null }
   return {
     scale: effect.scale[scheme],
     density: effect.density[scheme],
-    colour: effect.mode === 'custom' ? effect.colour[scheme] : null,
+    colour: effect.colour[scheme],
   }
 }
 

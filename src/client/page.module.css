@@ -1391,36 +1391,6 @@
   color: var(--dsh-aqua-critter-color-dark, #96c4ff);
 }
 
-.critterFish {
-  position: absolute;
-  /* Same scale the ambient critters use, so a size knob moves both. */
-  scale: var(--dsh-aqua-critter-scale, 1);
-  opacity: 0.5;
-  animation-name: dsh-aqua-fish-swim;
-  animation-timing-function: var(--ds-ease-in-out, ease-in-out);
-  animation-iteration-count: infinite;
-}
-
-.critterBubble {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  opacity: 0;
-  animation-name: dsh-aqua-bubble-rise;
-  animation-timing-function: ease-in;
-  animation-iteration-count: infinite;
-}
-
-.critterPlankton {
-  position: absolute;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: dsh-aqua-plankton 5s ease-in-out infinite;
-}
 
 /* ---------- Glow sample ---------- */
 

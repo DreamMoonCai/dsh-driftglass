@@ -108,11 +108,9 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
   const colour = tuning.colour[scheme]
   // What the sample draws with: the live values, not the stored ones, so a knob
   // moves the picture on the same frame it moves the page.
-  const shown: SampleTuning = {
-    scale: tuning.scale[scheme],
-    density: tuning.density[scheme],
-    colour: tuning.mode === 'custom' ? colour : null,
-  }
+  const shown: SampleTuning = tuning.mode === 'custom'
+    ? { scale: tuning.scale[scheme], density: tuning.density[scheme], colour }
+    : { scale: 1, density: 1, colour: null }
 
   return (
     <SideSheet open={open} onClose={onClose} label={title}>
@@ -160,40 +158,44 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
           </button>
         </div>
 
+        {/* 跟随样式 IS the built-in look, so it has nothing to tune: every knob —
+            colour, size, density — belongs to 自定义, and showing them in both modes
+            made the built-in look editable when it is not. */}
         {tuning.mode === 'custom' && (
-          <label className={css.inkRow}>
-            <span className={css.inkLabel}>
-              {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
-            </span>
-            <input
-              type="color"
-              className={css.inkSwatch}
-              aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
-              value={colour}
-              onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
+          <>
+            <label className={css.inkRow}>
+              <span className={css.inkLabel}>
+                {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
+              </span>
+              <input
+                type="color"
+                className={css.inkSwatch}
+                aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
+                value={colour}
+                onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
+              />
+            </label>
+            <Knob
+              label={scaleLabel}
+              value={tuning.scale[scheme]}
+              min={scaleRange.min}
+              max={scaleRange.max}
+              step={scaleRange.step}
+              unit={scaleRange.unit}
+              onChange={(value) => { setEffectScale(id, value, scheme) }}
             />
-          </label>
+            <Knob
+              label={densityLabel}
+              value={tuning.density[scheme]}
+              min={densityRange.min}
+              max={densityRange.max}
+              step={densityRange.step}
+              unit={densityRange.unit}
+              onChange={(value) => { setEffectDensity(id, value, scheme) }}
+            />
+            <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
+          </>
         )}
-
-        <Knob
-          label={scaleLabel}
-          value={tuning.scale[scheme]}
-          min={scaleRange.min}
-          max={scaleRange.max}
-          step={scaleRange.step}
-          unit={scaleRange.unit}
-          onChange={(value) => { setEffectScale(id, value, scheme) }}
-        />
-        <Knob
-          label={densityLabel}
-          value={tuning.density[scheme]}
-          min={densityRange.min}
-          max={densityRange.max}
-          step={densityRange.step}
-          unit={densityRange.unit}
-          onChange={(value) => { setEffectDensity(id, value, scheme) }}
-        />
-        <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
       </section>
     </SideSheet>
   )

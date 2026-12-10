@@ -1528,27 +1528,33 @@ export class AquaLayer {
     const style = document.documentElement.style
     const of = (id: EffectId): EffectTuning => this.settings.tuning[id]
 
+    // 跟随样式 IS the built-in look. The custom values stay in storage so switching
+    // back does not lose them, but they only take effect in custom mode — otherwise
+    // choosing the built-in look left the page on the previous custom numbers and
+    // the only way back was to retype them.
+    const custom = (id: EffectId): boolean => of(id).mode === 'custom'
+
     const critters = of('critters')
-    style.setProperty('--dsh-aqua-critter-scale', String(critters.scale[scheme]))
-    if (critters.mode === 'custom') {
+    style.setProperty('--dsh-aqua-critter-scale', String(custom('critters') ? critters.scale[scheme] : 1))
+    if (custom('critters')) {
       style.setProperty('--dsh-aqua-critter-color', critters.colour[scheme])
     } else {
       style.removeProperty('--dsh-aqua-critter-color')
     }
 
     const mesh = of('mesh')
-    if (mesh.mode === 'custom') {
+    if (custom('mesh')) {
       style.setProperty('--dsh-aqua-mesh-color', mesh.colour[scheme])
     } else {
       style.removeProperty('--dsh-aqua-mesh-color')
     }
     // Density maps onto grid spacing: a denser field means a tighter grid, which
     // is what `density` means for a grid (there is no count to multiply).
-    style.setProperty('--dsh-aqua-mesh-spacing', String(Math.round(90 / mesh.density[scheme])))
+    style.setProperty('--dsh-aqua-mesh-spacing', String(custom('mesh') ? Math.round(90 / mesh.density[scheme]) : 90))
 
     const spotlight = of('spotlight')
-    style.setProperty('--dsh-aqua-glow-radius', String(Math.round(180 * spotlight.scale[scheme])))
-    if (spotlight.mode === 'custom') {
+    style.setProperty('--dsh-aqua-glow-radius', String(custom('spotlight') ? Math.round(180 * spotlight.scale[scheme]) : 180))
+    if (custom('spotlight')) {
       style.setProperty('--dsh-aqua-glow-color', spotlight.colour[scheme])
     } else {
       style.removeProperty('--dsh-aqua-glow-color')
@@ -1556,7 +1562,7 @@ export class AquaLayer {
 
     // A changed count needs new elements, not a new value.
     const scene = document.querySelector<HTMLElement>('[data-dsh-aqua-ambient]')
-    if (scene !== null) repopulateCritters(scene, critters.density[scheme])
+    if (scene !== null) repopulateCritters(scene, custom('critters') ? critters.density[scheme] : 1)
   }
 
   /** Mount or drop the interactive mesh to match enabled + the mesh flag. */

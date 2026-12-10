@@ -1,6 +1,24 @@
 # Changelog
 
 ## Unreleased
+- Fix the critter sample, which drew nothing.
+  - Its fish carried a `critterFish` class from `page.module.css` whose
+    `animation-name` pointed at `dsh-aqua-fish-swim` — a keyframe defined in
+    `aqua.module.css`. A CSS module scopes each file's keyframes separately, so that
+    name did not exist in the sheet the sample loaded: the swim never ran, and the
+    fish stayed at the static opacity the rule also set. The sample now draws with
+    the scene's own `data-aqua-critter` hooks, which is the only way it can inherit
+    those keyframes, and it also gets the scene's colour and its `--w` size hook for
+    free. Bubbles and plankton had the same defect and got the same treatment; the
+    three dead page-local classes are gone.
+- Separate the two ink modes properly.
+  - 跟随样式 is the built-in look, so it now renders the shipped values (1x size, 1x
+    density, the theme's own colour) instead of whatever was last stored. Before,
+    choosing it changed nothing on screen and the only way back was to retype the
+    custom numbers. The custom values stay in storage, so switching back does not
+    lose them.
+  - Colour, size and density rows appear only in custom mode. Showing them in both
+    made the built-in look editable when it is not.
 - Fix the effect panes: their buttons were dead and they had no preview.
   - `settings-store.ts` never copied `tuning` in its `sync`, so an effect DID
     change — the layer writes the CSS itself — while the page kept the old value.
