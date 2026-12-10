@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- The window map is a sketch of this app, not a diagram of rectangles, and it opens
+  from the card instead of from its own corner.
+  - Each pane carries what it actually contains: the rail its brand line and nav
+    rows, the header a title over a tab strip with one active tab, the composer its
+    plus, its line of text and its send bead above the stats row, the environment
+    card its heading and rows. A frame of empty rounded boxes read as a schematic.
+  - The toggle is a button on the LEFT of the card's foot row, opposite the switch,
+    and the map mounts only while it is open. A map that sat open by default pushed
+    the switch down the card on every visit to the hover page.
+- The ink panes say 跟随预设 instead of 跟随样式. What it selects is the shipped
+  pair — colour and size — which is the same thing the region panes mean by
+  跟随预设, so one word now covers both.
 - The hover press can be tuned per pane of the window, and there is a map to pick
   the pane with.
   - The press card's preview now carries a miniature of the window with its six

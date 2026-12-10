@@ -10,7 +10,7 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
-import { UiMapCard, regionLabelKey } from './ui-map.tsx'
+import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
 import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
 import type { EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
@@ -413,12 +413,10 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
             onClick={pageActions.openPressPane}
           />
         )}
+        footToggle={t('aqua.mapTitle')}
         footer={(
-          <UiMapCard
-            title={t('aqua.mapTitle')}
+          <UiMapSection
             hint={t('aqua.mapHint')}
-            openLabel={t('aqua.mapOpen')}
-            collapseLabel={t('aqua.mapCollapse')}
             label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
             onPick={pageActions.openRegionPane}
           />
@@ -442,7 +440,14 @@ interface FeatureCardProps {
    */
   action?: ReactNode
   /**
-   * Optional block under the switch row.
+   * Optional control on the LEFT of the foot row, with the switch on the right.
+   *
+   * A button rather than a block: it is a second switch-like affordance, and the
+   * row is where the reader already is after reading the sample.
+   */
+  footToggle?: string
+  /**
+   * Optional block under the foot row, shown only while `footToggle` is open.
    *
    * The press card uses it for the window map. A card that only needs words and a
    * switch passes nothing, so the slot costs the other four cards nothing.
@@ -450,7 +455,8 @@ interface FeatureCardProps {
   footer?: ReactNode
 }
 
-function FeatureCard({ title, desc, on, onChange, sample, action, footer }: FeatureCardProps) {
+function FeatureCard({ title, desc, on, onChange, sample, action, footToggle, footer }: FeatureCardProps) {
+  const [open, toggle] = useMapOpen()
   return (
     <section
       className={on ? `${css.section} ${css.sectionOff}` : css.section}
@@ -470,6 +476,17 @@ function FeatureCard({ title, desc, on, onChange, sample, action, footer }: Feat
         {sample}
       </div>
       <div className={css.featureFoot}>
+        {footToggle === undefined ? <span /> : (
+          <button
+            type="button"
+            className={css.footToggle}
+            aria-expanded={open}
+            onClick={toggle}
+          >
+            <MapToggleIcon open={open} />
+            <span>{footToggle}</span>
+          </button>
+        )}
         <button
           type="button"
           role="switch"
@@ -481,7 +498,7 @@ function FeatureCard({ title, desc, on, onChange, sample, action, footer }: Feat
           <span className={css.switchKnob} />
         </button>
       </div>
-      {footer}
+      {open ? footer : null}
     </section>
   )
 }

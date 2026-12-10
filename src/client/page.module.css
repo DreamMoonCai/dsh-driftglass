@@ -1346,7 +1346,12 @@
    label column to align a row against, so a row would look stranded. */
 .featureFoot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  /* The map toggle sits on the LEFT of this row, the switch on the right: the
+     reader is already here after reading the sample, so the map opens under their
+     eyes instead of from a corner of a card they might not have noticed. */
+  justify-content: space-between;
+  gap: 10px;
 }
 
 /* A card with no sample: the title and its description on the left, the
@@ -1631,160 +1636,349 @@
 
 /* ---------- The window map
 
-   Six panes drawn where they actually sit, so choosing one is pointing at the
-   pane instead of translating a row of text back into a location. The frame is
-   the window ratio; the blocks are to scale relative to each other. */
+   The window with its glass panes in place, so choosing one is pointing at the pane
+   instead of translating a row of text back into a location. Every block is
+   sketched — a title row, navy row lines, a tab strip, the composer pill — because
+   a set of empty rounded rectangles reads as a diagram, not as this app. */
+
 .uiMap {
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  aspect-ratio: 1000 / 640;
+  aspect-ratio: 1000 / 600;
   overflow: hidden;
   border-radius: 12px;
   border: 1px solid rgba(19, 45, 83, 0.16);
-  background: color-mix(in srgb, rgb(255 255 255) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
+  /* The board the panes sit on: the wallpaper, far enough back that the panes read
+     as glass laid over it. */
+  background:
+    radial-gradient(60% 70% at 18% 12%, rgba(126, 176, 236, 0.28), transparent 70%),
+    radial-gradient(70% 80% at 88% 88%, rgba(96, 160, 236, 0.22), transparent 72%),
+    color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 :global(body[data-ds-dark-theme]) .uiMap {
   border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(24 34 50) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  background:
+    radial-gradient(60% 70% at 18% 12%, rgba(58, 104, 172, 0.34), transparent 70%),
+    radial-gradient(70% 80% at 88% 88%, rgba(38, 78, 138, 0.3), transparent 72%),
+    color-mix(in srgb, rgb(20 30 44) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
-/* The transcript: three lines of "text" in the middle, so the frame reads as a
-   window rather than as a set of rectangles on a board. */
-.uiMapBody {
+/* The window's own title bar, above everything: three dots and a drag strip. */
+.uiMapChrome {
   position: absolute;
-  left: 24%;
+  left: 1.4%;
+  top: 0.6%;
+  width: 97.2%;
+  height: 4%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.uiMapDot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.32;
+}
+
+.uiMapChromeLine {
+  flex: 1 1 auto;
+  height: 2px;
+  margin-left: 6px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.12;
+}
+
+/* The transcript, between the rails and above the composer. */
+.uiMapTranscript {
+  position: absolute;
+  left: 21%;
   top: 16%;
-  width: 52%;
+  width: 57%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  opacity: 0.5;
+  gap: 14px;
+  opacity: 0.4;
 }
 
-.uiMapLine {
+.uiMapBubble {
+  align-self: flex-end;
+  width: 62%;
+  height: 9%;
+  min-height: 10px;
+  border-radius: 6px;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+.uiMapBubbleShort {
+  align-self: flex-start;
+  width: 40%;
+  height: 9%;
+  min-height: 10px;
+  border-radius: 6px;
+  background: currentColor;
+  opacity: 0.16;
+}
+
+/* One pane. A button: the map is only mounted while it is open. */
+.uiMapBlock {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(22, 33, 51, 0.7);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.uiMapBlock:hover {
+  border-color: rgba(19, 45, 83, 0.44);
+  background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  transform: translateY(-1px);
+}
+
+.uiMapBlockOn {
+  border-color: var(--dsw-alias-state-business-primary, #4a7fd0);
+  background: color-mix(in srgb, rgb(120 170 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapBlock {
+  border-color: rgba(148, 180, 220, 0.26);
+  background: color-mix(in srgb, rgb(52 74 104) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(226, 238, 252, 0.76);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapBlock:hover {
+  border-color: rgba(180, 210, 250, 0.55);
+  background: color-mix(in srgb, rgb(72 100 136) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapBlockOn {
+  border-color: rgba(150, 196, 255, 0.7);
+  background: color-mix(in srgb, rgb(96 148 224) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* The sketch inside a pane. It sits behind the label and takes no pointer. */
+.uiMapInside {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.uiMapLabel {
+  flex: none;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uiMapRows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.uiMapRow {
   display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.26;
+}
+
+.uiMapGap {
+  flex: 1 1 auto;
+  min-height: 4px;
+}
+
+.uiMapBrand {
+  display: block;
+  width: 62%;
   height: 5px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.42;
+}
+
+.uiMapPill {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 2px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  opacity: 0.4;
+}
+
+.uiMapStrip {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-bottom: 2px;
   border-radius: 3px;
   background: currentColor;
   opacity: 0.28;
 }
 
-.uiMapLine:nth-child(2) {
-  width: 82%;
+/* The session header: a title line over a tab strip with one active tab. */
+.uiMapTitle {
+  display: block;
+  width: 46%;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.4;
 }
 
-.uiMapLine:nth-child(3) {
-  width: 64%;
-}
-
-/* One pane. A button when the map is a picker, a div when it is a picture. */
-.uiMapBlock {
-  position: absolute;
-  box-sizing: border-box;
+.uiMapTabs {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 4px;
-  border-radius: 7px;
-  border: 1px solid rgba(19, 45, 83, 0.22);
-  background: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
-  color: rgba(22, 33, 51, 0.72);
-  font: inherit;
-  cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease;
+  gap: 6px;
+  align-items: center;
 }
 
-.uiMapBlock:hover {
-  border-color: rgba(19, 45, 83, 0.42);
-  background: color-mix(in srgb, rgb(255 255 255) calc(54% * var(--dsh-aqua-frost, 1)), transparent);
+.uiMapTabOn {
+  display: block;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--dsw-alias-state-business-primary, #4a7fd0);
+  opacity: 0.85;
 }
 
-.uiMapBlockOn {
-  border-color: var(--dsw-alias-state-business-primary, #4a7fd0);
-  background: color-mix(in srgb, rgb(120 170 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+.uiMapTab {
+  display: block;
+  width: 11px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.24;
 }
 
-:global(body[data-ds-dark-theme]) .uiMapBlock {
-  border-color: rgba(148, 180, 220, 0.26);
-  background: color-mix(in srgb, rgb(60 84 116) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
-  color: rgba(226, 238, 252, 0.78);
+/* The composer: a pill with a plus, a line of text and a send bead, over the stats
+   row — the same two-part slab the real one is. */
+.uiMapComposer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 11px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  opacity: 0.5;
 }
 
-:global(body[data-ds-dark-theme]) .uiMapBlockOn {
-  border-color: rgba(150, 196, 255, 0.7);
-  background: color-mix(in srgb, rgb(96 148 224) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+.uiMapComposerDot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
 }
 
-.uiMapLabel {
-  font-size: 11px;
-  line-height: 1.2;
-  text-align: center;
-  pointer-events: none;
+.uiMapComposerLine {
+  flex: 1 1 auto;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.4;
 }
 
-/* The card the map lives in. Same material as every other card in the pane. */
-.mapCard {
-  position: relative;
+.uiMapComposerSend {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-business-primary, #4a7fd0);
+  opacity: 0.9;
+}
+
+.uiMapStats {
+  display: flex;
+  gap: 5px;
+  opacity: 0.34;
+}
+
+.uiMapStat {
+  display: block;
+  width: 30%;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+/* The environment card: a heading line and its rows. */
+.uiMapEnvHead {
+  display: block;
+  width: 44%;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.42;
+}
+
+/* The block under the card's foot row: the caption and the map. */
+.mapSection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid rgba(19, 45, 83, 0.18);
-  border-radius: 13px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  gap: 8px;
+  margin-top: 2px;
 }
 
-:global(body[data-ds-dark-theme]) .mapCard {
-  border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(30 42 60) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
-}
-
-.mapCardHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-/* The collapsed map in the corner: a miniature, and the way in. */
-.mapCorner {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-}
-
-.mapCornerMini {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.mapCornerOpen {
-  flex: none;
+/* The foot row: the map toggle on the left, the switch on the right. */
+.footToggle {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  border-radius: 9px;
+  gap: 6px;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
   border: 1px solid rgba(19, 45, 83, 0.2);
-  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
   color: rgba(22, 33, 51, 0.78);
+  font: inherit;
+  font-size: 12px;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease;
 }
 
-.mapCornerOpen:hover {
+.footToggle:hover {
   border-color: rgba(19, 45, 83, 0.4);
-  background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, rgb(255 255 255) calc(56% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
-:global(body[data-ds-dark-theme]) .mapCornerOpen {
+:global(body[data-ds-dark-theme]) .footToggle {
   border-color: rgba(148, 180, 220, 0.26);
-  background: color-mix(in srgb, rgb(60 84 116) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, rgb(52 74 104) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   color: rgba(226, 238, 252, 0.82);
 }
 

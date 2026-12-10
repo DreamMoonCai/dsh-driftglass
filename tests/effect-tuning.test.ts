@@ -256,12 +256,15 @@ describe('the window map is the way in', () => {
     }
   })
 
-  it('stays a miniature until it is expanded', () => {
-    // Collapsed it is a picture: the blocks are divs and take no pointer. Expanded
-    // each block is a button that opens that region.
-    const map = readFileSync(resolve(process.cwd(), 'src/client/ui-map.tsx'), 'utf8')
-    expect(map).toContain('const interactive = onPick !== undefined')
-    expect(map).toContain('onPick={open ? onPick : undefined}')
+  it('mounts only while the card foot says so', () => {
+    // A closed map is not rendered at all: a picture nobody asked for would push
+    // the switch down the card on every hover page.
+    const sections = readFileSync(resolve(process.cwd(), 'src/client/sections.tsx'), 'utf8')
+    expect(sections).toContain('const [open, toggle] = useMapOpen()')
+    expect(sections).toContain('{open ? footer : null}')
+    // The toggle sits on the LEFT of the foot row, the switch on the right.
+    const sheet = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
+    expect(sheet).toContain('justify-content: space-between')
   })
 })
 
