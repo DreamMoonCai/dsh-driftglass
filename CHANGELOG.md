@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Every pane of the window can be switched off on its own.
+  - Each region pane opens with a switch above its three sources. Off writes a zero
+    tip rather than a second property, so the switch and the gesture cannot disagree
+    about whether a pane is pressed.
+  - Off leaves the glow working. The two effects are separate features with separate
+    switches; this one only governs the tilt.
+  - A switched-off pane stays on the map, hatched and struck through, because the pane
+    is still there in the window and a map that dropped it would stop matching.
+  - A record stored before the flag existed comes back switched on: every read tests
+    `=== false` rather than the truthiness.
+- The composer on the map was too tall. It is a shallow slab — two rows of controls
+  over a stats line — and it was drawn tall enough for a paragraph, which left most of
+  the block empty. The header and the environment card were trimmed to their own
+  content for the same reason.
 - The window map is a sketch of this app, not a diagram of rectangles, and it opens
   from the card instead of from its own corner.
   - Each pane carries what it actually contains: the rail its brand line and nav

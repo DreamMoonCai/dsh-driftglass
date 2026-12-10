@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
+import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
 import type { EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
@@ -385,6 +386,12 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
   const press = useStore(s => s.press)
   const dark = useStore(s => s.dark)
   const tuning = useStore(s => s.tuning)
+  const regions = useStore(s => s.regions)
+  // The map draws a switched-off pane hatched rather than dropping it: the pane is
+  // still there in the window, and a map missing it would stop matching the window.
+  // `=== false` rather than a plain `!`: a record stored before this flag existed
+  // has no `enabled` at all, and it must come back switched on.
+  const offRegions = REGION_IDS.filter(id => regions[id].enabled === false)
 
   return (
     <>
@@ -418,6 +425,7 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
           <UiMapSection
             hint={t('aqua.mapHint')}
             label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
+            off={offRegions}
             onPick={pageActions.openRegionPane}
           />
         )}

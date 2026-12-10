@@ -33,6 +33,13 @@ export type RegionMode = 'global' | 'preset' | 'custom'
 
 /** One region's press. */
 export interface RegionTuning {
+  /**
+   * Whether this pane takes the press at all.
+   *
+   * A pane that is off keeps its glow: the two effects are separate features and the
+   * glow switch lives on its own card. This one only governs the tilt.
+   */
+  enabled: boolean
   /** Where the numbers come from. */
   mode: RegionMode
   /** Tip at the pane edge, degrees, one per scheme. */
@@ -43,11 +50,11 @@ export interface RegionTuning {
 
 /** The shipped values: nothing overridden, every region on the global pair. */
 export const REGION_DEFAULTS: Readonly<Record<PressRegion, RegionTuning>> = {
-  sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  rightbar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  composer: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  header: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  env: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  sidebar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  rightbar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
 }
 
 /** Range of the tip knob, degrees. */
@@ -94,6 +101,9 @@ export function normaliseRegion(id: PressRegion, stored: unknown): RegionTuning 
     }
   }
   return {
+    // Anything other than an explicit `false` is on: a record stored before this
+    // flag existed must not come back switched off.
+    enabled: record.enabled !== false,
     mode,
     angle: per(record.angle, base.angle, REGION_ANGLE_RANGE.min, REGION_ANGLE_RANGE.max),
     strength: per(record.strength, base.strength, REGION_STRENGTH_RANGE.min, REGION_STRENGTH_RANGE.max),

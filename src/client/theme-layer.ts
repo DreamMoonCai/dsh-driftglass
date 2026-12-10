@@ -1260,6 +1260,20 @@ export class AquaLayer {
   }
 
   /**
+   * Switch one region's press on or off.
+   *
+   * Its glow is a separate feature with its own switch, so this one only governs
+   * the tilt on that pane.
+   * @param id - which pane.
+   * @param value - whether it takes the press.
+   */
+  setRegionEnabled(id: PressRegion, value: boolean): void {
+    const current = this.settings.regions[id]
+    if (current.enabled === value) return
+    this.commitRegion(id, { ...current, enabled: value })
+  }
+
+  /**
    * Set one region's own tip, per scheme.
    * @param id - which pane.
    * @param value - degrees.
@@ -1685,6 +1699,9 @@ export class AquaLayer {
     const globalStrength = custom('press') ? press.density[scheme] : 1
     const resolve = (id: PressRegion): { angle: number; strength: number } => {
       const region = this.settings.regions[id]
+      // Off is a zero tip rather than a second property: one number the controller
+      // already reads, so the two cannot disagree.
+      if (region.enabled === false) return { angle: 0, strength: 0 }
       if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme] }
       if (region.mode === 'preset') return { angle: 1, strength: 1 }
       return { angle: globalAngle, strength: globalStrength }

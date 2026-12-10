@@ -47,7 +47,7 @@ function Rows({ count, width }: { count: number; width: number }): ReactElement 
 const BLOCKS: readonly RegionBlock[] = [
   {
     id: 'header',
-    box: { left: 21, top: 2.6, width: 57, height: 10 },
+    box: { left: 22, top: 2.6, width: 55, height: 8.5 },
     inside: (
       <>
         <span className={css.uiMapTitle} />
@@ -84,7 +84,7 @@ const BLOCKS: readonly RegionBlock[] = [
   },
   {
     id: 'composer',
-    box: { left: 21, top: 75, width: 57, height: 13 },
+    box: { left: 22, top: 79, width: 55, height: 9.5 },
     inside: (
       <>
         <span className={css.uiMapComposer}>
@@ -101,7 +101,7 @@ const BLOCKS: readonly RegionBlock[] = [
   },
   {
     id: 'env',
-    box: { left: 60.5, top: 15, width: 17, height: 24 },
+    box: { left: 60.5, top: 14.5, width: 16.5, height: 21 },
     inside: (
       <>
         <span className={css.uiMapEnvHead} />
@@ -115,6 +115,13 @@ const BLOCKS: readonly RegionBlock[] = [
 export interface UiMapProps {
   /** Resolve a region's label. */
   label: (id: PressRegion) => string
+  /**
+   * Regions whose press is switched off.
+   *
+   * Shown, not hidden: the pane is still there in the window, and a map that
+   * omitted it would stop matching the window it claims to draw.
+   */
+  off?: readonly PressRegion[]
   /** The region whose settings are open, if any. */
   selected?: PressRegion | null
   /** Called when a block is chosen. */
@@ -129,7 +136,7 @@ export interface UiMapProps {
  * @param props - the label resolver, the current region and the picker.
  * @returns the map.
  */
-export function UiMap({ label, selected = null, onPick }: UiMapProps): ReactElement {
+export function UiMap({ label, off = [], selected = null, onPick }: UiMapProps): ReactElement {
   const pick = (id: PressRegion): void => { onPick(id) }
   return (
     <div className={css.uiMap} role="group">
@@ -148,11 +155,15 @@ export function UiMap({ label, selected = null, onPick }: UiMapProps): ReactElem
       </div>
       {BLOCKS.map(block => {
         const active = selected === block.id
+        const disabled = off.includes(block.id)
+        const classes = [css.uiMapBlock]
+        if (active) classes.push(css.uiMapBlockOn)
+        if (disabled) classes.push(css.uiMapBlockOff)
         return (
           <button
             key={block.id}
             type="button"
-            className={active ? `${css.uiMapBlock} ${css.uiMapBlockOn}` : css.uiMapBlock}
+            className={classes.join(' ')}
             style={{
               left: `${block.box.left}%`,
               top: `${block.box.top}%`,
@@ -161,6 +172,7 @@ export function UiMap({ label, selected = null, onPick }: UiMapProps): ReactElem
             }}
             aria-pressed={active}
             aria-label={label(block.id)}
+            data-off={disabled ? '' : undefined}
             title={label(block.id)}
             onClick={() => { pick(block.id) }}
           >
@@ -177,6 +189,8 @@ export function UiMap({ label, selected = null, onPick }: UiMapProps): ReactElem
 export interface UiMapSectionProps {
   /** Resolve a region's label. */
   label: (id: PressRegion) => string
+  /** Regions whose press is switched off. */
+  off: readonly PressRegion[]
   /** Called when a block is chosen. */
   onPick: (id: PressRegion) => void
   /** One line above the map, so the picture has a caption. */
@@ -192,11 +206,11 @@ export interface UiMapSectionProps {
  * @param props - the labels, the picker and the caption.
  * @returns the section.
  */
-export function UiMapSection({ label, onPick, hint }: UiMapSectionProps): ReactElement {
+export function UiMapSection({ label, off, onPick, hint }: UiMapSectionProps): ReactElement {
   return (
     <div className={css.mapSection}>
       <div className={css.sectionHint}>{hint}</div>
-      <UiMap label={label} onPick={onPick} />
+      <UiMap label={label} off={off} onPick={onPick} />
     </div>
   )
 }

@@ -67,6 +67,8 @@ export interface AquaPageInjected {
   setEffectDensity: (id: EffectId, value: number, scheme: EffectScheme) => void
   /** Choose where a region's press numbers come from. */
   setRegionMode: (id: PressRegion, mode: RegionMode) => void
+  /** Switch one region's press on or off. */
+  setRegionEnabled: (id: PressRegion, value: boolean) => void
   /** Set one region's own tip, per scheme, in degrees. */
   setRegionAngle: (id: PressRegion, value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */

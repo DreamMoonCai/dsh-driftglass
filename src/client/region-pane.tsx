@@ -96,7 +96,7 @@ function CloseIcon(): ReactElement {
 export function RegionPane(props: RegionPaneProps): ReactElement {
   const {
     t, useStore, open, onClose, id, title, hint,
-    setRegionMode, setRegionAngle, setRegionStrength,
+    setRegionEnabled, setRegionMode, setRegionAngle, setRegionStrength,
   } = props
   const dark = useStore(s => s.dark)
   const region = useStore(s => s.regions[id])
@@ -137,7 +137,24 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
       </div>
 
       <div className={css.paneSection} aria-label={title}>
-        <div className={css.choices}>
+        {/* The pane's own switch, above the sources: with it off there is nothing
+            below worth reading. Its glow keeps working — the glow has its own
+            switch on the hover page. */}
+        <div className={css.regionSwitchRow}>
+          <span className={css.regionSwitchLabel}>{t('aqua.regionEnabled')}</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={region.enabled !== false}
+            aria-label={t('aqua.regionEnabled')}
+            className={region.enabled === false ? css.switch : `${css.switch} ${css.switchOn}`}
+            onClick={() => { setRegionEnabled(id, region.enabled === false) }}
+          >
+            <span className={css.switchKnob} />
+          </button>
+        </div>
+
+        <div className={css.choices} data-region-off={region.enabled === false ? '' : undefined}>
           {choices.map(choice => (
             <button
               key={choice.mode}
@@ -159,7 +176,9 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
         {/* Only 自定义 has numbers to move: 跟随全局 reads the press pane's pair and
             跟随预设 uses the shipped one, so a knob under either would edit a value
             that is not in force. */}
-        {region.mode === 'custom' && (
+        {/* Knobs need both: a source with numbers of its own, and a pane that is on.
+            Under a switched-off pane they would edit a value nothing reads. */}
+        {region.mode === 'custom' && region.enabled !== false && (
           <section className={css.paneCard} data-dsh-theme-card aria-label={title}>
             <Knob
               label={t('aqua.regionAngle')}

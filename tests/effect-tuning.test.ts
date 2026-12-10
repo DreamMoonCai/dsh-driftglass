@@ -242,9 +242,46 @@ describe('the press is tuned per pane of the window', () => {
     // 跟随全局 and 跟随预设 both read a pair that lives elsewhere; a knob under
     // either would edit a value that is not in force.
     const pane = readFileSync(resolve(process.cwd(), 'src/client/region-pane.tsx'), 'utf8')
-    expect(pane).toContain("region.mode === 'custom' && (")
+    expect(pane).toContain("region.mode === 'custom' && region.enabled !== false && (")
     expect(pane).toContain('setRegionAngle(id, value, scheme)')
     expect(pane).toContain('setRegionStrength(id, value, scheme)')
+  })
+})
+
+describe('every pane of the map can be switched off on its own', () => {
+  it('carries the flag, defaulting to on', () => {
+    // A record stored before this flag existed has no `enabled`; it has to come back
+    // switched on, so every read tests `=== false` rather than the truthiness.
+    const regions = readFileSync(resolve(process.cwd(), 'src/client/region-tuning.ts'), 'utf8')
+    expect(regions).toContain('enabled: boolean')
+    expect(regions).toContain('enabled: record.enabled !== false')
+    expect(sections).toContain('regions[id].enabled === false')
+  })
+
+  it('writes a zero tip instead of a second flag', () => {
+    // One number the controller already reads, so the switch and the gesture cannot
+    // disagree about whether a pane is pressed.
+    expect(layer).toContain('if (region.enabled === false) return { angle: 0, strength: 0 }')
+  })
+
+  it('keeps the pane on the map, hatched', () => {
+    // The pane is still there in the window; a map that dropped it would stop
+    // matching the window it claims to draw.
+    const map = readFileSync(resolve(process.cwd(), 'src/client/ui-map.tsx'), 'utf8')
+    expect(map).toContain('off?: readonly PressRegion[]')
+    expect(map).toContain('if (disabled) classes.push(css.uiMapBlockOff)')
+  })
+
+  it('leaves the glow alone', () => {
+    // The two effects are separate features with separate switches; this one only
+    // governs the tilt, or switching the press off would also put the light out.
+    const regions = readFileSync(resolve(process.cwd(), 'src/client/region-tuning.ts'), 'utf8')
+    // The interface carries the tip, the strength and the flag; nothing about the
+    // light. The string `spotlight` only appears in a comment about the seam hook.
+    const shape = regions.slice(regions.indexOf('export interface RegionTuning'), regions.indexOf('/** The shipped values'))
+    // Fields, not prose: the doc-comment explains that the glow is left alone.
+    const fields = [...shape.matchAll(/^  (\w+):/gm)].map(match => match[1])
+    expect(fields).toEqual(['enabled', 'mode', 'angle', 'strength'])
   })
 })
 

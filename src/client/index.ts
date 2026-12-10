@@ -181,6 +181,10 @@ export function apply(ctx: ClientContext): void {
         layer.setEffectDensity(id, value, scheme)
         sync()
       },
+      setRegionEnabled: (id, value) => {
+        layer.setRegionEnabled(id, value)
+        sync()
+      },
       setRegionMode: (id, mode) => {
         layer.setRegionMode(id, mode)
         sync()

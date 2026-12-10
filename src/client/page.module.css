@@ -1777,6 +1777,19 @@
   background: color-mix(in srgb, rgb(96 148 224) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
+/* A pane whose press is off: still drawn, so the map keeps matching the window,
+   but hatched so the state is visible at a glance. */
+.uiMapBlockOff {
+  border-style: dashed;
+  opacity: 0.62;
+}
+
+.uiMapBlockOff .uiMapLabel {
+  text-decoration: line-through;
+  text-decoration-color: currentColor;
+  opacity: 0.8;
+}
+
 /* The sketch inside a pane. It sits behind the label and takes no pointer. */
 .uiMapInside {
   display: flex;
@@ -1943,6 +1956,26 @@
   border-radius: 2px;
   background: currentColor;
   opacity: 0.42;
+}
+
+/* A region pane's own switch, above its three sources. */
+.regionSwitchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.regionSwitchLabel {
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+}
+
+/* Off dims the sources rather than hiding them: the reader can still see what
+   they would be switching on. */
+.choices[data-region-off] {
+  opacity: 0.5;
 }
 
 /* The block under the card's foot row: the caption and the map. */
