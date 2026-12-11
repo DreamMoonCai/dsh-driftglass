@@ -2126,15 +2126,15 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+/* No fixed height and no padding: the skin's customizable-select rule supplies
+   both (a 6px/10px capsule), and a fixed 26px box around that padding leaves the
+   label and the picker icon no room. `min-height` keeps a short row from
+   collapsing; the width is the row's own job. */
 .fontSelect {
   flex: 1;
   min-width: 0;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid rgba(19, 45, 83, 0.2);
-  border-radius: 8px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  min-height: 30px;
+  border-radius: 9px;
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
@@ -2241,7 +2241,6 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
-:global(body[data-ds-dark-theme]) .fontSelect,
 :global(body[data-ds-dark-theme]) .number {
   border-color: rgba(148, 180, 220, 0.28);
   background: color-mix(in srgb, rgb(255 255 255) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
@@ -2930,4 +2929,133 @@
 :global(body[data-ds-dark-theme]) .libOpen {
   border-color: rgba(148, 180, 220, 0.26);
   background: color-mix(in srgb, rgb(255 255 255) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* ---- the media library, wide -------------------------------------------- */
+
+/* Bigger cells than the drawer's first attempt: a 34px band cannot be judged, and
+   the whole point of a chooser is to choose by looking. Two columns is what fits a
+   336px rail at this size. */
+.libGridWide {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.libTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
+  overflow: hidden;
+}
+
+.libTileOn {
+  composes: libTile;
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
+}
+
+.libTilePick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.libTileImg {
+  display: block;
+  width: 100%;
+  height: 78px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.libTileMedia {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 78px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, rgba(96, 160, 236, 0.34), rgba(19, 45, 83, 0.18));
+  overflow: hidden;
+}
+
+.libTileName,
+.libAddName {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.libAdd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 108px;
+  padding: 6px;
+  border: 1px dashed rgba(19, 45, 83, 0.28);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The × on a wide tile: same corner, one step larger so it stays hittable. */
+.libTile .libRemove,
+.libTileOn .libRemove {
+  width: 18px;
+  height: 18px;
+  font-size: 13px;
+}
+
+:global(body[data-ds-dark-theme]) .libTile {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .libTileOn {
+  border-color: var(--dsw-alias-state-business-primary);
+}
+
+/* A library entry's bytes live in IndexedDB, and the card deliberately does not read
+   them — the page behind the card is already painting that exact blob. So the card
+   shows a plate with an image glyph: an empty box would read as a failed load. */
+.slotPlate {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(135deg, rgba(96, 160, 236, 0.3), rgba(19, 45, 83, 0.14)),
+    color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.slotPlate::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 18px;
+  margin: -9px 0 0 -11px;
+  border-radius: 4px;
+  border: 1.5px solid var(--dsw-alias-label-tertiary);
+  opacity: 0.75;
 }

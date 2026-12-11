@@ -76,7 +76,9 @@ describe('the mesh draws in the scheme it is painting on', () => {
 
   it('is mounted with the resolved scheme and told the backdrop it sits on', () => {
     expect(layerSource).toContain('this.meshHandle = mountMesh(ambient, this.dark)')
-    expect(layerSource).toContain('this.meshHandle.setBackdrop(this.backdrop() === \'wallpaper\')')
+    // The backdrop has three sources now, so the grid asks whether it is on the
+    // board at all rather than whether it is specifically on a wallpaper.
+    expect(layerSource).toContain('this.meshHandle.setBackdrop(this.backdrop() !== \'fluid\')')
     expect(layerSource).toContain('this.meshHandle?.setDark(this.dark)')
     expect(layerSource).toContain('this.meshHandle?.setBackdrop(wallpaperOn)')
   })

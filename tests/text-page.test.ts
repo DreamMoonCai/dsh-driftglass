@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 /**
- * The text page, and the two mechanisms behind it that are easy to get wrong.
+ * The text page.
  *
  * Three assertions matter more than the rest:
  *
  * - The line rhythm and the weights reach the host through the markdown
- *   SHORTHANDS. The per-part tokens (`…-font-weight`, `…-line-height`) are
- *   defined by the host and never read, so a fix that writes them looks right in
- *   a diff and changes nothing on screen.
+ *   SHORTHANDS. The per-part tokens (`…-font-weight`, `…-line-height`) are defined
+ *   by the host and never read, so a fix that writes them looks right in a diff and
+ *   changes nothing on screen.
  * - A region's "follow" is the ABSENCE of a custom property, not a zero.
- * - The palette override table leaves the brand token alone: recolouring
- *   `--dsw-alias-brand-primary` would repaint every primary button.
+ * - The colour palettes are gone: they live inside the themes now, so this page has
+ *   no palette list — a theme IS the palette.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -20,49 +20,27 @@ import {
   LINE_HEIGHT,
   REGION_WEIGHT_STOPS,
   TEXT_DEFAULTS,
-  TEXT_PALETTES,
-  TEXT_SCHEME_FOLLOW,
   chatInkOf,
   clampLineHeight,
   effectiveWeight,
   hintInkTokens,
   markdownShorthands,
   normaliseRegionWeight,
-  paletteTokens,
 } from '../src/client/text-tuning.ts'
 
 const page = readFileSync(resolve(process.cwd(), 'src/client/text-page.tsx'), 'utf8')
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
-// The panel's own copy lives in a second sheet, because its classes are hashed per
-// file: a rule naming a page class from the skin's sheet never matches.
-const pageCss = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
 const panel = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
 const state = readFileSync(resolve(process.cwd(), 'src/client/page-state.ts'), 'utf8')
+const theme = readFileSync(resolve(process.cwd(), 'src/client/theme-preset.ts'), 'utf8')
 
-describe('the ink palettes', () => {
-  it('writes nothing for the shipped ink', () => {
-    expect(paletteTokens(TEXT_SCHEME_FOLLOW)).toEqual({})
-    // An unknown id must not half-apply: a stale stored id would otherwise leave
-    // the page on a palette that no longer exists.
-    expect(paletteTokens('nope')).toEqual({})
-  })
-
-  it('carries one body ink and one accent per scheme', () => {
-    for (const palette of TEXT_PALETTES) {
-      for (const scheme of ['light', 'dark'] as const) {
-        expect(palette.primary[scheme]).toMatch(/^#[0-9A-Fa-f]{6}$/)
-        expect(palette.accent[scheme]).toMatch(/^#[0-9A-Fa-f]{6}$/)
-      }
-      expect(palette.primary.light).not.toBe(palette.accent.light)
-    }
-  })
-
-  it('leaves the brand token alone', () => {
-    const tokens = paletteTokens('navy')
-    expect(Object.keys(tokens)).toContain('--dsw-alias-label-primary')
-    expect(Object.keys(tokens)).toContain('--dsw-alias-link')
-    expect(Object.keys(tokens)).not.toContain('--dsw-alias-brand-primary')
+describe('the ink', () => {
+  it('no longer carries a palette list: a theme is the palette', () => {
+    // The sixteen named palettes are rows in the theme seed table now, so a second
+    // list here would be a second thing to keep in step.
+    expect(page).not.toContain('TEXT_PALETTES')
+    expect(theme).toContain('const THEME_SEEDS')
   })
 
   it('drives the two tokens the small copy actually uses', () => {
@@ -129,9 +107,7 @@ describe('the region weights', () => {
     // reaching the stylesheet as a weight the face cannot show.
     expect(normaliseRegionWeight({ body: 437, heading: 900 })).toEqual(none)
     expect(normaliseRegionWeight({ body: 500, heading: 700 })).toEqual({
-      body: 500,
-      heading: 700,
-      ink: { light: '', dark: '' },
+      body: 500, heading: 700, ink: { light: '', dark: '' },
     })
   })
 
@@ -143,16 +119,15 @@ describe('the region weights', () => {
 
   it('expresses follow by removing the property', () => {
     // A written 0 would be an invalid weight, and the browser would drop the
-    // declaration instead of falling back to the global value. The same is true
-    // of an empty colour, so the ink is removed too.
+    // declaration instead of falling back to the global value. The same is true of
+    // an empty colour, so the ink is removed too.
     expect(layer).toMatch(/if \(value > 0\) style\.setProperty\(name, String\(value\)\)\s*\n\s*else style\.removeProperty\(name\)/)
     expect(layer).toContain("if (ink === '') style.removeProperty(inkName)")
     expect(css).toContain('var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-weight-body, 400))')
   })
 
-  it('covers every region in both the layer and the sheet', () => {
-    // The same five panes the press map draws, in the same order: one window has
-    // one set of panes.
+  it('covers every region the window has', () => {
+    // The same five panes the press map draws, in the same order.
     expect(INK_REGIONS).toEqual(['sidebar', 'rightbar', 'composer', 'header', 'env'])
     for (const id of INK_REGIONS) {
       expect(css).toContain(`[data-dsh-aqua-region='${id}']`)
@@ -168,22 +143,36 @@ describe('the page', () => {
     expect(state).toContain("'material', 'background', 'ambient', 'hover', 'theme', 'text'")
   })
 
-  it('offers a follow option on every weight column', () => {
-    expect(page).toContain("t('aqua.inkFollowGlobal')")
-    expect(page).toContain('value={0}')
+  it('opens a pane per region from the map, not a column of blocks', () => {
+    // A list of five region names asked the reader to translate them into
+    // locations; the map is the same picture the press page draws.
+    expect(page).toContain('<UiMapSection')
+    expect(page).toContain('pageActions.openInkPane')
+    expect(panel).toContain('openInkPane')
+    // And the pane itself carries the controls.
+    const ink = readFileSync(resolve(process.cwd(), 'src/client/ink-pane.tsx'), 'utf8')
+    expect(ink).toContain('setRegionInk')
+    expect(ink).toContain('setRegionWeight')
   })
 
   it('sends every control through its injected setter', () => {
-    for (const setter of ['setPalette', 'setChatInk', 'setChatInkColour', 'setHintInk', 'setRegionWeight', 'setLineHeight', 'setHintFamily']) {
+    for (const setter of ['setChatInk', 'setChatInkColour', 'setHintInk', 'setLineHeight', 'setHintFamily']) {
       expect(page).toContain(setter)
     }
   })
 
   it('lets the small copy follow the body', () => {
-    // An empty value, not a preset id: the follow state has to be expressible and
-    // a family literally named "follow" would be a face nobody has.
+    // An empty value, not a preset id: the follow state has to be expressible and a
+    // family literally named "follow" would be a face nobody has.
     expect(TEXT_DEFAULTS.hintFamily).toBe('')
     expect(page).toContain('value=""')
+    const pageCss = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
     expect(pageCss).toContain('font-family: var(--dsh-aqua-hint-family, inherit)')
+  })
+
+  it('keeps the font sections under the ink', () => {
+    // They were a tab of their own, which meant the page asked "what colour" in one
+    // place and "what face" in another.
+    expect(page).toContain('<FontSections {...props} />')
   })
 })

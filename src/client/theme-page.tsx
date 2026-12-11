@@ -19,8 +19,6 @@ import {
   presetOf,
 } from './theme-preset.ts'
 import type { ThemeChannel } from './theme-preset.ts'
-import { INK_REGIONS } from './text-tuning.ts'
-import { regionLabelKey } from './ui-map.tsx'
 import css from './page.module.css'
 
 /** What each channel is called. */
@@ -39,7 +37,7 @@ const CHANNEL_COPY: Record<ThemeChannel, { label: AquaLocaleKey; hint: AquaLocal
  * @returns the page.
  */
 export function ThemePage(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setThemePreset, setThemeChannel, setThemeRegion } = props
+  const { t, useStore, setThemePreset, setThemeChannel } = props
   const theme = useStore(s => s.theme)
   const dark = useStore(s => s.dark)
   const scheme = dark ? 'dark' : 'light'
@@ -108,37 +106,6 @@ export function ThemePage(props: AquaPageComponentProps): ReactElement {
         </section>
       )}
 
-      {/* Which panes take the preset's ink. Only meaningful while the ink channel
-          is on, so the block says so rather than offering switches that would do
-          nothing. */}
-      {chosen !== null && channelOn(theme, 'ink') && (
-        <section className={css.section} data-dsh-theme-card>
-          <div className={css.sectionTitle}>{t('aqua.themeRegions')}</div>
-          <div className={css.sectionHint}>{t('aqua.themeRegionsHint')}</div>
-          {INK_REGIONS.map(id => {
-            const on = theme.regions[id] !== false
-            return (
-              <div key={id} className={css.channelRow}>
-                <span className={css.channelText}>
-                  <span className={css.channelLabel}>
-                    {t(regionLabelKey(id) as AquaLocaleKey)}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={t(regionLabelKey(id) as AquaLocaleKey)}
-                  className={on ? `${css.switch} ${css.switchOn}` : css.switch}
-                  onClick={() => { setThemeRegion(id, !on) }}
-                >
-                  <span className={css.switchKnob} />
-                </button>
-              </div>
-            )
-          })}
-        </section>
-      )}
     </>
   )
 }

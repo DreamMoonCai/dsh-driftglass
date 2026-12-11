@@ -1,30 +1,23 @@
 /**
  * Theme presets: named bundles of every colour this skin owns.
  *
- * A preset is not a palette. A palette here is the ink of the text; a THEME also
- * owns the glass tint, the fluid board, the glow, the fish, the mesh and the press,
- * because "a red theme" that left the water blue would be a red heading on a blue
- * app. So a preset carries one value per channel, and each channel has its own
- * switch: a reader who only wants the water can turn everything else off and keep
- * their own ink.
+ * A preset is not a palette. A palette is the ink of the text; a THEME also owns
+ * the glass tint, the fluid board, the glow, the fish and the mesh, because "a red
+ * theme" that left the water blue would be a red heading on a blue app.
  *
- * The switches are the interesting part, and they are the same idea the per-region
- * press already uses. Turning a channel OFF hands it back to whatever the reader
- * set by hand — which is preserved, not overwritten. Turning it back ON writes the
- * preset's value again. That is why every channel here is a pair: the preset value
- * and the manual value can coexist, and the switch is which one paints.
+ * The ink pairs below are the ones the old 字色方案 list carried: they were chosen
+ * against this skin's glass for contrast, and a theme is now the only place they
+ * live. Adding a theme means adding a row to {@link THEME_SEEDS}, which is why the
+ * seeds are a flat table with one line per theme rather than five nested objects.
+ *
+ * The switches are the other half of the design, and they use the same idea as the
+ * per-region press. Turning a channel OFF hands it back to whatever was set by hand
+ * — preserved, not cleared. Turning it back ON writes the preset's value again.
  */
 import type { EffectScheme } from './effect-tuning.ts'
 import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
 
-/**
- * A channel a preset can drive.
- *
- * `ink` is the text palette; the rest are the appearances the skin paints itself.
- * They are separate because they are separate decisions: the water can be crimson
- * while the text stays ink-black, and the map exists to say which one a reader
- * means.
- */
+/** A channel a preset can drive. */
 export type ThemeChannel =
   | 'ink'
   | 'glass'
@@ -38,182 +31,153 @@ export const THEME_CHANNELS: readonly ThemeChannel[] = [
   'ink', 'glass', 'fluid', 'glow', 'critters', 'mesh',
 ]
 
-/**
- * What one channel holds.
- *
- * Two colours per scheme rather than one: every surface in this app has a light and
- * a dark half, and a single colour forced into both is how a theme ends up
- * illegible on one board. `accent` is optional because only the ink channel and the
- * glow have a second colour with a job.
- */
+/** A colour in both schemes. */
+export type Pair = Record<EffectScheme, string>
+
+/** What one channel holds. */
 export interface ChannelValue {
   /** The main colour of this channel. */
-  primary: Record<EffectScheme, string>
+  primary: Pair
   /** Its companion, where the channel has one. */
-  accent?: Record<EffectScheme, string>
+  accent?: Pair
 }
 
-/** One named preset: every channel's value plus the two colours it is drawn with. */
-export interface ThemePreset {
+/**
+ * One theme's source row.
+ *
+ * Twelve colours, one line: the ink and its accent are stated because they carry
+ * contrast and must be judged by eye; the rest are derived from them so a theme
+ * cannot end up with a crimson heading over a teal board by a typo.
+ */
+interface ThemeSeed {
   /** Stable id; also the stored value. */
   id: string
   /** Locale key for its name. */
   label: string
-  /** The one colour the swatch behind its name uses, per scheme. */
-  swatch: Record<EffectScheme, string>
-  /** One value per channel. */
+  /** Body ink on the light board, and on the dark one. */
+  inkLight: string
+  inkDark: string
+  /** Link and emphasis ink. */
+  accentLight: string
+  accentDark: string
+  /** The saturation anchor every derived colour is built around. */
+  hue: number
+}
+
+/**
+ * The shipped themes.
+ *
+ * The first eight ids and names are the old 字色方案 list, because a reader who had
+ * picked 青瓷 there expects 青瓷 to still mean the same ink. The rest are new, and
+ * each one moves the water, the glow and the fish with it.
+ */
+const THEME_SEEDS: readonly ThemeSeed[] = [
+  { id: 'ink', label: 'aqua.themeInk', inkLight: '#1B1B1F', inkDark: '#F2F2F5', accentLight: '#C2410C', accentDark: '#FB923C', hue: 22 },
+  { id: 'navy', label: 'aqua.themeNavy', inkLight: '#13243E', inkDark: '#EAF2FC', accentLight: '#1D4ED8', accentDark: '#93C5FD', hue: 214 },
+  { id: 'forest', label: 'aqua.themeForest', inkLight: '#16302A', inkDark: '#E4F5EE', accentLight: '#15803D', accentDark: '#4ADE80', hue: 152 },
+  { id: 'sepia', label: 'aqua.themeSepia', inkLight: '#33261A', inkDark: '#F5EBDD', accentLight: '#9A3412', accentDark: '#FDBA74', hue: 30 },
+  { id: 'violet', label: 'aqua.themeViolet', inkLight: '#2A2140', inkDark: '#EFE9FB', accentLight: '#6D28D9', accentDark: '#C4B5FD', hue: 265 },
+  { id: 'rose', label: 'aqua.themeRose', inkLight: '#3A1F2B', inkDark: '#FCE8EF', accentLight: '#BE123C', accentDark: '#FDA4AF', hue: 342 },
+  { id: 'celadon', label: 'aqua.themeCeladon', inkLight: '#1D3330', inkDark: '#E3F2EF', accentLight: '#0F766E', accentDark: '#5EEAD4', hue: 176 },
+  { id: 'graphite', label: 'aqua.themeGraphite', inkLight: '#26282B', inkDark: '#E8EAED', accentLight: '#475569', accentDark: '#94A3B8', hue: 220 },
+  { id: 'crimson', label: 'aqua.themeCrimson', inkLight: '#3A1518', inkDark: '#FBE9E7', accentLight: '#B3261E', accentDark: '#FF9E8F', hue: 6 },
+  { id: 'amber', label: 'aqua.themeAmber', inkLight: '#33230C', inkDark: '#FBF1DE', accentLight: '#B45309', accentDark: '#FBBF24', hue: 38 },
+  { id: 'ocean', label: 'aqua.themeOcean', inkLight: '#0F2C3F', inkDark: '#E4F1FA', accentLight: '#0369A1', accentDark: '#7DD3FC', hue: 196 },
+  { id: 'plum', label: 'aqua.themePlum', inkLight: '#33182F', inkDark: '#FAE8F4', accentLight: '#9D174D', accentDark: '#F9A8D4', hue: 318 },
+  { id: 'moss', label: 'aqua.themeMoss', inkLight: '#262E18', inkDark: '#EEF3E2', accentLight: '#4D7C0F', accentDark: '#BEF264', hue: 92 },
+  { id: 'slate', label: 'aqua.themeSlate', inkLight: '#1C2430', inkDark: '#E6EDF5', accentLight: '#3F76D8', accentDark: '#93B8F0', hue: 210 },
+]
+
+/** One named theme, fully resolved. */
+export interface ThemePreset {
+  id: string
+  label: string
+  /** The colour its card is drawn with, per scheme. */
+  swatch: Pair
   channels: Record<ThemeChannel, ChannelValue>
 }
 
 /**
- * The shipped presets.
- *
- * Each one is a complete look rather than a tint: the water, the glass, the glow,
- * the fish and the ink all move together, which is the only way a "crimson theme"
- * reads as a theme instead of as a recoloured heading.
+ * HSL to `#rrggbb`.
+ * @param h - hue, degrees.
+ * @param s - saturation, 0-1.
+ * @param l - lightness, 0-1.
+ * @returns the hex colour.
  */
-export const THEME_PRESETS: readonly ThemePreset[] = [
-  {
-    id: 'deepsea',
-    label: 'aqua.themeDeepsea',
-    swatch: { light: '#3F76D8', dark: '#7EA4DF' },
-    channels: {
-      ink: {
-        primary: { light: '#13243E', dark: '#EAF2FC' },
-        accent: { light: '#2E5EB8', dark: '#BFD6F6' },
-      },
-      glass: { primary: { light: '#F4F8FD', dark: '#0C121B' } },
-      fluid: {
-        primary: { light: '#8FC4F0', dark: '#123A66' },
-        accent: { light: '#D6E9FB', dark: '#1E568C' },
-      },
-      glow: { primary: { light: '#FFFFFF', dark: '#FFFFFF' } },
-      critters: {
-        primary: { light: '#5B86C4', dark: '#96C4FF' },
-        accent: { light: '#C8E2FF', dark: '#4E7FB8' },
-      },
-      mesh: { primary: { light: '#3C64A0', dark: '#96C4FF' } },
-    },
-  },
-  {
-    id: 'crimson',
-    label: 'aqua.themeCrimson',
-    swatch: { light: '#C0392B', dark: '#F07A6A' },
-    channels: {
-      ink: {
-        primary: { light: '#3A1518', dark: '#FBE9E7' },
-        accent: { light: '#B3261E', dark: '#FF9E8F' },
-      },
-      glass: { primary: { light: '#FDF5F4', dark: '#180B0B' } },
-      fluid: {
-        primary: { light: '#F2A99E', dark: '#5C1512' },
-        accent: { light: '#FBDCD6', dark: '#8A2420' },
-      },
-      glow: { primary: { light: '#FFFFFF', dark: '#FFE6E0' } },
-      critters: {
-        primary: { light: '#C0504A', dark: '#FFA79B' },
-        accent: { light: '#FFD5CC', dark: '#8E3530' },
-      },
-      mesh: { primary: { light: '#A33A31', dark: '#FF9E8F' } },
-    },
-  },
-  {
-    id: 'jade',
-    label: 'aqua.themeJade',
-    swatch: { light: '#0F766E', dark: '#5EEAD4' },
-    channels: {
-      ink: {
-        primary: { light: '#0E2A27', dark: '#E2F6F2' },
-        accent: { light: '#0F766E', dark: '#5EEAD4' },
-      },
-      glass: { primary: { light: '#F2FBF8', dark: '#08120F' } },
-      fluid: {
-        primary: { light: '#9BDCC9', dark: '#0B3B33' },
-        accent: { light: '#D8F5EC', dark: '#125C50' },
-      },
-      glow: { primary: { light: '#FFFFFF', dark: '#E6FFF8' } },
-      critters: {
-        primary: { light: '#3E9A88', dark: '#7FE8D2' },
-        accent: { light: '#CFF3E9', dark: '#2C6E60' },
-      },
-      mesh: { primary: { light: '#24786A', dark: '#7FE8D2' } },
-    },
-  },
-  {
-    id: 'amber',
-    label: 'aqua.themeAmber',
-    swatch: { light: '#B45309', dark: '#FBBF24' },
-    channels: {
-      ink: {
-        primary: { light: '#33230C', dark: '#FBF1DE' },
-        accent: { light: '#B45309', dark: '#FBBF24' },
-      },
-      glass: { primary: { light: '#FDF9F1', dark: '#150F05' } },
-      fluid: {
-        primary: { light: '#F0CE95', dark: '#4B3410' },
-        accent: { light: '#FCEDD3', dark: '#77531A' },
-      },
-      glow: { primary: { light: '#FFFFFF', dark: '#FFF3DA' } },
-      critters: {
-        primary: { light: '#C08A2E', dark: '#FFD480' },
-        accent: { light: '#FBE9C8', dark: '#8A6520' },
-      },
-      mesh: { primary: { light: '#8A5B14', dark: '#FFD480' } },
-    },
-  },
-  {
-    id: 'violet',
-    label: 'aqua.themeViolet',
-    swatch: { light: '#6D28D9', dark: '#C4B5FD' },
-    channels: {
-      ink: {
-        primary: { light: '#251A3D', dark: '#F2ECFD' },
-        accent: { light: '#6D28D9', dark: '#C4B5FD' },
-      },
-      glass: { primary: { light: '#F8F5FE', dark: '#100A1C' } },
-      fluid: {
-        primary: { light: '#C3AEF2', dark: '#39205E' },
-        accent: { light: '#EBE1FC', dark: '#553188' },
-      },
-      glow: { primary: { light: '#FFFFFF', dark: '#F1E9FF' } },
-      critters: {
-        primary: { light: '#7C5CC4', dark: '#C4B5FD' },
-        accent: { light: '#E4DBFB', dark: '#5A4192' },
-      },
-      mesh: { primary: { light: '#5B3FA0', dark: '#C4B5FD' } },
-    },
-  },
-  {
-    id: 'mono',
-    label: 'aqua.themeMono',
-    swatch: { light: '#3F3F46', dark: '#D4D4D8' },
-    channels: {
-      ink: {
-        primary: { light: '#1C1C20', dark: '#F0F0F2' },
-        accent: { light: '#52525B', dark: '#A1A1AA' },
-      },
-      glass: { primary: { light: '#F7F7F8', dark: '#111113' } },
-      fluid: {
-        primary: { light: '#C6C6CB', dark: '#2E2E33' },
-        accent: { light: '#EAEAEC', dark: '#4A4A51' },
-      },
-      glow: { primary: { light: '#FFFFFF', dark: '#FFFFFF' } },
-      critters: {
-        primary: { light: '#707078', dark: '#C4C4CB' },
-        accent: { light: '#E2E2E6', dark: '#565660' },
-      },
-      mesh: { primary: { light: '#4A4A51', dark: '#C4C4CB' } },
-    },
-  },
-]
+function hsl(h: number, s: number, l: number): string {
+  const c = (1 - Math.abs(2 * l - 1)) * s
+  const x = c * (1 - Math.abs(((h % 360) / 60) % 2 - 1))
+  const m = l - c / 2
+  let r = 0
+  let g = 0
+  let b = 0
+  if (h < 60) { r = c; g = x } else if (h < 120) { r = x; g = c }
+  else if (h < 180) { g = c; b = x } else if (h < 240) { g = x; b = c }
+  else if (h < 300) { r = x; b = c } else { r = c; b = x }
+  const hex = (v: number): string => Math.round((v + m) * 255).toString(16).padStart(2, '0')
+  return `#${hex(r)}${hex(g)}${hex(b)}`
+}
 
 /**
- * The channels a preset drives by default.
+ * Resolve one seed into a complete theme.
  *
- * All of them: choosing a theme and then finding half of it missing reads as a
- * broken theme. Every one is switchable, so a reader who wants the water only turns
- * the rest off and keeps their own ink.
+ * Every derived colour is a function of the seed's hue and its two ink colours, so
+ * the board, the glow and the fish always agree with the text instead of having
+ * been picked separately and slowly drifting apart.
+ * @param seed - the one-line source row.
+ * @returns the resolved theme.
  */
+function build(seed: ThemeSeed): ThemePreset {
+  const h = ((seed.hue % 360) + 360) % 360
+  // The water: a mid-bright wash on light, a deep one on dark. Two stops so the
+  // board has a direction rather than being one flat colour.
+  const waterLight = hsl(h, 0.55, 0.78)
+  const waterLight2 = hsl(h, 0.42, 0.9)
+  const waterDark = hsl(h, 0.55, 0.22)
+  const waterDark2 = hsl(h, 0.5, 0.33)
+  // The glass: the board's own hue pushed almost to neutral, so a theme tints the
+  // material without turning the card into a coloured slab.
+  const glassLight = hsl(h, 0.18, 0.975)
+  const glassDark = hsl(h, 0.14, 0.075)
+  // The glow is a specular highlight, so it is a pale version of the accent rather
+  // than the accent: a fully saturated glow reads as a lamp, not as light.
+  const glowLight = '#FFFFFF'
+  const glowDark = hsl(h, 0.7, 0.94)
+  const fishLight = hsl(h, 0.42, 0.55)
+  const fishDark = hsl(h, 0.72, 0.76)
+  const fishAccentLight = hsl(h, 0.4, 0.88)
+  const fishAccentDark = hsl(h, 0.45, 0.5)
+  const meshLight = hsl(h, 0.45, 0.4)
+  const meshDark = hsl(h, 0.72, 0.76)
+  return {
+    id: seed.id,
+    label: seed.label,
+    swatch: { light: seed.accentLight, dark: seed.accentDark },
+    channels: {
+      ink: {
+        primary: { light: seed.inkLight, dark: seed.inkDark },
+        accent: { light: seed.accentLight, dark: seed.accentDark },
+      },
+      glass: { primary: { light: glassLight, dark: glassDark } },
+      fluid: {
+        primary: { light: waterLight, dark: waterDark },
+        accent: { light: waterLight2, dark: waterDark2 },
+      },
+      glow: { primary: { light: glowLight, dark: glowDark } },
+      critters: {
+        primary: { light: fishLight, dark: fishDark },
+        accent: { light: fishAccentLight, dark: fishAccentDark },
+      },
+      mesh: { primary: { light: meshLight, dark: meshDark } },
+    },
+  }
+}
+
+/** Every theme, in the order the page lists them. */
+export const THEME_PRESETS: readonly ThemePreset[] = THEME_SEEDS.map(build)
+
+/** Every channel on by default: choosing a theme and finding half of it missing
+ *  reads as a broken theme. */
 export const THEME_CHANNEL_DEFAULTS: Record<ThemeChannel, boolean> = {
   ink: true,
   glass: true,
@@ -223,7 +187,7 @@ export const THEME_CHANNEL_DEFAULTS: Record<ThemeChannel, boolean> = {
   mesh: true,
 }
 
-/** One channel's switch state, per scheme. */
+/** Which channels the preset drives, and which panes take its ink. */
 export interface ThemeSettings {
   /** The chosen preset, or '' for none (every channel is then off). */
   preset: string
@@ -234,8 +198,7 @@ export interface ThemeSettings {
    *
    * A pane that is off keeps whatever colour was set by hand on the text page —
    * preserved, not cleared — so switching a theme off gives back the previous
-   * colours instead of the shipped ones. That is the whole reason the manual value
-   * and the preset value are stored separately.
+   * colours instead of the shipped ones.
    */
   regions: Record<InkRegion, boolean>
 }
@@ -298,10 +261,6 @@ export function channelOn(settings: ThemeSettings, channel: ThemeChannel): boole
 
 /**
  * The colour a channel paints, or '' when the preset does not drive it.
- *
- * One function rather than a property lookup at each call site: every consumer has
- * to make the same two checks (is there a preset, is this channel on), and getting
- * one of them wrong paints a colour the reader switched off.
  * @param settings - the stored theme settings.
  * @param channel - which channel.
  * @param scheme - which scheme is painting.
@@ -339,4 +298,36 @@ export function regionInkOf(
   if (settings.preset === '' || settings.channels.ink === false) return ''
   if (settings.regions[id] === false) return ''
   return channelColour(settings, 'ink', scheme, accent)
+}
+
+/**
+ * The token overrides one theme's ink produces.
+ *
+ * Primary and secondary take the body ink; tertiary and caption are mixed a step
+ * towards the accent, which is what keeps the explanatory lines in the same family
+ * as the prose instead of turning them grey; the link token takes the accent
+ * outright. The brand token is deliberately absent — a brand fill that went orange
+ * would recolour every primary button on the page.
+ * @param settings - the stored theme settings.
+ * @returns the override table, empty when the ink channel is off.
+ */
+export function inkTokens(settings: ThemeSettings): Record<string, Pair> {
+  if (!channelOn(settings, 'ink')) return {}
+  const preset = presetOf(settings.preset)
+  if (preset === null) return {}
+  const body = preset.channels.ink.primary
+  const accent = preset.channels.ink.accent ?? preset.channels.ink.primary
+  const mix = (share: number): Pair => ({
+    light: `color-mix(in srgb, ${body.light} ${share}%, ${accent.light})`,
+    dark: `color-mix(in srgb, ${body.dark} ${share}%, ${accent.dark})`,
+  })
+  return {
+    '--dsw-alias-label-primary': body,
+    '--dsw-alias-label-primary-bluish': body,
+    '--dsw-alias-label-primary-dimmed': body,
+    '--dsw-alias-label-secondary': mix(82),
+    '--dsw-alias-label-tertiary': mix(66),
+    '--dsw-alias-label-caption': mix(58),
+    '--dsw-alias-link': accent,
+  }
 }

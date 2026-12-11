@@ -9,7 +9,7 @@ import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-cli
 // Type-only: pulls the `settings.general.item` SlotMap merge.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { createAquaRowStore } from './settings-store.ts'
-import type { AquaScheme } from './theme-layer.ts'
+import type { AquaScheme, BackdropSource } from './theme-layer.ts'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { PressRegion, RegionMode } from './region-tuning.ts'
 import type { FontRole, ImportedFont, WeightRole } from './typography.ts'
@@ -34,7 +34,7 @@ export interface AquaPageInjected {
   /** Switch DSH's own appearance preference. */
   setPreference: (value: 'light' | 'dark' | 'system') => void
   /** Set the backdrop source. */
-  setBackground: (value: 'fluid' | 'wallpaper') => void
+  setBackground: (value: BackdropSource) => void
   /** Set a scheme's wallpaper image (a data URL, `idb:` blob, or `fsa:` handle). */
   setWallpaper: (value: string, scheme?: AquaScheme) => void
   /** Set the particle-whale flag. */
@@ -85,8 +85,6 @@ export interface AquaPageInjected {
   setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
-  /** Pick the ink palette the page paints its text with. */
-  setPalette: (id: string) => void
   /** Give the conversation its own ink, or hand it back to the palette. */
   setChatInk: (mode: TextSettings['chatInk']) => void
   /** Set the conversation ink for one scheme. */

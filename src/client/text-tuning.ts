@@ -23,116 +23,11 @@
 import type { EffectScheme } from './effect-tuning.ts'
 import { REGION_IDS, type PressRegion } from './region-tuning.ts'
 
-/** One ink palette: a body colour and one accent, each per scheme. */
-export interface TextPalette {
-  /** Stable id; also the stored value. */
-  id: string
-  /** Locale key for its name. */
-  label: string
-  /** Body ink. */
-  primary: Record<EffectScheme, string>
-  /** Link and emphasis ink. */
-  accent: Record<EffectScheme, string>
-}
-
-/**
- * The ink a page paints its text with.
- *
- * `theme` is the shipped deep-sea ink and means "write no override at all", so it
- * costs nothing and cannot drift from the token table. The rest are pairs chosen
- * against this skin's surfaces: each one keeps body contrast above 7:1 on its own
- * scheme's glass and keeps the accent distinguishable from the body ink, because
- * an accent that matches the body is an accent nobody sees.
- */
-export const TEXT_PALETTES: readonly TextPalette[] = [
-  {
-    id: 'ink',
-    label: 'aqua.paletteInk',
-    primary: { light: '#1B1B1F', dark: '#F2F2F5' },
-    accent: { light: '#C2410C', dark: '#FB923C' },
-  },
-  {
-    id: 'navy',
-    label: 'aqua.paletteNavy',
-    primary: { light: '#13243E', dark: '#EAF2FC' },
-    accent: { light: '#B45309', dark: '#FBBF24' },
-  },
-  {
-    id: 'forest',
-    label: 'aqua.paletteForest',
-    primary: { light: '#16302A', dark: '#E4F5EE' },
-    accent: { light: '#15803D', dark: '#4ADE80' },
-  },
-  {
-    id: 'sepia',
-    label: 'aqua.paletteSepia',
-    primary: { light: '#33261A', dark: '#F5EBDD' },
-    accent: { light: '#9A3412', dark: '#FDBA74' },
-  },
-  {
-    id: 'violet',
-    label: 'aqua.paletteViolet',
-    primary: { light: '#2A2140', dark: '#EFE9FB' },
-    accent: { light: '#6D28D9', dark: '#C4B5FD' },
-  },
-  {
-    id: 'rose',
-    label: 'aqua.paletteRose',
-    primary: { light: '#3A1F2B', dark: '#FCE8EF' },
-    accent: { light: '#BE123C', dark: '#FDA4AF' },
-  },
-  {
-    id: 'celadon',
-    label: 'aqua.paletteCeladon',
-    primary: { light: '#1D3330', dark: '#E3F2EF' },
-    accent: { light: '#0F766E', dark: '#5EEAD4' },
-  },
-  {
-    id: 'graphite',
-    label: 'aqua.paletteGraphite',
-    primary: { light: '#26282B', dark: '#E8EAED' },
-    accent: { light: '#475569', dark: '#94A3B8' },
-  },
-]
-
-/** The palette that writes nothing: the shipped deep-sea ink. */
-export const TEXT_SCHEME_FOLLOW = 'theme'
-
-/**
- * The tokens one palette drives.
- *
- * Primary and secondary take the body ink; tertiary and caption are mixed a step
- * towards the accent, which is what keeps the explanatory lines in the same
- * family as the prose instead of turning them grey; the link token takes the
- * accent outright. The brand token is deliberately absent — a brand fill that
- * went orange would recolour every primary button on the page.
- * @param id - palette id.
- * @returns the override table, or an empty one for the shipped ink.
- */
-export function paletteTokens(id: string): Record<string, { light: string; dark: string }> {
-  if (id === TEXT_SCHEME_FOLLOW) return {}
-  const palette = TEXT_PALETTES.find(entry => entry.id === id)
-  if (palette === undefined) return {}
-  const mix = (share: number): { light: string; dark: string } => ({
-    light: `color-mix(in srgb, ${palette.primary.light} ${share}%, ${palette.accent.light})`,
-    dark: `color-mix(in srgb, ${palette.primary.dark} ${share}%, ${palette.accent.dark})`,
-  })
-  return {
-    '--dsw-alias-label-primary': palette.primary,
-    '--dsw-alias-label-primary-bluish': palette.primary,
-    '--dsw-alias-label-primary-dimmed': palette.primary,
-    '--dsw-alias-label-secondary': mix(82),
-    '--dsw-alias-label-tertiary': mix(66),
-    '--dsw-alias-label-caption': mix(58),
-    '--dsw-alias-link': palette.accent,
-  }
-}
-
 /**
  * Tokens an explanatory-ink override drives.
  *
- * Only the two the small copy actually uses: darkening these two leaves the prose
- * alone, which is the whole point of a separate knob.
+ * Only the two the small copy uses: darkening these two leaves the prose alone,
+ * which is the whole point of a separate knob.
  * @param ink - a `{ light, dark }` pair.
  * @returns the override table.
  */
@@ -274,8 +169,6 @@ export type InkChoice = 'follow' | 'custom'
 
 /** Everything the text page stores. */
 export interface TextSettings {
-  /** Palette id, or {@link TEXT_SCHEME_FOLLOW}. */
-  palette: string
   /** The conversation's own ink, when it does not follow the palette. */
   chatInk: InkChoice
   chatInkLight: string
@@ -297,7 +190,6 @@ export interface TextSettings {
 
 /** The shipped text settings: every knob at the value that changes nothing. */
 export const TEXT_DEFAULTS: TextSettings = {
-  palette: TEXT_SCHEME_FOLLOW,
   chatInk: 'follow',
   chatInkLight: '#13243E',
   chatInkDark: '#EAF2FC',

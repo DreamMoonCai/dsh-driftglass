@@ -1,6 +1,23 @@
 # Changelog
 
 ## Unreleased
+- The 查看 pill is visible again. 0.2.3-alpha.4 moved it into a shared primitive
+  with ONE hashed class and no stem, so the rule that keyed off `inspectButton`
+  matched nothing and the pill kept the host's opaque plate. It is now found by
+  where it sits — the only `<button>` that is a direct child of a row body wrapper
+  — with the stem kept as a hedge. The floating placement (a row with a details
+  body) gets a denser plate of its own: it covers the output, and the frost the
+  in-flow pill uses let the text run through it.
+- The exit-code capsule gets a plate. It is the shared `Tag` at `tone='neutral'`,
+  which paints `--dsw-alias-bg-module-platform`; this skin resolves that alias to a
+  34% wash, so the capsule let the row's own text run under it. Addressed by the
+  row it sits in, and only when it carries a dot, so no status chip of the same
+  shape is caught.
+- The font dropdown renders as the skin's control. The skin sets
+  `appearance: base-select` on every `<select>` so the popup can be frosted, which
+  makes the trigger a two-part control; the page's own `.fontSelect` pinned a 26px
+  height and zero padding on top of it, which clipped the picker icon and let the
+  popup fall back to the OS menu.
 - The submenu-hold card carries a sample: the pointer drifts onto a row, the row
   opens, the click leaves it open, and only the second click closes it. A still
   picture cannot show a click, so the sequence replays on a loop.

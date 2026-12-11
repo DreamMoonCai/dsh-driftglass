@@ -13,6 +13,8 @@
  */
 
 /** Tabs the page can show; kept in step with `panel-page.tsx`'s PAGES table. */
+import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
+
 export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'theme' | 'text'
 
 /** The four storage keys. */
@@ -93,6 +95,9 @@ export type PaneId =
   // The backdrop library: not a region of the window, but it is shown in the same
   // rail and has to remember being open the same way.
   | 'library'
+  // One per pane of the window: the text page opens a pane's ink settings the same
+  // way the press page opens its tilt settings.
+  | `ink:${InkRegion}`
 
 /**
  * The pane that was open when the page was last visited.
@@ -106,6 +111,7 @@ export function loadPaneOpen(): PaneId | null {
   const known: readonly string[] = [
     'whale', 'critters', 'mesh', 'spotlight', 'press',
     'sidebar', 'rightbar', 'composer', 'header', 'env', 'library',
+    ...INK_REGIONS.map(id => `ink:${id}`),
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null
 }

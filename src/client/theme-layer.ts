@@ -63,6 +63,7 @@ import {
   THEME_DEFAULTS,
   channelColour,
   channelOn,
+  inkTokens,
   normaliseTheme,
   presetOf,
   regionInkOf,
@@ -74,14 +75,11 @@ import {
   INK_REGIONS,
   LINE_HEIGHT,
   TEXT_DEFAULTS,
-  TEXT_PALETTES,
-  TEXT_SCHEME_FOLLOW,
   chatInkOf,
   clampLineHeight,
   hintInkTokens,
   markdownShorthands,
   normaliseRegionWeight,
-  paletteTokens,
   type InkChoice,
   type InkRegion,
   type RegionWeight,
@@ -288,6 +286,15 @@ function writeEnabled(value: boolean): void {
 /** Color scheme a wallpaper slot belongs to. */
 export type AquaScheme = 'light' | 'dark'
 
+/**
+ * Which backdrop paints.
+ *
+ * `image` and `video` are separate modes rather than one `wallpaper`: a picture
+ * already chosen should not switch to the film branch because a film was picked
+ * later, and the library only has to list the kind the reader asked for.
+ */
+export type BackdropSource = 'fluid' | 'image' | 'video'
+
 /** One scheme's wallpaper: the media plus its tuning knobs. */
 export interface AquaWallpaperSettings {
   /** Image data URL, `idb:<id>` / `fsa:<name>` video marker, or '' (unset). */
@@ -330,7 +337,7 @@ export interface AquaSettings {
    */
   bgBrightness: Record<AquaScheme, number>
   /** Backdrop source: the living fluid board or a custom wallpaper. */
-  background: 'fluid' | 'wallpaper'
+  background: BackdropSource
   /** Per-scheme wallpapers: light mode draws one, dark mode the other. */
   wallpapers: Record<AquaScheme, AquaWallpaperSettings>
   /** Particle whale in the chat area center (the harness hero fish). */
@@ -617,15 +624,11 @@ function readText(): TextSettings {
   } catch {
     /* a corrupt blob falls back to the shipped values */
   }
-  const palette = typeof stored.palette === 'string' && TEXT_PALETTES.some(entry => entry.id === stored.palette)
-    ? stored.palette
-    : TEXT_SCHEME_FOLLOW
   const ink = (value: unknown, fallback: string): string =>
     typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback
   const hint = (stored.hintInk ?? {}) as Partial<Record<EffectScheme, string>>
   const regions = (stored.regions ?? {}) as Partial<Record<InkRegion, unknown>>
   return {
-    palette,
     chatInk: stored.chatInk === 'custom' ? 'custom' : 'follow',
     chatInkLight: ink(stored.chatInkLight, TEXT_DEFAULTS.chatInkLight),
     chatInkDark: ink(stored.chatInkDark, TEXT_DEFAULTS.chatInkDark),
@@ -792,16 +795,22 @@ function writeSetting(key: NumericKey, value: number): void {
 }
 
 /** Read the backdrop source ('fluid' or 'wallpaper'). */
-function readBackground(): 'fluid' | 'wallpaper' {
+function readBackground(): BackdropSource {
   try {
-    return localStorage.getItem(BACKGROUND_KEY) === 'wallpaper' ? 'wallpaper' : 'fluid'
+    const raw = localStorage.getItem(BACKGROUND_KEY)
+    if (raw === 'image' || raw === 'video') return raw
+    // The one-mode era stored 'wallpaper'. It painted whatever the slot held, and
+    // every slot that era left behind also wrote that key, so the legacy value is
+    // read as the picture mode; a film slot keeps working because the live source is
+    // resolved from the media as well.
+    return raw === 'wallpaper' ? 'image' : 'fluid'
   } catch {
     return 'fluid'
   }
 }
 
 /** Persist the backdrop source. */
-function writeBackground(value: 'fluid' | 'wallpaper'): void {
+function writeBackground(value: BackdropSource): void {
   try {
     localStorage.setItem(BACKGROUND_KEY, value)
   } catch {
@@ -1309,10 +1318,13 @@ export class AquaLayer {
   }
 
   /** Effective backdrop: a scheme without a wallpaper falls back to fluid. */
-  private backdrop(): 'fluid' | 'wallpaper' {
-    return this.settings.background === 'wallpaper' && this.settings.wallpapers[this.scheme()].image !== ''
-      ? 'wallpaper'
-      : 'fluid'
+  private backdrop(): BackdropSource {
+    const source = this.settings.background
+    if (source === 'fluid') return 'fluid'
+    // A mode with an empty slot has nothing to paint, so the board takes over. The
+    // ONE-mode era stored 'wallpaper', which meant "the slot decides".
+    if (this.settings.wallpapers[this.scheme()].image === '') return 'fluid'
+    return source
   }
 
   /** Rewrite one scheme's wallpaper slot and persist it. */
@@ -1452,7 +1464,7 @@ export class AquaLayer {
   }
 
   /** Set the backdrop source (fluid board or custom wallpaper). */
-  setBackground(value: 'fluid' | 'wallpaper'): void {
+  setBackground(value: BackdropSource): void {
     if (value === this.settings.background) return
     this.settings.background = value
     writeBackground(value)
@@ -1677,20 +1689,6 @@ export class AquaLayer {
   }
 
   /**
-   * Pick the ink palette the page paints its text with.
-   * @param id - a palette id, or {@link TEXT_SCHEME_FOLLOW} for the shipped ink.
-   */
-  setPalette(id: string): void {
-    if (this.settings.text.palette === id) return
-    this.settings = { ...this.settings, text: { ...this.settings.text, palette: id } }
-    writeText(this.settings.text)
-    // The palette is a token layer, so it has to be re-registered rather than
-    // written as a property: the override stack is what ranks it against the
-    // layer's own alias table.
-    if (this.enabled) this.applyTokens()
-  }
-
-  /**
    * Give the conversation its own ink, or hand it back to the palette.
    * @param mode - 'custom' to use the two colours, 'follow' to drop the override.
    */
@@ -1860,7 +1858,7 @@ export class AquaLayer {
       // A slot with no media has nothing to paint, so the board takes over. Doing
       // it here rather than leaving the backdrop on an empty slot is what keeps the
       // page from going blank.
-      if (this.settings.background === 'wallpaper') {
+      if (this.settings.background !== 'fluid') {
         this.settings.background = 'fluid'
         writeBackground('fluid')
       }
@@ -1944,6 +1942,10 @@ export class AquaLayer {
     this.applyTokens()
     this.applyText()
     this.applyThemeColours()
+    // The effect properties are written by ONE function, and this is what makes the
+    // theme's colours reach them: a second writer here is how a themed glow ended up
+    // overridden by the effect pane's own "not custom, so remove it" pass.
+    this.applyEffectTuning()
   }
 
   /** The channel colours the sheet and the controllers read. */
@@ -1965,18 +1967,9 @@ export class AquaLayer {
     const glass = channelColour(this.settings.theme, 'glass', scheme)
     if (glass === '') style.removeProperty('--dsh-aqua-theme-glass')
     else style.setProperty('--dsh-aqua-theme-glass', glass)
-    // Glow, fish and mesh are the effect properties the controllers already read,
-    // written here so the preset and the effect panes cannot disagree: whichever
-    // was set last wins, and a channel that is off hands the property back.
-    const glow = channelColour(this.settings.theme, 'glow', scheme)
-    if (glow === '') style.removeProperty('--dsh-aqua-glow-color')
-    else style.setProperty('--dsh-aqua-glow-color', glow)
-    const critter = channelColour(this.settings.theme, 'critters', scheme)
-    if (critter === '') style.removeProperty('--dsh-aqua-critter-color')
-    else style.setProperty('--dsh-aqua-critter-color', critter)
-    const mesh = channelColour(this.settings.theme, 'mesh', scheme)
-    if (mesh === '') style.removeProperty('--dsh-aqua-mesh-color')
-    else style.setProperty('--dsh-aqua-mesh-color', mesh)
+    // Glow, fish and mesh are NOT written here: applyEffectTuning owns them and
+    // consults the theme first. Writing them in two places is what made a themed
+    // glow look inert — the effect pane's own pass removed the property right after.
     // The fluid board itself: the shader takes colours, not properties.
     this.applyFluidPalettes()
   }
@@ -2136,7 +2129,7 @@ export class AquaLayer {
     }
     // Mirror the wallpaper state onto <html> so the stylesheet can scope
     // video-mode readability rules (bubble plates) without touching the app.
-    const wallpaperOn = backdrop === 'wallpaper'
+    const wallpaperOn = backdrop !== 'fluid'
     // The grid is drawn at a whisper over the fluid board; on a picture or a
     // film it competes with real imagery, so it takes a small gain there.
     this.meshHandle?.setBackdrop(wallpaperOn)
@@ -2262,7 +2255,7 @@ export class AquaLayer {
    */
   private isCurrentImageLoad(img: HTMLImageElement, marker: string, loadId: number): boolean {
     return this.imageLoadId === loadId && this.enabled && img.isConnected
-      && this.backdrop() === 'wallpaper'
+      && this.backdrop() !== 'fluid'
       && this.settings.wallpapers[this.scheme()].image === marker
   }
 
@@ -2292,7 +2285,7 @@ export class AquaLayer {
   /** Ignore loads superseded by a backdrop switch, replacement, or unmount. */
   private isCurrentVideoLoad(video: HTMLVideoElement, marker: string, loadId: number): boolean {
     return this.videoLoadId === loadId && this.enabled && video.isConnected
-      && this.backdrop() === 'wallpaper' && this.settings.wallpapers[this.scheme()].image === marker
+      && this.backdrop() !== 'fluid' && this.settings.wallpapers[this.scheme()].image === marker
   }
 
   /** The wallpaper plays as a plain <video> element (the browser's own
@@ -2349,37 +2342,16 @@ export class AquaLayer {
     const text = this.settings.text
     const theme = this.settings.theme
     const layers: ThemeTokenOverrides[] = [AQUA_TOKEN_OVERRIDES]
-    // The preset's ink next, so a theme recolours the text even when the reader
-    // never opened the text page; the manual palette goes on top of it, because a
-    // colour somebody picked by hand is the most specific statement there is.
-    if (channelOn(theme, 'ink')) {
-      const preset = presetOf(theme.preset)
-      if (preset !== null) {
-        const ink = preset.channels.ink
-        const accent = ink.accent ?? ink.primary
-        const mix = (share: number): { light: string; dark: string } => ({
-          light: `color-mix(in srgb, ${ink.primary.light} ${share}%, ${accent.light})`,
-          dark: `color-mix(in srgb, ${ink.primary.dark} ${share}%, ${accent.dark})`,
-        })
-        layers.push({
-          '--dsw-alias-label-primary': ink.primary,
-          '--dsw-alias-label-primary-bluish': ink.primary,
-          '--dsw-alias-label-primary-dimmed': ink.primary,
-          '--dsw-alias-label-secondary': mix(82),
-          '--dsw-alias-label-tertiary': mix(66),
-          '--dsw-alias-label-caption': mix(58),
-          '--dsw-alias-link': accent,
-        })
-      }
-    }
-    const palette = paletteTokens(text.palette)
-    if (Object.keys(palette).length > 0) layers.push(palette)
+    // The theme's ink. A manual palette no longer sits on top: the theme list IS
+    // the ink list now, so a colour somebody picked by hand is a theme they chose.
+    const ink = inkTokens(theme)
+    if (Object.keys(ink).length > 0) layers.push(ink)
     const hintLight = text.hintInk.light
     const hintDark = text.hintInk.dark
     if (hintLight !== '' || hintDark !== '') {
       // A missing half means that scheme keeps the palette's own hint ink, so
       // the pair is completed from it rather than from a guess.
-      const base = paletteTokens(text.palette)
+      const base = inkTokens(this.settings.theme)
       const fallback = base['--dsw-alias-label-tertiary']
       layers.push(hintInkTokens({
         light: hintLight !== '' ? hintLight : (fallback?.light ?? '#5D7696'),
@@ -2697,7 +2669,7 @@ export class AquaLayer {
       this.meshHandle = mountMesh(ambient, this.dark)
       // Mounted after the page has already resolved a backdrop, so the first
       // frame must be told which one it is painting over.
-      this.meshHandle.setBackdrop(this.backdrop() === 'wallpaper')
+      this.meshHandle.setBackdrop(this.backdrop() !== 'fluid')
     } else {
       this.meshHandle?.dispose()
       this.meshHandle = undefined

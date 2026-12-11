@@ -220,10 +220,6 @@ export function apply(ctx: ClientContext): void {
         layer.setHintOpacity(value, scheme)
         sync()
       },
-      setPalette: (id) => {
-        layer.setPalette(id)
-        sync()
-      },
       setChatInk: (mode) => {
         layer.setChatInk(mode)
         sync()

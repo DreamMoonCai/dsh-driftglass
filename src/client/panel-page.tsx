@@ -22,10 +22,12 @@ import { CrittersSample, MeshSample, PressSample, SpotlightSample } from './live
 import { useColumnCollapse } from './side-sheet.tsx'
 import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
+import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import { RegionPane } from './region-pane.tsx'
 import { MediaLibraryPane } from './media-pane.tsx'
 import { TextPage } from './text-page.tsx'
+import { InkPane } from './ink-pane.tsx'
 import { ThemePage } from './theme-page.tsx'
 import { regionHintKey, regionLabelKey } from './ui-map.tsx'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
@@ -53,6 +55,8 @@ export interface AquaPageActions {
   openRegionPane: (id: PressRegion) => void
   /** Open the backdrop library drawer. */
   openLibrary: () => void
+  /** Open one pane's text settings. */
+  openInkPane: (id: InkRegion) => void
 }
 
 /** One page in the tab strip. */
@@ -74,7 +78,7 @@ const PAGES: readonly PageDef[] = [
   { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: (props, pageActions) => <AmbientPage {...props} pageActions={pageActions} /> },
   { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: (props, pageActions) => <HoverPage {...props} pageActions={pageActions} /> },
   { id: 'theme', label: 'aqua.tabTheme', subtitle: 'aqua.subTheme', render: props => <ThemePage {...props} /> },
-  { id: 'text', label: 'aqua.tabText', subtitle: 'aqua.subText', render: props => <TextPage {...props} /> },
+  { id: 'text', label: 'aqua.tabText', subtitle: 'aqua.subText', render: (props, pageActions) => <TextPage {...props} pageActions={pageActions} /> },
 ]
 
 /**
@@ -153,6 +157,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openPressPane: () => { setPane('press') },
     openRegionPane: (id) => { setPane(id) },
     openLibrary: () => { setPane('library') },
+    openInkPane: (id) => { setPane(`ink:${id}`) },
   }
   const closePane = (): void => { setPane(null) }
 
@@ -272,6 +277,19 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
               hint={t(regionHintKey(id) as AquaLocaleKey)}
             />
           ))}
+          {/* One ink pane per window region: the text page's map opens these, the
+              same way the press page's map opens the tilt panes. */}
+          {INK_REGIONS.map(id => (
+            <InkPane
+              key={id}
+              {...props}
+              id={id}
+              open={pane === `ink:${id}`}
+              onClose={closePane}
+              title={t(regionLabelKey(id) as AquaLocaleKey)}
+              hint={t(regionHintKey(id) as AquaLocaleKey)}
+            />
+          ))}
           {/* The backdrop library shares the rail: it is the same kind of
               side panel as a region's settings, and a modal would block the
               preview it is choosing for. */}
@@ -280,6 +298,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             open={pane === 'library'}
             onClose={closePane}
             scheme={props.useStore(s => s.dark) ? 'dark' : 'light'}
+            mode={props.useStore(s => s.background) === 'video' ? 'video' : 'image'}
           />
         </>
       )}

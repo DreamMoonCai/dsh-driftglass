@@ -62,10 +62,11 @@ function state(overrides: Record<string, unknown> = {}) {
       hintInk: { light: '', dark: '' },
       hintFamily: '',
       regions: {
-        sidebar: { body: 0, heading: 0 },
-        header: { body: 0, heading: 0 },
-        chat: { body: 0, heading: 0 },
-        composer: { body: 0, heading: 0 },
+        sidebar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        rightbar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        composer: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        header: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        env: { body: 0, heading: 0, ink: { light: '', dark: '' } },
       },
       lineHeight: 1.5,
     },
@@ -165,19 +166,22 @@ describe('the material page', () => {
 })
 
 describe('the backdrop page', () => {
-  it('shows the two source cards and each one description', () => {
+  it('shows the three source cards and each one description', () => {
+    // Three, not two: a film is not a picture and takes different knobs, which the
+    // old fluid-vs-wallpaper split hid.
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
     expect(screen.getByRole('button', { name: new RegExp(zh['aqua.backgroundFluid']) })).toBeTruthy()
     expect(screen.getByText(zh['aqua.backgroundFluidDesc'])).toBeTruthy()
-    expect(screen.getByText(zh['aqua.backgroundWallpaperDesc'])).toBeTruthy()
+    expect(screen.getByText(zh['aqua.backgroundImageDesc'])).toBeTruthy()
+    expect(screen.getByText(zh['aqua.backgroundVideoDesc'])).toBeTruthy()
   })
 
   it('writes the source through the injected setter', () => {
     const { setBackground } = renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(zh['aqua.backgroundWallpaper']) }))
-    expect(setBackground).toHaveBeenCalledWith('wallpaper')
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(zh['aqua.backgroundVideo']) }))
+    expect(setBackground).toHaveBeenCalledWith('video')
   })
 
   it('shows the fluid knobs only on the fluid branch', () => {
@@ -196,7 +200,7 @@ describe('the backdrop page', () => {
       .getByRole('button', { name: zh['aqua.appearanceSystem'] })).toBeTruthy()
 
     cleanup()
-    renderPage({ background: 'wallpaper' })
+    renderPage({ background: 'image' })
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
     expect(screen.getByRole('group', { name: zh['aqua.appearance'] })).toBeTruthy()
   })
@@ -209,14 +213,14 @@ describe('the backdrop page', () => {
   })
 
   it('writes the appearance preference through the theme service setter', () => {
-    const { setPreference } = renderPage({ background: 'wallpaper' })
+    const { setPreference } = renderPage({ background: 'image' })
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
     fireEvent.click(screen.getByRole('button', { name: zh['aqua.appearanceDark'] }))
     expect(setPreference).toHaveBeenCalledWith('dark')
   })
 
   it('passes the painted scheme with the brightness, so the other one keeps its value', () => {
-    const { setBgBrightness } = renderPage({ background: 'wallpaper', dark: true, bgBrightness: { light: 50, dark: 40 } })
+    const { setBgBrightness } = renderPage({ background: 'image', dark: true, bgBrightness: { light: 50, dark: 40 } })
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
     // The knob lives in the scheme's own wallpaper block, next to blur and
     // frost, so it names its scheme on every write.
@@ -226,7 +230,7 @@ describe('the backdrop page', () => {
   })
 
   it('shows only the slot of the scheme that paints the page', () => {
-    renderPage({ background: 'wallpaper', dark: true })
+    renderPage({ background: 'image', dark: true })
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
     // One block, marked in use: with two blocks the user edits a slot whose
     // effect they cannot see.
@@ -235,7 +239,7 @@ describe('the backdrop page', () => {
   })
 
   it('sits the brightness knob with the media knobs it acts on', () => {
-    renderPage({ background: 'wallpaper' })
+    renderPage({ background: 'image' })
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
     const slot = screen.getByRole('group', { name: zh['aqua.wallpaperLight'] })
     expect(within(slot).getByLabelText(zh['aqua.bgBrightness'])).toBeTruthy()

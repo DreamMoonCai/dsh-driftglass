@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, SubmenuSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
+import { syncWallpaperUrl } from './media-library.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
@@ -151,32 +152,22 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
       <section className={css.section} data-dsh-theme-card>
         <div className={css.sectionTitle}>{t('aqua.backdropPick')}</div>
         <div className={css.choices}>
-          <button
-            type="button"
-            className={background === 'fluid' ? css.choiceActive : css.choice}
-            aria-pressed={background === 'fluid'}
-            onClick={() => { setBackground('fluid') }}
-          >
-            <span className={css.choiceIcon}><FluidIcon /></span>
-            <span className={css.choiceText}>
-              <span className={css.choiceTitle}>{t('aqua.backgroundFluid')}</span>
-              <span className={css.choiceDesc}>{t('aqua.backgroundFluidDesc')}</span>
-            </span>
-            {background === 'fluid' && <span className={css.choiceMark}><SelectedIcon /></span>}
-          </button>
-          <button
-            type="button"
-            className={background === 'wallpaper' ? css.choiceActive : css.choice}
-            aria-pressed={background === 'wallpaper'}
-            onClick={() => { setBackground('wallpaper') }}
-          >
-            <span className={css.choiceIcon}><WallpaperIcon /></span>
-            <span className={css.choiceText}>
-              <span className={css.choiceTitle}>{t('aqua.backgroundWallpaper')}</span>
-              <span className={css.choiceDesc}>{t('aqua.backgroundWallpaperDesc')}</span>
-            </span>
-            {background === 'wallpaper' && <span className={css.choiceMark}><SelectedIcon /></span>}
-          </button>
+          {BACKDROPS.map(entry => (
+            <button
+              key={entry.id}
+              type="button"
+              className={background === entry.id ? css.choiceActive : css.choice}
+              aria-pressed={background === entry.id}
+              onClick={() => { setBackground(entry.id) }}
+            >
+              <span className={css.choiceIcon}>{entry.icon}</span>
+              <span className={css.choiceText}>
+                <span className={css.choiceTitle}>{t(entry.title)}</span>
+                <span className={css.choiceDesc}>{t(entry.desc)}</span>
+              </span>
+              {background === entry.id && <span className={css.choiceMark}><SelectedIcon /></span>}
+            </button>
+          ))}
         </div>
       </section>
 
@@ -232,7 +223,7 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
         </section>
       )}
 
-      {background === 'wallpaper' && (
+      {(background === 'image' || background === 'video') && (
         <WallpaperSlot
           scheme={activeScheme}
           value={wallpapers[activeScheme]}
@@ -270,6 +261,21 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
       </section>
     </>
   )
+}
+
+/** The three backdrops, each with the card that explains what it configures. */
+const BACKDROPS = [
+  { id: 'fluid' as const, title: 'aqua.backgroundFluid' as const, desc: 'aqua.backgroundFluidDesc' as const, icon: <FluidIcon /> },
+  { id: 'image' as const, title: 'aqua.backgroundImage' as const, desc: 'aqua.backgroundImageDesc' as const, icon: <WallpaperIcon /> },
+  { id: 'video' as const, title: 'aqua.backgroundVideo' as const, desc: 'aqua.backgroundVideoDesc' as const, icon: <FilmIcon /> },
+]
+
+/** A strip of film: the video backdrop's glyph. */
+function FilmIcon() {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+    <rect x="2.2" y="4.2" width="13.6" height="9.6" rx="2" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M5.4 4.2v9.6M12.6 4.2v9.6" stroke="currentColor" strokeWidth="1.2" opacity="0.6" />
+  </svg>
 }
 
 /** The three built-in DSH appearance preferences, with their glyphs. */
@@ -576,28 +582,41 @@ function WallpaperSlot(props: WallpaperSlotProps) {
 
       {/* The preview is the point of the knobs: it shows the same media under
           the same blur and frost the page will paint. */}
+            {/* The preview and the library button share one row, with the button on the
+          right: a button under the preview pushed the knobs below the fold on a
+          laptop, and the preview is tall enough to carry it beside. */}
       <div className={css.slotRow}>
-      {value.image === '' ? (
-        <div className={css.slotEmpty}>{t('aqua.wallpaperEmpty')}</div>
-      ) : (
-        <div className={css.slotPreview}>
-          {isVideo ? (
-            <video className={css.slotMedia} src={value.image.startsWith('data:') ? value.image : undefined} muted playsInline />
-          ) : (
-            <img className={css.slotMedia} src={value.image} alt="" />
-          )}
-          <span className={css.slotVeil} style={{ opacity: value.frost / 100 }} />
+        {value.image === '' ? (
+          <div className={css.slotEmpty}>{t('aqua.wallpaperEmpty')}</div>
+        ) : (
+          <div className={css.slotPreview}>
+            {isVideo ? (() => {
+              // A library film is a blob in IndexedDB; the page behind this card is
+              // already painting it, so the plate stands in rather than a <video>
+              // with no src.
+              const src = value.image.startsWith('data:') ? value.image : ''
+              return src === ''
+                ? <span className={css.slotPlate} data-kind="video" />
+                : <video className={css.slotMedia} src={src} muted playsInline />
+            })() : (() => {
+              // A preset IS a data URL, so it can be resolved here. A library entry
+              // is a blob, whose bytes the page is already painting.
+              const preview = syncWallpaperUrl(value.image) || (value.image.startsWith('data:') ? value.image : '')
+              return preview === ''
+                ? <span className={css.slotPlate} />
+                : <img className={css.slotMedia} src={preview} alt="" />
+            })()}
+            <span className={css.slotVeil} style={{ opacity: value.frost / 100 }} />
+          </div>
+        )}
+        {/* One button, because picking is now the drawer's job: the whole library —
+            presets, pictures, films, the add tiles and the per-entry × — is there,
+            and a second copy of it in this card made two places to do one thing. */}
+        <div className={css.slotActions}>
+          <button type="button" className={css.libOpen} onClick={openLibrary}>
+            {t('aqua.libOpen')}
+          </button>
         </div>
-      )}
-      </div>
-
-      {/* One button, because picking is now the drawer's job: the whole library —
-          presets, pictures, films, the add tiles and the per-entry × — is there,
-          and a second copy of it in this card made two places to do one thing. */}
-      <div className={css.slotActions}>
-        <button type="button" className={css.libOpen} onClick={openLibrary}>
-          {t('aqua.libOpen')}
-        </button>
       </div>
 
       {/* Blur, frost and brightness act on the same picture, so they sit

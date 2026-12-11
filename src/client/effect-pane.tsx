@@ -12,6 +12,8 @@
  */
 import type { ReactElement } from 'react'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
+import { channelOn } from './theme-preset.ts'
+import type { ThemeChannel } from './theme-preset.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
 import { SideSheet } from './side-sheet.tsx'
 import { Knob } from './AquaControls.tsx'
@@ -101,9 +103,19 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
     t, useStore, open, onClose, id, title, hint, sample, showColour = true,
     scaleLabel, scaleRange, densityLabel, densityRange,
     setEffectMode, setEffectColour, setEffectScale, setEffectDensity,
+    setThemeChannel,
   } = props
   const dark = useStore(s => s.dark)
   const tuning = useStore(s => s.tuning[id])
+  const theme = useStore(s => s.theme)
+  // The colour channel this pane's ink feeds, where the theme has one. The press has
+  // no ink at all, and the glow's channel is separate from its zoom, so the mapping
+  // is explicit rather than derived from the id.
+  const channel: ThemeChannel | null = id === 'critters' ? 'critters' : id === 'mesh' ? 'mesh' : id === 'spotlight' ? 'glow' : null
+  const themed = channel !== null && channelOn(theme, channel)
+  // The switch only exists once a theme is chosen: without one there is no channel
+  // for it to be connected to, and a control that does nothing is a control that lies.
+  const showThemeSwitch = channel !== null && theme.preset !== ''
   // The scheme on screen: the colour row and the two knobs edit THIS one, because
   // a row for the other board is a row whose effect cannot be seen.
   const scheme: EffectScheme = dark ? 'dark' : 'light'
@@ -166,18 +178,41 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
         {tuning.mode === 'custom' && (
           <section className={css.paneCard} data-dsh-theme-card aria-label={title}>
             {showColour && (
-              <label className={css.inkRow}>
-              <span className={css.inkLabel}>
-                {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
-              </span>
-              <input
-                type="color"
-                className={css.inkSwatch}
-                aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
-                value={colour}
+              <div className={css.inkRow}>
+                {/* The switch in front of the swatch is the theme page's own channel
+                    switch, in the place the colour is: OFF hands the colour back to
+                    this pane, ON takes it from the theme. One switch, two places to
+                    reach it, so the two can never disagree. */}
+                {showThemeSwitch && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={themed}
+                    aria-label={t('aqua.effectFromTheme')}
+                    className={themed ? `${css.switch} ${css.switchOn}` : css.switch}
+                    onClick={() => { setThemeChannel(channel, !themed) }}
+                  >
+                    <span className={css.switchKnob} />
+                  </button>
+                )}
+                <span className={css.inkLabel}>
+                  {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
+                </span>
+                <input
+                  type="color"
+                  className={css.inkSwatch}
+                  aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
+                  value={colour}
+                  // A themed channel owns the colour, so the picker is read-only while
+                  // the switch is on: an edit there would be overwritten on the next
+                  // apply and read as a broken control.
+                  disabled={themed}
                   onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
                 />
-              </label>
+              </div>
+            )}
+            {showThemeSwitch && (
+              <div className={css.sectionHint}>{t('aqua.effectFromThemeHint')}</div>
             )}
             <Knob
               label={scaleLabel}

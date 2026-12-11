@@ -13,7 +13,7 @@ import { TEXT_DEFAULTS, type TextSettings } from './text-tuning.ts'
 import { THEME_DEFAULTS, type ThemeSettings } from './theme-preset.ts'
 import { LIBRARY_EMPTY, type MediaLibrary } from './media-library.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
-import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
+import type { AquaScheme, AquaWallpaperSettings, BackdropSource } from './theme-layer.ts'
 
 /** Wallpaper slot state for both schemes when nothing is configured yet. */
 const EMPTY_WALLPAPERS: Record<AquaScheme, AquaWallpaperSettings> = {
@@ -40,7 +40,7 @@ export interface AquaRowState {
   /** DSH's own appearance preference, the same state Settings → Appearance owns. */
   preference: 'light' | 'dark' | 'system'
   /** Backdrop source: fluid board or custom wallpaper. */
-  background: 'fluid' | 'wallpaper'
+  background: BackdropSource
   /** Per-scheme wallpaper slots; the active scheme decides which one paints. */
   wallpapers: Record<AquaScheme, AquaWallpaperSettings>
   /** Particle whale in the chat area center. */
@@ -93,7 +93,7 @@ export interface AquaSettingsPayload {
   bgBrightness: Record<AquaScheme, number>
   dark: boolean
   preference: 'light' | 'dark' | 'system'
-  background: 'fluid' | 'wallpaper'
+  background: BackdropSource
   wallpapers: Record<AquaScheme, AquaWallpaperSettings>
   whale: boolean
   whaleInk: 'scheme' | 'custom'

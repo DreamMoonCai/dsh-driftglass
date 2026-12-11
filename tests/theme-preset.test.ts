@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 /**
- * Theme presets and the backdrop library.
+ * Theme presets.
  *
- * Two rules are what these protect, and both are easy to break in a refactor:
+ * Three rules are load-bearing and all three are easy to break in a refactor:
  *
- * - A channel's switch must PRESERVE the manual value. Off hands the channel back
- *   to whatever the reader set by hand; it does not clear it. If it cleared, turning
- *   a theme off would silently reset every colour the reader had tuned.
- * - A library entry's delete must also clear the slots pointing at it, or the
- *   backdrop stays on a marker that resolves to nothing and the page reads as
- *   broken rather than as "no wallpaper".
+ * - A channel's switch PRESERVES the manual value. Off hands the channel back to
+ *   whatever was set by hand; it does not clear it. Otherwise turning a theme off
+ *   silently resets every colour the reader had tuned.
+ * - A channel the theme drives OWNS its property, so the effect panes must not
+ *   write it. Whichever wrote last would win, and a switch that loses a race reads
+ *   as broken — that was the reported bug where the glow colour stopped working.
+ * - A per-pane ink only follows the theme for the panes that opted in, and the
+ *   hand-picked colour is kept underneath so switching the theme off restores it.
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -20,6 +22,7 @@ import {
   THEME_PRESETS,
   channelColour,
   channelOn,
+  inkTokens,
   normaliseTheme,
   presetOf,
   regionInkOf,
@@ -37,12 +40,9 @@ import {
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
 
-/** A settings record with one preset chosen and every channel on. */
-function on(id = 'crimson', channels: Record<string, boolean> = {}) {
-  return normaliseTheme({
-    preset: id,
-    channels: { ...Object.fromEntries(THEME_CHANNELS.map(c => [c, true])), ...channels },
-  })
+/** Everything on, for one preset. */
+function allOn(id: string): Record<string, boolean> {
+  return Object.fromEntries(THEME_CHANNELS.map(channel => [channel, true])) as Record<string, boolean>
 }
 
 describe('the presets', () => {
@@ -58,9 +58,18 @@ describe('the presets', () => {
     }
   })
 
-  it('gives the ink channel a companion colour and the others none', () => {
-    // Only the ink has a second colour with a job (links, emphasis). An accent on
-    // the fluid board would be a fourth stop nobody paints.
+  it('derives the whole look from one seed line', () => {
+    // A flat seed table is what lets a new theme be one line; the derived colours
+    // are what keep a crimson ink from sitting over a teal board.
+    const source = readFileSync(resolve(process.cwd(), 'src/client/theme-preset.ts'), 'utf8')
+    expect(source).toContain('interface ThemeSeed')
+    expect(source).toMatch(/const THEME_SEEDS: readonly ThemeSeed\[\] = \[/)
+    // Fourteen themes, and no nested objects per row.
+    expect(THEME_PRESETS).toHaveLength(14)
+  })
+
+  it('gives the ink channel a companion colour and the glass none', () => {
+    // Only the ink has a second colour with a job (links, emphasis).
     for (const preset of THEME_PRESETS) {
       expect(preset.channels.ink.accent).toBeTruthy()
       expect(preset.channels.glass.accent).toBeUndefined()
@@ -73,9 +82,19 @@ describe('the presets', () => {
     expect(THEME_CHANNELS).toEqual(['ink', 'glass', 'fluid', 'glow', 'critters', 'mesh'])
   })
 
-  it('looks an id up and rejects an unknown one', () => {
-    expect(presetOf('crimson')?.id).toBe('crimson')
+  it('reuses the old ink-palette ids, so a remembered name still means the same ink', () => {
+    for (const id of ['ink', 'navy', 'forest', 'sepia', 'violet', 'rose', 'celadon', 'graphite']) {
+      expect(presetOf(id)?.id).toBe(id)
+    }
     expect(presetOf('nope')).toBeNull()
+  })
+
+  it('gives every theme a distinct swatch', () => {
+    const seen = new Set<string>()
+    for (const preset of THEME_PRESETS) {
+      expect(seen.has(preset.swatch.light)).toBe(false)
+      seen.add(preset.swatch.light)
+    }
   })
 })
 
@@ -90,18 +109,18 @@ describe('the switches', () => {
   })
 
   it('paints a channel that is on and nothing for one that is off', () => {
-    const settings = on('crimson', { fluid: false })
-    expect(channelColour(settings, 'ink', 'light')).toBe(presetOf('crimson')!.channels.ink.primary.light)
+    const settings = normaliseTheme({ preset: 'navy', channels: { ...allOn('navy'), fluid: false } })
+    expect(channelColour(settings, 'ink', 'light')).toBe(presetOf('navy')!.channels.ink.primary.light)
     expect(channelColour(settings, 'fluid', 'light')).toBe('')
     expect(channelOn(settings, 'fluid')).toBe(false)
   })
 
   it('reads a stored false as false, not as absent', () => {
     // A stored false is meaningful; truthiness would hand back the shipped value.
-    const settings = normaliseTheme({ preset: 'jade', channels: { mesh: false } })
+    const settings = normaliseTheme({ preset: 'navy', channels: { mesh: false } })
     expect(settings.channels.mesh).toBe(false)
-    // A channel the record never mentions comes back on, because choosing a theme
-    // and finding half of it missing reads as a broken theme.
+    // A channel the record never mentions comes back on: choosing a theme and
+    // finding half of it missing reads as a broken theme.
     expect(settings.channels.ink).toBe(true)
   })
 
@@ -130,22 +149,61 @@ describe('per-pane ink', () => {
   })
 
   it('preserves the manual colour: the layer prefers the preset and keeps both', () => {
-    // The pane's own colour is stored next to the preset's, so switching the theme
-    // off restores it instead of the shipped value.
-    expect(layer).toContain("const themed = regionInkOf(this.settings.theme, id, scheme)")
+    expect(layer).toContain('const themed = regionInkOf(this.settings.theme, id, scheme)')
     expect(layer).toContain("const ink = themed !== '' ? themed : record.ink[scheme]")
     expect(css).toContain('var(--dsh-aqua-ink-sidebar, inherit)')
   })
 })
 
+describe('the ink tokens', () => {
+  it('writes nothing while the ink channel is off', () => {
+    expect(inkTokens({ preset: 'navy', channels: { ...allOn('navy'), ink: false }, regions: THEME_DEFAULTS.regions })).toEqual({})
+    expect(inkTokens(THEME_DEFAULTS)).toEqual({})
+  })
+
+  it('takes the body ink for primary and mixes the small copy towards the accent', () => {
+    const tokens = inkTokens(normaliseTheme({ preset: 'navy', channels: { ink: true } }))
+    const preset = presetOf('navy')!
+    expect(tokens['--dsw-alias-label-primary'].light).toBe(preset.channels.ink.primary.light)
+    // The explanatory lines stay in the same family as the prose instead of
+    // turning grey, which is what a plain opacity would do.
+    expect(tokens['--dsw-alias-label-tertiary'].light).toContain('color-mix')
+    expect(tokens['--dsw-alias-link'].light).toBe(preset.channels.ink.accent!.light)
+  })
+
+  it('leaves the brand token alone', () => {
+    // A brand fill that went orange would recolour every primary button.
+    const tokens = inkTokens(normaliseTheme({ preset: 'crimson', channels: { ink: true } }))
+    expect(Object.keys(tokens)).not.toContain('--dsw-alias-brand-primary')
+    expect(Object.keys(tokens)).not.toContain('--dsw-alias-button-primary-fill')
+  })
+
+  it('is registered as a token layer, above the skin and below the hand-picked palette', () => {
+    expect(layer).toContain('inkTokens(this.settings.theme)')
+  })
+})
+
 describe('what a theme drives', () => {
   it('does not compete with the effect panes for the same property', () => {
-    // Whichever was set last would win, and a switch that loses a race reads as a
-    // broken switch. The effect pane writes only while the channel is idle.
+    // The reported bug: the glow colour stopped working once a theme was chosen,
+    // because both wrote `--dsh-aqua-glow-color` and the effect pane's removeProperty
+    // ran after the theme's setProperty.
     expect(layer).toContain("if (themed('critters')) {")
     expect(layer).toContain("} else if (custom('critters')) {")
     expect(layer).toContain("if (themed('glow')) {")
     expect(layer).toContain("} else if (custom('spotlight')) {")
+    // And the theme's own writer must not touch them at all.
+    const themeColours = layer.slice(
+      layer.indexOf('private applyThemeColours()'),
+      layer.indexOf('private applyThemeColours()') + 1800,
+    )
+    expect(themeColours).not.toContain("setProperty('--dsh-aqua-glow-color'")
+    expect(themeColours).not.toContain("setProperty('--dsh-aqua-critter-color'")
+    expect(themeColours).not.toContain("setProperty('--dsh-aqua-mesh-color'")
+  })
+
+  it('re-runs the effect writer, so a theme change reaches the controllers', () => {
+    expect(layer).toContain('this.applyEffectTuning()')
   })
 
   it('tints the glass through one property, keeping the frost arithmetic', () => {
@@ -157,7 +215,7 @@ describe('what a theme drives', () => {
     expect(layer).toContain("const one = channelColour(this.settings.theme, 'fluid', scheme)")
     // And hands the hue/depth knobs back the moment it is off: nothing is
     // overwritten, only outranked.
-    expect(layer).toContain('if (one === \'\') return base')
+    expect(layer).toContain("if (one === '') return base")
   })
 })
 
@@ -174,8 +232,7 @@ describe('the library', () => {
 
   it('resolves a preset marker synchronously and a library marker not at all', () => {
     expect(syncWallpaperUrl(`${PRESET_MARKER}dawn`)).toContain('data:image/svg+xml')
-    // A library entry is a blob in IndexedDB, so it needs an async read; answering
-    // synchronously here would paint an empty `src`.
+    // A library entry is a blob in IndexedDB, so it needs an async read.
     expect(syncWallpaperUrl(`${LIB_MARKER}i1`)).toBe('')
   })
 
@@ -195,15 +252,24 @@ describe('the library', () => {
   })
 
   it('does not delete library bytes when a slot is merely swapped', () => {
-    // Oneshot `idb:` blobs belong to the slot; a library entry belongs to the list,
-    // and another scheme may still be showing it.
+    // An era-one `idb:` blob belongs to the slot; a library entry belongs to the
+    // list, and the other scheme may still be showing it.
     expect(layer).toContain("if (previous.startsWith('idb:')) void deleteVideoBlob(previous.slice(4))")
-    expect(layer).toContain("// belongs to the list, not to the slot, so replacing the slot must NOT delete")
   })
 
   it('reads a film marker as media without reading its bytes', () => {
-    // `lib:v<id>` is a film and `lib:i<id>` a picture, so the prefix says which
-    // before anything is loaded.
+    // `lib:v<id>` is a film and `lib:i<id>` a picture, so the prefix says which.
     expect(layer).toContain('image.startsWith(`${LIB_MARKER}v`)')
+  })
+})
+
+describe('the sources', () => {
+  it('has three, and reads the era-one value as a picture', () => {
+    // 'wallpaper' from an older install still means "a picture is on".
+    expect(layer).toContain("raw === 'wallpaper' ? 'image' : 'fluid'")
+  })
+
+  it('falls back to the fluid board when the slot is empty', () => {
+    expect(layer).toMatch(/private backdrop\(\): BackdropSource \{[\s\S]{0,400}return 'fluid'/)
   })
 })

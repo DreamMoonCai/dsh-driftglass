@@ -1,19 +1,22 @@
 /**
  * The backdrop library, in the page's own right sidebar.
  *
- * Two decisions shape this pane.
+ * Four decisions shape this pane.
  *
- * It is a DRAWER rather than a grid inside the card. The card already carries the
- * preview and the knobs; a grid of thumbnails under them pushed the knobs below the
- * fold on a laptop, and the reader had to scroll past every picture they owned to
- * reach blur. The rail's left edge is the page's own side sheet, which already
- * exists for the effect panes.
+ * It is a DRAWER rather than a grid inside the card: the card already carries the
+ * preview and the knobs, and a grid of thumbnails under them pushed the knobs below
+ * the fold.
  *
- * Deletion is PER ENTRY, not a mode. The reference implementation switches the grid
- * into a multi-select and asks `window.confirm` before deleting. That is the right
- * shape when the grid is the whole page; here the list is a short column with one
- * × on each row, which is unambiguous and needs no confirmation for a single item
- * the reader can see.
+ * It lists ONE KIND at a time. A picture mode shows the presets and the imported
+ * pictures; a film mode shows the imported films. A mixed list made the reader scan
+ * past rows that could not apply to the slot they were editing.
+ *
+ * Deletion is PER ENTRY, not a mode: the list is a short column with one × on each
+ * row, which is unambiguous and needs no confirmation dialog for a single item the
+ * reader can see.
+ *
+ * The previews are big. A 34px band cannot be judged, and the point of the drawer is
+ * to choose by looking.
  */
 import { useRef, useState } from 'react'
 import type { ReactElement } from 'react'
@@ -37,6 +40,8 @@ export interface MediaLibraryPaneProps extends AquaPageComponentProps {
   onClose: () => void
   /** Which scheme's slot is being edited. */
   scheme: 'light' | 'dark'
+  /** Which kind the slot wants: a picture mode lists pictures, a film mode films. */
+  mode: MediaKind
 }
 
 /** A closing cross. */
@@ -52,47 +57,39 @@ function CloseIcon(): ReactElement {
  * Render the drawer.
  *
  * `busy` is one flag for the whole pane rather than one per row: the writes go to
- * the same IndexedDB and two in flight at once would race the list they both
- * rewrite.
+ * the same IndexedDB and two in flight at once would race the list they both rewrite.
  * @param props - the page's injected face plus the drawer's own state.
  * @returns the pane.
  */
 export function MediaLibraryPane(props: MediaLibraryPaneProps): ReactElement {
-  const { t, useStore, open, onClose, scheme, addMedia, removeMedia, setWallpaper, setBackground } = props
+  const { t, useStore, open, onClose, scheme, mode, addMedia, removeMedia, setWallpaper, setBackground } = props
   const library = useStore(s => s.library)
   const wallpapers = useStore(s => s.wallpapers)
   const current = wallpapers[scheme].image
   const [busy, setBusy] = useState(false)
-  const imageInput = useRef<HTMLInputElement | null>(null)
-  const videoInput = useRef<HTMLInputElement | null>(null)
+  const fileInput = useRef<HTMLInputElement | null>(null)
+  const images = mode === 'image'
+  const rows = images ? library.images : library.videos
 
   /** Import one file, then select it: adding and not seeing it reads as a failure. */
-  const onFile = async (file: File, kind: MediaKind): Promise<void> => {
+  const onFile = async (file: File): Promise<void> => {
     setBusy(true)
     try {
-      const entry = await addMedia(file, kind)
+      const entry = await addMedia(file, mode)
       if (entry !== null) {
         setWallpaper(`lib:${entry.id}`, scheme)
-        setBackground('wallpaper')
+        setBackground(mode)
       }
     } finally {
       setBusy(false)
     }
   }
 
-  /** Render one entry's thumbnail. Videos get a film glyph: decoding a first
-   *  frame per row would cost a video element each and this list is not a player. */
-  const thumb = (entry: MediaEntry): ReactElement => (
-    <span className={css.libThumb} data-kind={entry.kind}>
-      {entry.kind === 'video' ? <span className={css.libFilm} /> : null}
-    </span>
-  )
-
   return (
     <SideSheet open={open} onClose={onClose} label={t('aqua.libTitle')}>
       <div className={css.paneHead}>
         <div className={css.cardHeadText}>
-          <div className={css.sectionTitle}>{t('aqua.libTitle')}</div>
+          <div className={css.sectionTitle}>{t(images ? 'aqua.libImages' : 'aqua.libVideos')}</div>
           <div className={css.sectionHint}>{t('aqua.libHint')}</div>
         </div>
         <button type="button" className={css.paneClose} aria-label={t('aqua.paneClose')} onClick={onClose}>
@@ -101,48 +98,57 @@ export function MediaLibraryPane(props: MediaLibraryPaneProps): ReactElement {
       </div>
 
       <div className={css.paneSection}>
-        <div className={css.libGroupTitle}>{t('aqua.libPresets')}</div>
-        <div className={css.libGrid}>
-          {WALLPAPER_PRESETS.map(preset => {
-            const marker = `${PRESET_MARKER}${preset.id}`
-            const active = current === marker
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                className={active ? css.libCellOn : css.libCell}
-                aria-pressed={active}
-                title={t(preset.label as AquaLocaleKey)}
-                onClick={() => {
-                  setWallpaper(marker, scheme)
-                  setBackground('wallpaper')
-                }}
-              >
-                <img className={css.libImg} src={presetWallpaperUrl(preset.id)} alt="" />
-                <span className={css.libName}>{t(preset.label as AquaLocaleKey)}</span>
-              </button>
-            )
-          })}
-        </div>
+        {/* The presets are pictures, so they belong to the picture mode only. A film
+            slot listing them would offer rows that cannot apply to it. */}
+        {images && (
+          <>
+            <div className={css.libGroupTitle}>{t('aqua.libPresets')}</div>
+            <div className={css.libGridWide}>
+              {WALLPAPER_PRESETS.map(preset => {
+                const marker = `${PRESET_MARKER}${preset.id}`
+                const active = current === marker
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={active ? css.libTileOn : css.libTile}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setWallpaper(marker, scheme)
+                      setBackground('image')
+                    }}
+                  >
+                    <img className={css.libTileImg} src={presetWallpaperUrl(preset.id)} alt="" />
+                    <span className={css.libTileName}>{t(preset.label as AquaLocaleKey)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
 
-        <div className={css.libGroupTitle}>{t('aqua.libImages')}</div>
-        <div className={css.libGrid}>
-          {library.images.map(entry => {
+        <div className={css.libGroupTitle}>{t(images ? 'aqua.libMineImages' : 'aqua.libMineVideos')}</div>
+        <div className={css.libGridWide}>
+          {rows.map(entry => {
             const active = current === `lib:${entry.id}`
             return (
-              <div key={entry.id} className={active ? css.libCellOn : css.libCell}>
+              <div key={entry.id} className={active ? css.libTileOn : css.libTile}>
                 <button
                   type="button"
-                  className={css.libPick}
+                  className={css.libTilePick}
                   aria-pressed={active}
                   title={entry.name}
                   onClick={() => {
                     setWallpaper(`lib:${entry.id}`, scheme)
-                    setBackground('wallpaper')
+                    setBackground(mode)
                   }}
                 >
-                  {thumb(entry)}
-                  <span className={css.libName}>{entry.name}</span>
+                  <span className={css.libTileMedia} data-kind={entry.kind}>
+                    {/* A film gets a glyph rather than a first frame: decoding one per
+                        row would cost a video element each, and this is a chooser. */}
+                    {entry.kind === 'video' ? <span className={css.libFilm} /> : null}
+                  </span>
+                  <span className={css.libTileName}>{entry.name}</span>
                 </button>
                 <button
                   type="button"
@@ -160,77 +166,24 @@ export function MediaLibraryPane(props: MediaLibraryPaneProps): ReactElement {
             type="button"
             className={css.libAdd}
             disabled={busy}
-            onClick={() => { imageInput.current?.click() }}
+            onClick={() => { fileInput.current?.click() }}
           >
             <span className={css.libPlus} />
-            <span className={css.libName}>{t('aqua.libAddImage')}</span>
-          </button>
-        </div>
-
-        <div className={css.libGroupTitle}>{t('aqua.libVideos')}</div>
-        <div className={css.libGrid}>
-          {library.videos.map(entry => {
-            const active = current === `lib:${entry.id}`
-            return (
-              <div key={entry.id} className={active ? css.libCellOn : css.libCell}>
-                <button
-                  type="button"
-                  className={css.libPick}
-                  aria-pressed={active}
-                  title={entry.name}
-                  onClick={() => {
-                    setWallpaper(`lib:${entry.id}`, scheme)
-                    setBackground('wallpaper')
-                  }}
-                >
-                  {thumb(entry)}
-                  <span className={css.libName}>{entry.name}</span>
-                </button>
-                <button
-                  type="button"
-                  className={css.libRemove}
-                  aria-label={`${t('aqua.libRemove')} ${entry.name}`}
-                  disabled={busy}
-                  onClick={() => { void (async () => { setBusy(true); await removeMedia(entry.id); setBusy(false) })() }}
-                >
-                  ×
-                </button>
-              </div>
-            )
-          })}
-          <button
-            type="button"
-            className={css.libAdd}
-            disabled={busy}
-            onClick={() => { videoInput.current?.click() }}
-          >
-            <span className={css.libPlus} />
-            <span className={css.libName}>{t('aqua.libAddVideo')}</span>
+            <span className={css.libAddName}>{t(images ? 'aqua.libAddImage' : 'aqua.libAddVideo')}</span>
           </button>
         </div>
 
         <input
-          ref={imageInput}
+          ref={fileInput}
           type="file"
-          accept="image/*"
+          accept={images ? 'image/*' : 'video/mp4,video/webm,video/ogg,video/quicktime'}
           className={css.fileInput}
           onChange={(event) => {
             const file = event.target.files?.[0]
             // Clearing the input is what lets the same file be re-picked after a
             // rejection; without it the change event never fires twice.
             event.target.value = ''
-            if (file !== undefined) void onFile(file, 'image')
-          }}
-        />
-        <input
-          ref={videoInput}
-          type="file"
-          accept="video/mp4,video/webm,video/ogg,video/quicktime"
-          className={css.fileInput}
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file !== undefined) void onFile(file, 'video')
+            if (file !== undefined) void onFile(file)
           }}
         />
       </div>

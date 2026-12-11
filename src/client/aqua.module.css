@@ -3408,7 +3408,13 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    button with no border and a transparent fill, and `YcWBLa_inspect` is a
    text-styled link, so a plate on either would be a change of shape rather than
    of material. ---------- */
-[data-dsh-float] button[class*='inspectButton'] {
+[data-dsh-float] button[class*='inspectButton'],
+/* 0.2.3-alpha.4 moved the pill into a shared primitive with ONE hashed class
+   (`RQHPAa_button`) and no stem to key off, so the plate is addressed by
+   its position instead: the pill is the only button that is a direct child of a
+   row body wrapper. The stem selector stays as the hedge, so a release that
+   brings the stem back keeps working through it. */
+[data-dsh-float] [data-inspect-scope] [class*='bodyWrap'] > button {
   background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -3416,20 +3422,23 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   transition: opacity 100ms ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 
-[data-dsh-float] button[class*='inspectButton']:hover {
+[data-dsh-float] button[class*='inspectButton']:hover,
+[data-dsh-float] [data-inspect-scope] [class*='bodyWrap'] > button:hover {
   background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.62),
     0 1px 3px rgba(19, 45, 83, 0.1);
 }
 
-[data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton'] {
+[data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton'],
+[data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='bodyWrap'] > button {
   background: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-[data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton']:hover {
+[data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton']:hover,
+[data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='bodyWrap'] > button:hover {
   background: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
@@ -4993,4 +5002,63 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-aqua][data-dsh-aqua-chat-ink] [data-conversation-scroll] :is(p, li, blockquote, td, th, h1, h2, h3, h4, h5, h6) {
   color: var(--dsh-aqua-chat-ink, inherit);
+}
+
+/* ---------- The inspect pill when it FLOATS.
+
+   The schema is one button in two placements. A plain tool row keeps it in the
+   flow, under the body, where nothing sits behind it; a row with a details body
+   gets `detailsInspect`, which is `position: absolute; top: 12px; right: 12px`
+   over the output. The same frost that reads as a chip in the first case reads as
+   a window in the second: the output text shows straight through the plate, so
+   the pill looks like it is not covering anything.
+
+   So the floating one gets a denser fill, and a list of what it needs to be
+   readable against: the details body is the code-block surface, which is opaque
+   in both schemes. The density is a floor, not a mix towards white — mixing keeps
+   the frost knob's authority in the in-flow case, and this plate only exists where
+   the knob cannot help. ---------- */
+[data-dsh-float] [data-inspect-scope] [class*='detailsBodyWrap'] > button {
+  background: color-mix(in srgb, rgb(255 255 255) 92%, transparent);
+  border-color: rgba(19, 45, 83, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 4px rgba(19, 45, 83, 0.14);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='detailsBodyWrap'] > button {
+  background: color-mix(in srgb, rgb(28 36 50) 96%, transparent);
+  border-color: rgba(148, 180, 220, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 4px rgba(2, 6, 14, 0.4);
+}
+
+/* ---------- The exit-code capsule.
+
+   `ExitCodeBadge` is the shared `Tag` at `tone='neutral'`, which paints
+   `--dsw-alias-bg-module-platform`: this skin resolves that alias to a 34%
+   white wash, so the capsule let the tool row's own text run under it and read as
+   an unfinished chip next to the glass everywhere else.
+
+   The stem is `<hash>_badge` inside the row, and the row is `data-inspect-scope`,
+   so the capsule is addressed by where it sits rather than by a hash that moves
+   every release. The dot keeps its error colour: a failed command must still read
+   as failed at a glance, and the plate only carries it. ---------- */
+[data-dsh-float] [data-inspect-scope] [class*='_badge']:has([class*='_dot']) {
+  background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  border: 1px solid rgba(19, 45, 83, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: var(--dsw-alias-label-secondary);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='_badge']:has([class*='_dot']) {
+  background: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: rgba(148, 180, 220, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+[data-dsh-float] [data-inspect-scope] [class*='_dot'] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
 }
