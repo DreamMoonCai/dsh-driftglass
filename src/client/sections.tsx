@@ -227,7 +227,8 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
         <WallpaperSlot
           scheme={activeScheme}
           value={wallpapers[activeScheme]}
-          hint={t('aqua.wallpaperHint')}
+          mode={background === 'video' ? 'video' : 'image'}
+          hint={t(background === 'video' ? 'aqua.wallpaperVideoHint' : 'aqua.wallpaperHint')}
           t={t}
           openLibrary={pageActions.openLibrary}
           setWallpaperBlur={setWallpaperBlur}
@@ -533,6 +534,8 @@ interface WallpaperSlotProps {
   scheme: AquaScheme
   /** Stored settings for this scheme's slot. */
   value: AquaWallpaperSettings
+  /** Which media the reader chose, which is what the card's words follow. */
+  mode: 'image' | 'video'
   /** The one line under the title that explains the per-scheme split. */
   hint: string
   t: AquaPageComponentProps['t']
@@ -560,22 +563,33 @@ interface WallpaperSlotProps {
  */
 function WallpaperSlot(props: WallpaperSlotProps) {
   const {
-    scheme, value, hint, t, openLibrary,
+    scheme, value, hint, t, openLibrary, mode,
     brightness, brightnessMin, brightnessMax, setBgBrightness,
   } = props
   // Videos are library entries, \`idb:\` blobs, \`fsa:\` remembered handles or the
   // legacy \`data:video/\` URLs. The library marker carries a \`v\` after \`lib:\`, which
   // is what tells a film from a picture without reading its bytes.
+  // What the slot IS, from the marker: a preset or a picture, or a film.
   const isVideo = value.image.startsWith('data:video/') || value.image.startsWith('idb:')
     || value.image.startsWith('fsa:') || value.image.startsWith('lib:v')
+  // What the reader is editing, from the source they chose. The copy and the knobs read
+  // this one, not the marker: in film mode with an empty slot every word was still
+  // about a wallpaper and the card offered blur and frost for a film that is not
+  // there yet. The preview keeps reading the marker, because that is the media.
+  const film = mode === 'video'
+  const title = t(film
+    ? (scheme === 'light' ? 'aqua.videoLight' : 'aqua.videoDark')
+    : (scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark'))
+  const empty = t(film ? 'aqua.videoEmpty' : 'aqua.wallpaperEmpty')
+  const opener = t(film ? 'aqua.videoOpen' : 'aqua.libOpen')
 
   return (
     // The card itself, not a card inside a card: the block used to render a
     // `.slot` frame inside the section's own glass pane, so the wallpaper
     // branch showed two nested outlines with the title printed twice.
-    <section className={css.section} data-dsh-theme-card role="group" aria-label={t(scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark')}>
+    <section className={css.section} data-dsh-theme-card role="group" aria-label={title}>
       <div className={css.slotHead}>
-        <span className={css.sectionTitle}>{t(scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark')}</span>
+        <span className={css.sectionTitle}>{title}</span>
         <span className={css.badge}>{t('aqua.wallpaperActive')}</span>
       </div>
       <div className={css.sectionHint}>{hint}</div>
@@ -587,7 +601,7 @@ function WallpaperSlot(props: WallpaperSlotProps) {
           laptop, and the preview is tall enough to carry it beside. */}
       <div className={css.slotRow}>
         {value.image === '' ? (
-          <div className={css.slotEmpty}>{t('aqua.wallpaperEmpty')}</div>
+          <div className={css.slotEmpty}>{empty}</div>
         ) : (
           <div className={css.slotPreview}>
             {isVideo ? (() => {
@@ -614,14 +628,14 @@ function WallpaperSlot(props: WallpaperSlotProps) {
             and a second copy of it in this card made two places to do one thing. */}
         <div className={css.slotActions}>
           <button type="button" className={css.libOpen} onClick={openLibrary}>
-            {t('aqua.libOpen')}
+            {opener}
           </button>
         </div>
       </div>
 
       {/* Blur, frost and brightness act on the same picture, so they sit
           together. A video plays clear, so its pair is blur + brightness. */}
-      {!isVideo && (
+      {!film && (
         <>
           <Knob label={t('aqua.wallpaperBlur')} value={value.blur} min={0} max={40} step={0.5} unit="px"
             onChange={(next) => { props.setWallpaperBlur(next, scheme) }} />
@@ -629,7 +643,7 @@ function WallpaperSlot(props: WallpaperSlotProps) {
             onChange={(next) => { props.setWallpaperFrost(next, scheme) }} />
         </>
       )}
-      {isVideo && (
+      {film && (
         <>
           <Knob label={t('aqua.videoBlur')} value={value.videoBlur} min={0} max={40} step={0.5} unit="px"
             onChange={(next) => { props.setVideoBlur(next, scheme) }} />
@@ -649,7 +663,7 @@ function WallpaperSlot(props: WallpaperSlotProps) {
       <div className={css.sectionHint}>
         {t(scheme === 'dark' ? 'aqua.bgBrightnessHintDark' : 'aqua.bgBrightnessHintLight')}
       </div>
-      {isVideo && <div className={css.sectionHint}>{t('aqua.videoHint')}</div>}
+      {film && <div className={css.sectionHint}>{t('aqua.videoHint')}</div>}
     </section>
   )
 }

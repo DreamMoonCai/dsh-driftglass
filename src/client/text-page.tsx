@@ -1,53 +1,22 @@
 /**
- * The text page: ink palettes, per-region weights, and the line rhythm.
+ * The text-effects page: the window map, and the face the prose is set in.
  *
- * The page is deliberately three cards rather than one long column. Each answers
- * a different question — what colour is the prose, how heavy is it per pane, how
- * loose are the lines — and folding them together made the page read as a single
- * wall of knobs.
+ * The page used to be three cards of knobs plus a map. Two of those cards were the
+ * conversation's OWN settings — its ink, its explanatory copy, its line rhythm — and
+ * they answered a question about a layer rather than about a pane, which is why
+ * they sat next to a map that could not point at them. They live in the conversation
+ * pane now, opened by clicking that layer on the map.
+ *
+ * What is left here is what belongs to no single pane: the map itself, and the face,
+ * the size and the weight the whole document is set in.
  */
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
-import {
-  INK_REGIONS,
-  LINE_HEIGHT,
-  REGION_WEIGHT_STOPS,
-  clampLineHeight,
-} from './text-tuning.ts'
-import { TEXT_FONT_PRESETS } from './typography.ts'
 import { FontSections } from './font-page.tsx'
 import { UiMapSection, regionLabelKey } from './ui-map.tsx'
 import type { AquaPageActions } from './panel-page.tsx'
-import type { InkRegion, RegionWeight } from './text-tuning.ts'
-import { Knob } from './AquaControls.tsx'
 import css from './page.module.css'
-
-/**
- * What each region is called.
- *
- * The map's own labels, reused: one pane carries one name, or the press page and
- * the text page describe two different windows.
- */
-const REGION_COPY: Record<InkRegion, AquaLocaleKey> = {
-  sidebar: 'aqua.regionSidebar',
-  rightbar: 'aqua.regionRightbar',
-  composer: 'aqua.regionComposer',
-  header: 'aqua.regionHeader',
-  env: 'aqua.regionEnv',
-}
-
-/** The two weight columns. `ink` is not one of them. */
-type WeightColumn = keyof Omit<RegionWeight, 'ink'>
-
-/** Both columns, in the order they are listed. */
-const COLUMNS: readonly WeightColumn[] = ['body', 'heading']
-
-/** What each column is called. */
-const COLUMN_COPY: Record<WeightColumn, AquaLocaleKey> = {
-  body: 'aqua.inkColumnBody',
-  heading: 'aqua.inkColumnHeading',
-}
 
 /**
  * Render the text page.
@@ -55,109 +24,24 @@ const COLUMN_COPY: Record<WeightColumn, AquaLocaleKey> = {
  * @returns the page.
  */
 export function TextPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }): ReactElement {
-  const {
-    t, useStore, setChatInk, setChatInkColour, setHintInk,
-    setLineHeight, setHintFamily, pageActions,
-  } = props
-  const text = useStore(s => s.text)
-  const dark = useStore(s => s.dark)
-  const scheme = dark ? 'dark' : 'light'
+  const { t, pageActions } = props
 
   return (
     <>
       <section className={css.section} data-dsh-theme-card>
-        <div className={css.sectionTitle}>{t('aqua.inkChat')}</div>
-        <div className={css.sectionHint}>{t('aqua.inkChatHint')}</div>
-        <label className={css.inkRow}>
-          <span className={css.inkLabel}>{t('aqua.inkChatUse')}</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={text.chatInk === 'custom'}
-            aria-label={t('aqua.inkChatUse')}
-            className={text.chatInk === 'custom' ? `${css.switch} ${css.switchOn}` : css.switch}
-            onClick={() => { setChatInk(text.chatInk === 'custom' ? 'follow' : 'custom') }}
-          >
-            <span className={css.switchKnob} />
-          </button>
-        </label>
-        {text.chatInk === 'custom' && (
-          <label className={css.inkRow}>
-            <span className={css.inkLabel}>
-              {t(scheme === 'dark' ? 'aqua.inkChatDark' : 'aqua.inkChatLight')}
-            </span>
-            <input
-              type="color"
-              className={css.inkSwatch}
-              aria-label={t(scheme === 'dark' ? 'aqua.inkChatDark' : 'aqua.inkChatLight')}
-              value={scheme === 'dark' ? text.chatInkDark : text.chatInkLight}
-              onChange={(event) => { setChatInkColour(event.target.value, scheme) }}
-            />
-          </label>
-        )}
-        <label className={css.inkRow}>
-          <span className={css.inkLabel}>{t('aqua.inkHint')}</span>
-          <input
-            type="color"
-            className={css.inkSwatch}
-            aria-label={t('aqua.inkHint')}
-            value={text.hintInk[scheme] === '' ? '#808080' : text.hintInk[scheme]}
-            onChange={(event) => { setHintInk(event.target.value, scheme) }}
-          />
-          <button
-            type="button"
-            className={css.footToggle}
-            disabled={text.hintInk[scheme] === ''}
-            onClick={() => { setHintInk('', scheme) }}
-          >
-            {t('aqua.inkFollow')}
-          </button>
-        </label>
-        <div className={css.sectionHint}>{t('aqua.inkHintHint')}</div>
-        <label className={css.inkRow}>
-          <span className={css.inkLabel}>{t('aqua.inkHintFont')}</span>
-          <select
-            className={css.fontSelect}
-            aria-label={t('aqua.inkHintFont')}
-            value={text.hintFamily}
-            onChange={(event) => { setHintFamily(event.target.value) }}
-          >
-            {/* '' is "follow the body", and it is the reason this list starts with a
-                value no preset can carry: a family named "follow" would be a face. */}
-            <option value="">{t('aqua.inkHintFontFollow')}</option>
-            {TEXT_FONT_PRESETS.filter(preset => preset.stack !== '').map(preset => (
-              <option key={preset.id} value={preset.stack}>{preset.label}</option>
-            ))}
-          </select>
-        </label>
-        <div className={css.sectionHint}>{t('aqua.inkHintFontHint')}</div>
-      </section>
-
-      <section className={css.section} data-dsh-theme-card>
         <div className={css.sectionTitle}>{t('aqua.inkRegions')}</div>
         <div className={css.sectionHint}>{t('aqua.inkRegionsHint')}</div>
-        {/* The map, not a column of five blocks: this is the same picture the press
-            page draws, and clicking a pane is how its own settings open. A list of
-            region names asked the reader to translate them into locations. */}
+        {/* The map, not a column of blocks: this is the same picture the press page
+            draws, and clicking a pane is how its own settings open. The conversation
+            layer behind the three session panes opens the session's own settings,
+            because "the conversation" is a layer and not one of the panes on it. */}
         <UiMapSection
           hint={t('aqua.inkMapHint')}
           label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
           off={[]}
           onPick={pageActions.openInkPane}
-        />
-      </section>
-
-      <section className={css.section} data-dsh-theme-card>
-        <div className={css.sectionTitle}>{t('aqua.inkLineHeight')}</div>
-        <div className={css.sectionHint}>{t('aqua.inkLineHeightHint')}</div>
-        <Knob
-          label={t('aqua.inkLineHeight')}
-          value={text.lineHeight}
-          min={LINE_HEIGHT.min}
-          max={LINE_HEIGHT.max}
-          step={LINE_HEIGHT.step}
-          unit="x"
-          onChange={(value) => { setLineHeight(clampLineHeight(value)) }}
+          onPickSession={pageActions.openSessionPane}
+          sessionLabel={t('aqua.regionSession')}
         />
       </section>
 

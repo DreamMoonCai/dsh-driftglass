@@ -20,7 +20,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AquaPanelPage } from '../src/client/panel-page.tsx'
 import { zh } from '../src/client/locales.ts'
-import { PRESET_MARKER, WALLPAPER_PRESETS, presetWallpaperUrl } from '../src/client/media-library.ts'
+import { PRESET_MARKER, presetsFor, presetWallpaperUrl } from '../src/client/media-library.ts'
 
 vi.mock('../src/client/wallpaper-store.ts', () => ({
   loadVideoHandle: vi.fn(async () => null),
@@ -36,9 +36,14 @@ function slot(image = '') {
   return { image, blur: 0, frost: 0, videoBlur: 6, videoBrightness: 45 }
 }
 
-/** One library entry. */
-function entry(id: string, name: string, kind: 'image' | 'video') {
-  return { id, name, kind, addedAt: 1 }
+/**
+ * One library entry.
+ *
+ * The scheme is part of the record: the library is split by board, so an entry with
+ * no scheme belongs to a board whose list it never appears in.
+ */
+function entry(id: string, name: string, kind: 'image' | 'video', scheme: 'light' | 'dark' = 'light') {
+  return { id, name, kind, scheme, addedAt: 1 }
 }
 
 type Source = 'fluid' | 'image' | 'video'
@@ -129,9 +134,20 @@ function group(name: string) {
   return screen.getByRole('group', { name })
 }
 
+/** The slot card's accessible name: a film slot names a film. */
+function slotName(source: Source, scheme: 'light' | 'dark' = 'light'): string {
+  if (source === 'video') return zh[scheme === 'light' ? 'aqua.videoLight' : 'aqua.videoDark']
+  return zh[scheme === 'light' ? 'aqua.wallpaperLight' : 'aqua.wallpaperDark']
+}
+
+/** The opener's own name: the film slot opens a film library. */
+function openLabel(source: Source): string {
+  return source === 'video' ? zh['aqua.videoOpen'] : zh['aqua.libOpen']
+}
+
 /** Open the drawer from the card's library button. */
-function openDrawer(name: string): void {
-  fireEvent.click(within(group(name)).getByRole('button', { name: zh['aqua.libOpen'] }))
+function openDrawer(source: Source = 'image', scheme: 'light' | 'dark' = 'light'): void {
+  fireEvent.click(within(group(slotName(source, scheme))).getByRole('button', { name: openLabel(source) }))
 }
 
 /** The add tile, which only exists inside the drawer and names its own kind. */
@@ -172,8 +188,10 @@ describe('the three sources', () => {
     expect(screen.getByRole('group', { name: zh['aqua.wallpaperLight'] })).toBeTruthy()
 
     cleanup()
+    // A film slot names a film: the card's words follow the source, not the slot's
+    // stored media, so an empty film slot still reads as a film.
     renderBackdrop('', 'dark', { images: [], videos: [] }, 'video')
-    expect(screen.getByRole('group', { name: zh['aqua.wallpaperDark'] })).toBeTruthy()
+    expect(screen.getByRole('group', { name: zh['aqua.videoDark'] })).toBeTruthy()
   })
 })
 
@@ -235,18 +253,20 @@ describe('one slot, the one on screen', () => {
 describe('the library drawer', () => {
   it('lists every preset in picture mode', async () => {
     renderBackdrop('', 'light')
-    openDrawer(zh['aqua.wallpaperLight'])
+    openDrawer()
     await waitFor(() => expect(screen.getByRole('button', { name: addTile('image') })).toBeTruthy())
-    for (const preset of WALLPAPER_PRESETS) {
+    // Only the light board's presets: a pale wash is wrong on the dark board, which
+    // is why the list is split rather than tinted twice.
+    for (const preset of presetsFor('light')) {
       expect(screen.getByRole('button', { name: zh[preset.label as keyof typeof zh] })).toBeTruthy()
     }
   })
 
   it('hides the presets in film mode: they cannot apply to a film slot', async () => {
     renderBackdrop('', 'light', { images: [], videos: [entry('v1', 'rain', 'video')] }, 'video')
-    openDrawer(zh['aqua.wallpaperLight'])
+    openDrawer('video')
     await waitFor(() => expect(screen.getByRole('button', { name: addTile('video') })).toBeTruthy())
-    for (const preset of WALLPAPER_PRESETS) {
+    for (const preset of presetsFor('light')) {
       expect(screen.queryByRole('button', { name: zh[preset.label as keyof typeof zh] })).toBeNull()
     }
     expect(screen.getByRole('button', { name: 'rain' })).toBeTruthy()
@@ -254,11 +274,12 @@ describe('the library drawer', () => {
 
   it('writes a preset marker and switches the source to picture', async () => {
     const { setWallpaper, setBackground } = renderBackdrop('', 'dark')
-    openDrawer(zh['aqua.wallpaperDark'])
+    openDrawer('image', 'dark')
     await waitFor(() => expect(screen.getByRole('button', { name: addTile('image') })).toBeTruthy())
-    fireEvent.click(screen.getByRole('button', { name: zh['aqua.presetDawn'] }))
+    // A dark preset: 晨 is a light-board wash and is not offered while the dark one paints.
+    fireEvent.click(screen.getByRole('button', { name: zh['aqua.presetDusk'] }))
     // The marker, not the URL: a data URL here would sit in localStorage.
-    expect(setWallpaper).toHaveBeenCalledWith(`${PRESET_MARKER}dawn`, 'dark')
+    expect(setWallpaper).toHaveBeenCalledWith(`${PRESET_MARKER}dusk`, 'dark')
     expect(setBackground).toHaveBeenCalledWith('image')
   })
 
@@ -267,7 +288,7 @@ describe('the library drawer', () => {
       images: [entry('i1', 'sea', 'image')],
       videos: [entry('v1', 'rain', 'video')],
     })
-    openDrawer(zh['aqua.wallpaperLight'])
+    openDrawer()
     await waitFor(() => expect(screen.getByRole('button', { name: addTile('image') })).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: `${zh['aqua.libRemove']} sea` }))
     await waitFor(() => expect(removeMedia).toHaveBeenCalledWith('i1'))
@@ -276,7 +297,7 @@ describe('the library drawer', () => {
   it('adds a picture through the drawer, then selects it', async () => {
     const { addMedia, setWallpaper } = renderBackdrop('', 'light')
     vi.mocked(addMedia).mockResolvedValueOnce(entry('i9', 'new', 'image'))
-    openDrawer(zh['aqua.wallpaperLight'])
+    openDrawer()
     await waitFor(() => expect(screen.getByRole('button', { name: addTile('image') })).toBeTruthy())
     const input = document.querySelector<HTMLInputElement>('input[accept="image/*"]')!
     fireEvent.change(input, { target: { files: [new File(['x'], 'new.png', { type: 'image/png' })] } })
@@ -287,7 +308,7 @@ describe('the library drawer', () => {
 
   it('imports through the mode the slot is in', async () => {
     const { addMedia } = renderBackdrop('', 'light', { images: [], videos: [] }, 'video')
-    openDrawer(zh['aqua.wallpaperLight'])
+    openDrawer('video')
     await waitFor(() => expect(screen.getByRole('button', { name: addTile('video') })).toBeTruthy())
     const input = document.querySelector<HTMLInputElement>('input[accept^="video/"]')!
     fireEvent.change(input, { target: { files: [new File(['x'], 'clip.mp4', { type: 'video/mp4' })] } })

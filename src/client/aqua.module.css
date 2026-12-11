@@ -1017,11 +1017,18 @@
 }
 
 /* Backdrop source: hide whichever board is not the active one. */
-[data-dsh-aqua] [data-dsh-aqua-ambient][data-background='wallpaper'] [data-dsh-aqua-fluid-canvas] {
+[data-dsh-aqua] [data-dsh-aqua-ambient]:not([data-background='fluid']) [data-dsh-aqua-fluid-canvas] {
   display: none;
 }
 
 [data-dsh-aqua] [data-dsh-aqua-wallpaper][data-background='fluid'] {
+  display: none;
+}
+
+/* The film layer and the picture layer are one element with two media modes, so
+   the picture branch must not paint while a film is on. */
+[data-dsh-aqua] [data-dsh-aqua-wallpaper][data-media='video'] [data-dsh-aqua-wallpaper-img],
+[data-dsh-aqua] [data-dsh-aqua-wallpaper][data-media='image'] [data-dsh-aqua-wallpaper-video] {
   display: none;
 }
 

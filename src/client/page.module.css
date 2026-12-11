@@ -1670,9 +1670,9 @@
 .uiMapChrome {
   position: absolute;
   left: 1.4%;
-  top: 0.6%;
+  top: 0.8%;
   width: 97.2%;
-  height: 4%;
+  height: 4.4%;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -1700,12 +1700,57 @@
   opacity: 0.12;
 }
 
+/* The conversation layer.
+   It wraps the title row, the composer and the environment card, so it has to be
+   painted UNDERNEATH them and only takes the clicks that fall in the gaps between
+   them. That is why it is a sibling drawn before the blocks rather than a wrapper:
+   a real wrapper would make each block a child of a button. */
+.uiMapSession {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px dashed rgba(19, 45, 83, 0.16);
+  background: color-mix(in srgb, rgb(255 255 255) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(22, 33, 51, 0.62);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.uiMapSession:hover {
+  border-color: rgba(19, 45, 83, 0.4);
+  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.uiMapSessionLabel {
+  position: absolute;
+  left: 10px;
+  top: 16.2%;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+:global(body[data-ds-dark-theme]) .uiMapSession {
+  border-color: rgba(148, 180, 220, 0.22);
+  background: color-mix(in srgb, rgb(52 74 104) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(226, 238, 252, 0.66);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapSession:hover {
+  border-color: rgba(180, 210, 250, 0.5);
+  background: color-mix(in srgb, rgb(72 100 136) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
 /* The transcript, between the rails and above the composer. */
 .uiMapTranscript {
   position: absolute;
-  left: 21%;
-  top: 16%;
-  width: 57%;
+  left: 22%;
+  top: 20.6%;
+  width: 55%;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -2594,10 +2639,20 @@
 }
 
 .themeCardOn {
-  composes: themeCard;
-  border-color: var(--dsw-alias-state-business-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--dsw-alias-state-business-primary);
+  border-radius: 10px;
   background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
 
 /* The colour itself, as a band: a small square is not enough to judge a theme
@@ -2712,9 +2767,13 @@
 }
 
 .libCellOn {
-  composes: libCell;
-  border-color: var(--dsw-alias-state-business-primary);
+  position: relative;
+  display: flex;
+  border: 1px solid var(--dsw-alias-state-business-primary);
+  border-radius: 9px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
+  overflow: hidden;
 }
 
 .libPick {
@@ -2798,6 +2857,8 @@
 /* The × appears on hover or focus, so a wall of crosses does not cover every
    thumbnail — but it is reachable by keyboard, which a hover-only control is not. */
 .libCell:hover .libRemove,
+.libTile:hover .libRemove,
+.libTileOn:hover .libRemove,
 .libRemove:focus-visible {
   opacity: 1;
 }
@@ -2936,7 +2997,10 @@
 /* Bigger cells than the drawer's first attempt: a 34px band cannot be judged, and
    the whole point of a chooser is to choose by looking. Two columns is what fits a
    336px rail at this size. */
+/* One step airier than the drawing-board grid: the tiles are the page's main
+   content here, and a flush first row welded them to the group title. */
 .libGridWide {
+  margin: 2px 0 4px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 10px;
@@ -2952,10 +3016,19 @@
   overflow: hidden;
 }
 
+/* The selected tile is the base tile plus a ring. Written out rather than
+   `composes: libTile`: lightningcss drops the reference, and the class then keeps
+   only the two declarations below — which collapsed the selected cell to a bare
+   outline. */
 .libTileOn {
-  composes: libTile;
-  border-color: var(--dsw-alias-state-business-primary);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--dsw-alias-state-business-primary);
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
+  overflow: hidden;
 }
 
 .libTilePick {
@@ -2978,6 +3051,19 @@
   height: 78px;
   border-radius: 7px;
   object-fit: cover;
+}
+
+/* The tile's caption. Declared here because the drawer names it: without it the
+   name is bare text, and a long one grew the tile past its neighbours. */
+.libTileName {
+  min-width: 0;
+  padding: 0 2px 2px;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .libTileMedia {

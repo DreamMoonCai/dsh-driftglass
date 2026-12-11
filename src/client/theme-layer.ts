@@ -19,11 +19,10 @@ import { fluidToneColors } from './fluid-tones.ts'
 import { deleteMediaBlob, deleteVideoBlob, loadMediaBlob, loadVideoBlob, loadVideoHandle, putMediaBlob } from './wallpaper-store.ts'
 import {
   LIB_MARKER,
-  LIBRARY_EMPTY,
   isLibraryMarker,
   libraryIdOf,
   readLibrary,
-  legacyImageEntry,
+  legacyImageEntries,
   syncWallpaperUrl,
   writeLibrary,
   type MediaEntry,
@@ -1819,10 +1818,14 @@ export class AquaLayer {
     const id = `${kind === 'video' ? 'v' : 'i'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
     const stored = await putMediaBlob(id, file)
     if (!stored) return null
+    // The board it was added on is part of the record: a pale photo is right on the
+    // light board and wrong on the dark one, and the app keeps its backdrops per
+    // scheme everywhere else.
     const entry: MediaEntry = {
       id,
       name: file.name.replace(/\.[^.]+$/, '') || file.name,
       kind,
+      scheme: this.scheme(),
       addedAt: Date.now(),
     }
     const next: MediaLibrary = kind === 'video'
@@ -1873,8 +1876,9 @@ export class AquaLayer {
   /** Load the stored library and collect the pre-library picture, once. */
   private loadLibrary(): void {
     this.library = readLibrary()
-    const legacy = legacyImageEntry()
-    if (legacy !== null) {
+    // Both era-one slots are collected, each onto its own board: they wrote
+    // different keys at different times and neither carries a scheme.
+    for (const legacy of legacyImageEntries(this.library)) {
       void putMediaBlob(legacy.entry.id, dataUrlToBlob(legacy.dataUrl)).then((ok) => {
         if (!ok) return
         const next: MediaLibrary = { ...this.library, images: [...this.library.images, legacy.entry] }
@@ -2427,6 +2431,11 @@ export class AquaLayer {
     this.applyTokens()
     this.applyText()
     this.applyThemeColours()
+    // The glow, the fish and the grid are written by ONE function, and until it ran
+    // here their properties only appeared once a knob moved: a theme chosen on a
+    // fresh page set the water and the glass, and left the light and the fish on the
+    // shipped colour until something else happened to re-run it.
+    this.applyEffectTuning()
     this.syncSubmenuHold()
     this.mountFluid()
     this.startSeamStamper()

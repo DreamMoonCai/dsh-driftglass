@@ -18,17 +18,18 @@
  * The previews are big. A 34px band cannot be judged, and the point of the drawer is
  * to choose by looking.
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import {
   PRESET_MARKER,
-  WALLPAPER_PRESETS,
+  entriesFor,
   presetWallpaperUrl,
-  type MediaEntry,
+  presetsFor,
   type MediaKind,
 } from './media-library.ts'
+import { loadMediaBlob } from './wallpaper-store.ts'
 import { SideSheet } from './side-sheet.tsx'
 import css from './page.module.css'
 
@@ -42,6 +43,37 @@ export interface MediaLibraryPaneProps extends AquaPageComponentProps {
   scheme: 'light' | 'dark'
   /** Which kind the slot wants: a picture mode lists pictures, a film mode films. */
   mode: MediaKind
+}
+
+/**
+ * One imported picture's own thumbnail.
+ *
+ * The bytes are in IndexedDB, so a row has to read them before it can draw: a
+ * gradient plate with a glyph in it tells the reader nothing about which picture
+ * this is, which is the one question a chooser has to answer. The object URL is
+ * revoked on unmount and on every re-read, or a long session of imports leaks one
+ * blob per row.
+ * @param props - the entry id.
+ * @returns the thumbnail, or a plate until the read lands.
+ */
+function LibraryThumb({ id }: { id: string }): ReactElement {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    let alive = true
+    let made = ''
+    void loadMediaBlob(id).then((blob) => {
+      if (blob === null || !alive) return
+      made = URL.createObjectURL(blob)
+      setUrl(made)
+    })
+    return () => {
+      alive = false
+      if (made !== '') URL.revokeObjectURL(made)
+    }
+  }, [id])
+  return url === ''
+    ? <span className={css.libTileMedia} data-kind="image" />
+    : <img className={css.libTileImg} src={url} alt="" />
 }
 
 /** A closing cross. */
@@ -69,7 +101,11 @@ export function MediaLibraryPane(props: MediaLibraryPaneProps): ReactElement {
   const [busy, setBusy] = useState(false)
   const fileInput = useRef<HTMLInputElement | null>(null)
   const images = mode === 'image'
-  const rows = images ? library.images : library.videos
+  // The list is the board's own: a picture imported under the light board does not
+  // appear while the dark one is on, and the presets are split the same way. A
+  // shared list offered rows whose effect on this board is the reason to avoid them.
+  const rows = entriesFor(library, mode, scheme)
+  const presets = presetsFor(scheme)
 
   /** Import one file, then select it: adding and not seeing it reads as a failure. */
   const onFile = async (file: File): Promise<void> => {
@@ -86,11 +122,11 @@ export function MediaLibraryPane(props: MediaLibraryPaneProps): ReactElement {
   }
 
   return (
-    <SideSheet open={open} onClose={onClose} label={t('aqua.libTitle')}>
+    <SideSheet open={open} onClose={onClose} label={t(images ? 'aqua.libTitle' : 'aqua.libVideoTitle')}>
       <div className={css.paneHead}>
         <div className={css.cardHeadText}>
           <div className={css.sectionTitle}>{t(images ? 'aqua.libImages' : 'aqua.libVideos')}</div>
-          <div className={css.sectionHint}>{t('aqua.libHint')}</div>
+          <div className={css.sectionHint}>{t(images ? 'aqua.libHint' : 'aqua.libVideoHint')}</div>
         </div>
         <button type="button" className={css.paneClose} aria-label={t('aqua.paneClose')} onClick={onClose}>
           <CloseIcon />
@@ -104,7 +140,7 @@ export function MediaLibraryPane(props: MediaLibraryPaneProps): ReactElement {
           <>
             <div className={css.libGroupTitle}>{t('aqua.libPresets')}</div>
             <div className={css.libGridWide}>
-              {WALLPAPER_PRESETS.map(preset => {
+              {presets.map(preset => {
                 const marker = `${PRESET_MARKER}${preset.id}`
                 const active = current === marker
                 return (
@@ -143,11 +179,12 @@ export function MediaLibraryPane(props: MediaLibraryPaneProps): ReactElement {
                     setBackground(mode)
                   }}
                 >
-                  <span className={css.libTileMedia} data-kind={entry.kind}>
-                    {/* A film gets a glyph rather than a first frame: decoding one per
-                        row would cost a video element each, and this is a chooser. */}
-                    {entry.kind === 'video' ? <span className={css.libFilm} /> : null}
-                  </span>
+                  {entry.kind === 'image'
+                    // A picture reads its own bytes: the row has to show the picture.
+                    ? <LibraryThumb id={entry.id} />
+                    // A film keeps a glyph: a video element per row would decode one
+                    // each, and the chooser is a list, not a player.
+                    : <span className={css.libTileMedia} data-kind="video"><span className={css.libFilm} /></span>}
                   <span className={css.libTileName}>{entry.name}</span>
                 </button>
                 <button

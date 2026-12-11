@@ -95,6 +95,8 @@ export type PaneId =
   // The backdrop library: not a region of the window, but it is shown in the same
   // rail and has to remember being open the same way.
   | 'library'
+  // The conversation layer, which contains three of the panes rather than being one.
+  | 'session'
   // One per pane of the window: the text page opens a pane's ink settings the same
   // way the press page opens its tilt settings.
   | `ink:${InkRegion}`
@@ -110,7 +112,7 @@ export function loadPaneOpen(): PaneId | null {
   const raw = read(KEY_PANE)
   const known: readonly string[] = [
     'whale', 'critters', 'mesh', 'spotlight', 'press',
-    'sidebar', 'rightbar', 'composer', 'header', 'env', 'library',
+    'sidebar', 'rightbar', 'composer', 'header', 'env', 'library', 'session',
     ...INK_REGIONS.map(id => `ink:${id}`),
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null

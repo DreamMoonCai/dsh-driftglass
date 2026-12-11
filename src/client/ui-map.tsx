@@ -47,7 +47,7 @@ function Rows({ count, width }: { count: number; width: number }): ReactElement 
 const BLOCKS: readonly RegionBlock[] = [
   {
     id: 'header',
-    box: { left: 22, top: 2.6, width: 55, height: 8.5 },
+    box: { left: 22, top: 7, width: 55, height: 8.5 },
     inside: (
       <>
         <span className={css.uiMapTitle} />
@@ -61,7 +61,7 @@ const BLOCKS: readonly RegionBlock[] = [
   },
   {
     id: 'sidebar',
-    box: { left: 1.4, top: 2.6, width: 18.6, height: 95 },
+    box: { left: 1.4, top: 7, width: 18.6, height: 90.6 },
     inside: (
       <>
         <span className={css.uiMapBrand} />
@@ -74,7 +74,7 @@ const BLOCKS: readonly RegionBlock[] = [
   },
   {
     id: 'rightbar',
-    box: { left: 80, top: 2.6, width: 18.6, height: 95 },
+    box: { left: 80, top: 7, width: 18.6, height: 90.6 },
     inside: (
       <>
         <span className={css.uiMapStrip} />
@@ -101,7 +101,7 @@ const BLOCKS: readonly RegionBlock[] = [
   },
   {
     id: 'env',
-    box: { left: 60.5, top: 14.5, width: 16.5, height: 21 },
+    box: { left: 60.5, top: 18.5, width: 16.5, height: 21 },
     inside: (
       <>
         <span className={css.uiMapEnvHead} />
@@ -110,6 +110,16 @@ const BLOCKS: readonly RegionBlock[] = [
     ),
   },
 ]
+
+/**
+ * The layer the three conversation panes sit in.
+ *
+ * It is not a pane of the window: it is the region that CONTAINS the title row, the
+ * composer and the environment card, so it is drawn behind them and is the only
+ * block that is not a press region. Clicking it opens the conversation's own text
+ * settings, which is the half of the text page that belongs to no single pane.
+ */
+const SESSION_LAYER: Box = { left: 20.8, top: 5.6, width: 57, height: 92.6 }
 
 /** Props of the map. */
 export interface UiMapProps {
@@ -126,6 +136,15 @@ export interface UiMapProps {
   selected?: PressRegion | null
   /** Called when a block is chosen. */
   onPick: (id: PressRegion) => void
+  /**
+   * Called when the conversation layer is chosen.
+   *
+   * Optional, and omitted on the press page: that layer has no tilt of its own, so a
+   * block that opened an empty page there would be a control that does nothing.
+   */
+  onPickSession?: () => void
+  /** The label of that layer. */
+  sessionLabel?: string
 }
 
 /**
@@ -136,7 +155,7 @@ export interface UiMapProps {
  * @param props - the label resolver, the current region and the picker.
  * @returns the map.
  */
-export function UiMap({ label, off = [], selected = null, onPick }: UiMapProps): ReactElement {
+export function UiMap({ label, off = [], selected = null, onPick, onPickSession, sessionLabel }: UiMapProps): ReactElement {
   const pick = (id: PressRegion): void => { onPick(id) }
   return (
     <div className={css.uiMap} role="group">
@@ -153,6 +172,26 @@ export function UiMap({ label, off = [], selected = null, onPick }: UiMapProps):
         <span className={css.uiMapBubbleShort} />
         <span className={css.uiMapBubble} />
       </div>
+      {/* The conversation layer, painted BEFORE the panes so they sit on top of it:
+          a block that enclosed three buttons has to be underneath them to be
+          clickable only in the gaps. */}
+      {onPickSession !== undefined && (
+        <button
+          type="button"
+          className={css.uiMapSession}
+          style={{
+            left: `${SESSION_LAYER.left}%`,
+            top: `${SESSION_LAYER.top}%`,
+            width: `${SESSION_LAYER.width}%`,
+            height: `${SESSION_LAYER.height}%`,
+          }}
+          aria-label={sessionLabel ?? ''}
+          title={sessionLabel ?? ''}
+          onClick={onPickSession}
+        >
+          <span className={css.uiMapSessionLabel}>{sessionLabel ?? ''}</span>
+        </button>
+      )}
       {BLOCKS.map(block => {
         const active = selected === block.id
         const disabled = off.includes(block.id)
@@ -195,6 +234,10 @@ export interface UiMapSectionProps {
   onPick: (id: PressRegion) => void
   /** One line above the map, so the picture has a caption. */
   hint: string
+  /** Called when the conversation layer is chosen; see {@link UiMapProps}. */
+  onPickSession?: () => void
+  /** The layer's label. */
+  sessionLabel?: string
 }
 
 /**
@@ -206,11 +249,17 @@ export interface UiMapSectionProps {
  * @param props - the labels, the picker and the caption.
  * @returns the section.
  */
-export function UiMapSection({ label, off, onPick, hint }: UiMapSectionProps): ReactElement {
+export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel }: UiMapSectionProps): ReactElement {
   return (
     <div className={css.mapSection}>
       <div className={css.sectionHint}>{hint}</div>
-      <UiMap label={label} off={off} onPick={onPick} />
+      <UiMap
+        label={label}
+        off={off}
+        onPick={onPick}
+        onPickSession={onPickSession}
+        sessionLabel={sessionLabel}
+      />
     </div>
   )
 }

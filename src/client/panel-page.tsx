@@ -29,6 +29,7 @@ import { MediaLibraryPane } from './media-pane.tsx'
 import { TextPage } from './text-page.tsx'
 import { InkPane } from './ink-pane.tsx'
 import { ThemePage } from './theme-page.tsx'
+import { SessionPane } from './session-pane.tsx'
 import { regionHintKey, regionLabelKey } from './ui-map.tsx'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
 import css from './page.module.css'
@@ -57,6 +58,8 @@ export interface AquaPageActions {
   openLibrary: () => void
   /** Open one pane's text settings. */
   openInkPane: (id: InkRegion) => void
+  /** Open the conversation layer's own text settings. */
+  openSessionPane: () => void
 }
 
 /** One page in the tab strip. */
@@ -158,6 +161,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openRegionPane: (id) => { setPane(id) },
     openLibrary: () => { setPane('library') },
     openInkPane: (id) => { setPane(`ink:${id}`) },
+    openSessionPane: () => { setPane('session') },
   }
   const closePane = (): void => { setPane(null) }
 
@@ -290,6 +294,9 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
               hint={t(regionHintKey(id) as AquaLocaleKey)}
             />
           ))}
+          {/* The conversation layer's own settings. Not a region pane: the layer is
+              the thing the three session panes sit on, so it has its own body. */}
+          <SessionPane {...props} open={pane === 'session'} onClose={closePane} />
           {/* The backdrop library shares the rail: it is the same kind of
               side panel as a region's settings, and a modal would block the
               preview it is choosing for. */}

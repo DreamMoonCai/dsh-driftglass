@@ -2,19 +2,23 @@
  * The backdrop library: every picture and film the reader has brought in, plus a
  * few presets that are generated rather than shipped.
  *
- * Three things shape this module.
+ * Four things shape this module.
  *
  * 1. BYTES DO NOT GO IN localStorage. Its quota is about 5 MB and a single photo
  *    is most of that, so only a marker is stored there and the bytes live in
- *    IndexedDB. The marker is `lib:<id>`; a video is a blob either way, an image is
- *    a blob here rather than the data URL the old single-slot code used.
+ *    IndexedDB. The marker is `lib:<id>`.
  *
- * 2. PRESETS ARE DRAWN, NOT BUNDLED. The reference implementation ships six WebP
- *    files and carries 418 KB of base64 for them. A gradient is a hundred bytes of
- *    SVG and needs no build step, so the presets here are four generated gradients
- *    in this skin's own palette. They are recognisable as themes and cost nothing.
+ * 2. THE LIBRARY IS PER SCHEME. A picture that reads on the light board is usually
+ *    wrong on the dark one, and the app already keeps its backdrops per scheme
+ *    everywhere else. So an entry records the scheme it was added under, and each
+ *    board lists only its own. Same for the presets: they are a light set and a
+ *    dark set, not one set tinted twice.
  *
- * 3. A DELETED ENTRY MUST NOT LEAK. Every record is deleted from IndexedDB AND from
+ * 3. PRESETS ARE DRAWN, NOT BUNDLED. A gradient is a hundred bytes of SVG and needs
+ *    no build step, so the presets here are generated gradients rather than six
+ *    base64 WebP files.
+ *
+ * 4. A DELETED ENTRY MUST NOT LEAK. Every record is deleted from IndexedDB AND from
  *    the list; an entry whose marker no longer resolves silently falls back to the
  *    fluid board, which reads as "my wallpaper disappeared" rather than as an
  *    error. Keeping the two in step is this module's whole job.
@@ -22,6 +26,9 @@
 
 /** Which kind of media one library entry is. */
 export type MediaKind = 'image' | 'video'
+
+/** Which board an entry belongs to. */
+export type MediaScheme = 'light' | 'dark'
 
 /** One entry in the library. */
 export interface MediaEntry {
@@ -31,6 +38,8 @@ export interface MediaEntry {
   name: string
   /** Picture or film. */
   kind: MediaKind
+  /** Which board it was added under. */
+  scheme: MediaScheme
   /** ms since epoch, for the order they are listed in. */
   addedAt: number
 }
@@ -51,37 +60,70 @@ export const LIB_MARKER = 'lib:'
 export const PRESET_MARKER = 'preset:'
 
 const LIBRARY_KEY = 'dsh.ui-aqua.library'
-/** The keys the single-slot era used, read once so an upgrade keeps its picture. */
-const LEGACY_IMAGE_KEYS = ['dsh.ui-aqua.wallpaperLight', 'dsh.ui-aqua.wallpaper']
-
 /**
- * The generated presets.
+ * The keys the single-slot era used, read once so an upgrade keeps its picture.
  *
- * Two stops each, in the skin's own palette, so a preset never looks like it came
- * from another app. `steps` is what makes them read as a board rather than as a
- * flat swatch: a plain two-stop gradient is indistinguishable from a solid colour
- * once the glass has frosted it.
+ * Both schemes wrote the same two keys at different times, so the migration reads
+ * them together: whichever is non-empty becomes the entry for its own board.
  */
-export interface WallpaperPreset {
-  id: string
-  label: string
+const LEGACY_KEYS: ReadonlyArray<{ key: string; scheme: MediaScheme }> = [
+  { key: 'dsh.ui-aqua.wallpaperLight', scheme: 'light' },
+  { key: 'dsh.ui-aqua.wallpaper', scheme: 'dark' },
+]
+
+/** The two stops of a generated gradient. */
+export interface PresetStops {
   /** Upper-left stop. */
   from: string
+  /** An optional middle stop, so the board has a direction. */
+  mid?: string
   /** Lower-right stop. */
   to: string
-  /** An optional third stop between them. */
-  mid?: string
 }
 
-/** The shipped gradients, light and dark pairs. */
+/**
+ * A generated preset.
+ *
+ * `scheme` rather than a pair of stop sets: a wash built to glow under light text
+ * is not the same picture darkened, and offering a dark preset on the light board
+ * was exactly the mismatch this split removes.
+ */
+export interface WallpaperPreset extends PresetStops {
+  id: string
+  label: string
+  scheme: MediaScheme
+}
+
+/**
+ * The shipped gradients.
+ *
+ * Light presets are pale and open, because the glass on that board is a white
+ * frost and a dark picture would show through it as a grey smear. Dark presets are
+ * deep and saturated for the same reason in reverse.
+ */
 export const WALLPAPER_PRESETS: readonly WallpaperPreset[] = [
-  { id: 'dawn', label: 'aqua.presetDawn', from: '#F6D9C4', mid: '#E8B9A8', to: '#B79AD8' },
-  { id: 'dusk', label: 'aqua.presetDusk', from: '#2A3A5C', mid: '#3F5A80', to: '#16233A' },
-  { id: 'lagoon', label: 'aqua.presetLagoon', from: '#BFE6E2', mid: '#82C4C8', to: '#3D7FA8' },
-  { id: 'abyss', label: 'aqua.presetAbyss', from: '#0E2A46', mid: '#123B5C', to: '#07131F' },
-  { id: 'ember', label: 'aqua.presetEmber', from: '#F3C9A0', mid: '#DE8E63', to: '#8E3B2E' },
-  { id: 'moss', label: 'aqua.presetMoss', from: '#D6E6C4', mid: '#9DC08B', to: '#4A7250' },
+  { id: 'dawn', label: 'aqua.presetDawn', scheme: 'light', from: '#F6D9C4', mid: '#E8B9A8', to: '#B79AD8' },
+  { id: 'lagoon', label: 'aqua.presetLagoon', scheme: 'light', from: '#BFE6E2', mid: '#82C4C8', to: '#3D7FA8' },
+  { id: 'ember', label: 'aqua.presetEmber', scheme: 'light', from: '#F3C9A0', mid: '#DE8E63', to: '#8E3B2E' },
+  { id: 'moss', label: 'aqua.presetMoss', scheme: 'light', from: '#D6E6C4', mid: '#9DC08B', to: '#4A7250' },
+  { id: 'silk', label: 'aqua.presetSilk', scheme: 'light', from: '#EEF1F8', mid: '#D3DCEC', to: '#A8BBD8' },
+  { id: 'bloom', label: 'aqua.presetBloom', scheme: 'light', from: '#F7E4EE', mid: '#E3BBD4', to: '#9E7BB5' },
+  { id: 'dusk', label: 'aqua.presetDusk', scheme: 'dark', from: '#2A3A5C', mid: '#3F5A80', to: '#16233A' },
+  { id: 'abyss', label: 'aqua.presetAbyss', scheme: 'dark', from: '#0E2A46', mid: '#123B5C', to: '#07131F' },
+  { id: 'midnight', label: 'aqua.presetMidnight', scheme: 'dark', from: '#1B2233', mid: '#232D45', to: '#0B0F18' },
+  { id: 'cove', label: 'aqua.presetCove', scheme: 'dark', from: '#123634', mid: '#174A45', to: '#07191A' },
+  { id: 'wine', label: 'aqua.presetWine', scheme: 'dark', from: '#3A1626', mid: '#4E1C31', to: '#180910' },
+  { id: 'steel', label: 'aqua.presetSteel', scheme: 'dark', from: '#24282E', mid: '#333940', to: '#101317' },
 ]
+
+/**
+ * The presets that belong to one board.
+ * @param scheme - which board.
+ * @returns that board's presets, in table order.
+ */
+export function presetsFor(scheme: MediaScheme): readonly WallpaperPreset[] {
+  return WALLPAPER_PRESETS.filter(preset => preset.scheme === scheme)
+}
 
 /**
  * An SVG data URL for one preset.
@@ -96,6 +138,9 @@ export function presetWallpaperUrl(id: string): string {
   const preset = WALLPAPER_PRESETS.find(entry => entry.id === id)
   if (preset === undefined) return ''
   const mid = preset.mid ?? preset.to
+  // The highlight is a light splash on a pale board and a dim one on a dark board:
+  // the same 42% white over `#0B0F18` read as a fog patch.
+  const highlight = preset.scheme === 'light' ? 0.42 : 0.14
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" preserveAspectRatio="xMidYMid slice">`
     + `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">`
     + `<stop offset="0" stop-color="${preset.from}"/>`
@@ -103,7 +148,7 @@ export function presetWallpaperUrl(id: string): string {
     + `<stop offset="1" stop-color="${preset.to}"/>`
     + `</linearGradient>`
     + `<radialGradient id="r" cx="0.28" cy="0.18" r="0.7">`
-    + `<stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>`
+    + `<stop offset="0" stop-color="#ffffff" stop-opacity="${highlight}"/>`
     + `<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>`
     + `</radialGradient></defs>`
     + `<rect width="1600" height="900" fill="url(#g)"/>`
@@ -124,12 +169,19 @@ export function presetWallpaperUrl(id: string): string {
  */
 function base64(text: string): string {
   if (typeof btoa === 'function') return btoa(text)
-  // Tests run in a jsdom without `btoa` in some configurations; a marker that is
-  // obviously not a URL is better than a crash on import.
+  // A test environment without `btoa`: a marker that is obviously not a URL is
+  // better than a crash on import.
   return ''
 }
 
-/** Read the library, filling anything missing. */
+/**
+ * Read the library, filling anything missing.
+ *
+ * Records written before the split have no `scheme`. They were added on whichever
+ * board was active at the time and there is no way to tell now, so they default to
+ * light — the board the era-one page opened on.
+ * @returns the stored list, cleaned.
+ */
 export function readLibrary(): MediaLibrary {
   try {
     const raw = localStorage.getItem(LIBRARY_KEY)
@@ -146,6 +198,10 @@ export function readLibrary(): MediaLibrary {
             && (record.kind === 'image' || record.kind === 'video')
             && typeof record.addedAt === 'number'
         })
+        .map((entry): MediaEntry => ({
+          ...entry,
+          scheme: entry.scheme === 'dark' ? 'dark' : 'light',
+        }))
         .sort((a, b) => a.addedAt - b.addedAt)
     }
     return { images: clean(stored.images), videos: clean(stored.videos) }
@@ -161,6 +217,18 @@ export function writeLibrary(value: MediaLibrary): void {
   } catch {
     /* in-memory state still applies */
   }
+}
+
+/**
+ * One board's entries of one kind.
+ * @param library - the whole list.
+ * @param kind - pictures or films.
+ * @param scheme - which board.
+ * @returns that board's rows, oldest first.
+ */
+export function entriesFor(library: MediaLibrary, kind: MediaKind, scheme: MediaScheme): MediaEntry[] {
+  const list = kind === 'video' ? library.videos : library.images
+  return list.filter(entry => entry.scheme === scheme)
 }
 
 /**
@@ -194,32 +262,32 @@ export function syncWallpaperUrl(marker: string): string {
 }
 
 /**
- * Collect the old single-slot picture into the library on first run.
+ * Collect the old single-slot pictures into the library on first run.
  *
- * The picture was a data URL in localStorage with no name and no id. Wrapping it in
- * an entry is what lets the library manage it — otherwise the first wallpaper a
- * reader ever chose would be the one entry they could not delete.
- * @returns the imported entry, or null when there was nothing to import.
+ * The picture was a data URL in localStorage with no name and no id. Wrapping each
+ * one in an entry is what lets the library manage it — otherwise the first
+ * wallpaper a reader ever chose would be the one entry they could not delete. Both
+ * legacy keys are read, because the two eras wrote different ones.
+ * @param existing - the library already read, so a second run adds nothing.
+ * @returns the entries to import, newest last.
  */
-export function legacyImageEntry(): { entry: MediaEntry; dataUrl: string } | null {
-  for (const key of LEGACY_IMAGE_KEYS) {
+export function legacyImageEntries(existing: MediaLibrary): Array<{ entry: MediaEntry; dataUrl: string }> {
+  const out: Array<{ entry: MediaEntry; dataUrl: string }> = []
+  for (const { key, scheme } of LEGACY_KEYS) {
     try {
       const raw = localStorage.getItem(key)
       if (raw === null) continue
       const value = JSON.parse(raw) as { image?: unknown }
       if (typeof value.image !== 'string' || !value.image.startsWith('data:image/')) continue
-      return {
-        entry: {
-          id: `i${Date.now().toString(36)}legacy`,
-          name: '导入的图片',
-          kind: 'image',
-          addedAt: Date.now(),
-        },
+      const id = `i${Date.now().toString(36)}legacy${scheme}`
+      if (existing.images.some(entry => entry.id === id)) continue
+      out.push({
+        entry: { id, name: '导入的图片', kind: 'image', scheme, addedAt: Date.now() },
         dataUrl: value.image,
-      }
+      })
     } catch {
       /* a corrupt slot is skipped */
     }
   }
-  return null
+  return out
 }

@@ -12,7 +12,7 @@ import type { AquaPageComponentProps } from './page-props.ts'
 import { REGION_WEIGHT_STOPS } from './text-tuning.ts'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
 import { SideSheet } from './side-sheet.tsx'
-import { Knob } from './AquaControls.tsx'
+import { FollowButton } from './AquaControls.tsx'
 import css from './page.module.css'
 
 /** What the pane needs beyond the page's own props. */
@@ -56,6 +56,9 @@ export function InkPane(props: InkPaneProps): ReactElement {
   // the theme page. Saying so here is what keeps a dead colour picker from reading as
   // a bug.
   const themed = theme.preset !== '' && theme.channels.ink !== false && theme.regions[id] !== false
+  // Whether this pane has an ink of its own to hand back. A pane following the
+  // palette has nothing to cancel, so the button offers the other direction.
+  const own = record.ink[scheme] !== ''
   const columns: ReadonlyArray<{ id: WeightColumn; label: string }> = [
     { id: 'body', label: t('aqua.inkColumnBody') },
     { id: 'heading', label: t('aqua.inkColumnHeading') },
@@ -103,14 +106,17 @@ export function InkPane(props: InkPaneProps): ReactElement {
               disabled={themed}
               onChange={(event) => { setRegionInk(id, event.target.value, scheme) }}
             />
-            <button
-              type="button"
-              className={css.footToggle}
-              disabled={themed || record.ink[scheme] === ''}
-              onClick={() => { setRegionInk(id, '', scheme) }}
-            >
-              {t('aqua.inkFollow')}
-            </button>
+            {/* Same control as the other colour rows: 取消跟随 while this pane has an ink
+                of its own, 跟随主题 while it takes the palette's. A pane the theme drives
+                has nothing to hand back, so the button is dead until the theme's switch
+                for this pane is off — which the hint below says. */}
+            <FollowButton
+              following={!own}
+              followingLabel={t('aqua.unfollowTheme')}
+              followingOffLabel={t('aqua.followTheme')}
+              onToggle={() => { setRegionInk(id, '', scheme) }}
+              available={!themed}
+            />
           </label>
           {themed && <div className={css.sectionHint}>{t('aqua.inkRegionThemed')}</div>}
         </section>

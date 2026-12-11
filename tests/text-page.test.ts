@@ -29,6 +29,9 @@ import {
 } from '../src/client/text-tuning.ts'
 
 const page = readFileSync(resolve(process.cwd(), 'src/client/text-page.tsx'), 'utf8')
+// The conversation's own controls live in this pane, opened by clicking the layer
+// behind the three session panes on the map.
+const session = readFileSync(resolve(process.cwd(), 'src/client/session-pane.tsx'), 'utf8')
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
 const panel = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
@@ -156,16 +159,27 @@ describe('the page', () => {
   })
 
   it('sends every control through its injected setter', () => {
+    // The conversation's four controls are in ITS pane, not on this page: they answer
+    // a question about the layer, and a card here answered it without being able to
+    // point at what it described.
     for (const setter of ['setChatInk', 'setChatInkColour', 'setHintInk', 'setLineHeight', 'setHintFamily']) {
-      expect(page).toContain(setter)
+      expect(session).toContain(setter)
     }
+  })
+
+  it('opens the conversation pane from the map, not from a card', () => {
+    // The layer is the block under the title, the composer and the environment card,
+    // so it is the one thing on the map that is not a press region.
+    expect(page).toContain('onPickSession={pageActions.openSessionPane}')
+    expect(panel).toContain('openSessionPane')
+    expect(panel).toContain('pane === \'session\'')
   })
 
   it('lets the small copy follow the body', () => {
     // An empty value, not a preset id: the follow state has to be expressible and a
     // family literally named "follow" would be a face nobody has.
     expect(TEXT_DEFAULTS.hintFamily).toBe('')
-    expect(page).toContain('value=""')
+    expect(session).toContain('value=""')
     const pageCss = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
     expect(pageCss).toContain('font-family: var(--dsh-aqua-hint-family, inherit)')
   })

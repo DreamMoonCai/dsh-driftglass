@@ -165,6 +165,49 @@ export async function fileToDataUrl(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.82)
 }
 
+/**
+ * The follow control every colour row uses, in place of a switch.
+ *
+ * A switch beside a colour picker reads as a second setting whose two ends are
+ * unspecified. This one says what it will do: while the theme owns the colour it
+ * reads 取消跟随, the picker beside it is locked, and one press hands the colour
+ * back; while the colour is the reader's own it reads 跟随主题 and one press hands
+ * it over. The picker is locked while following rather than hidden, so the row keeps
+ * one shape and the reader can see which colour is being overridden.
+ */
+export interface FollowButtonProps {
+  /** Whether the theme owns the colour right now. */
+  following: boolean
+  /** What it says while the theme owns the colour, i.e. the way out. */
+  followingLabel: string
+  /** What it says while the colour is the reader's own, i.e. the way back. */
+  followingOffLabel: string
+  /** Press it. */
+  onToggle: () => void
+  /**
+   * False when there is nothing to follow: no theme chosen, or no channel for this
+   * row. A press would then write a value nothing reads, so it is disabled.
+   */
+  available?: boolean
+}
+
+/** Render the follow control. */
+export function FollowButton({
+  following, followingLabel, followingOffLabel, onToggle, available = true,
+}: FollowButtonProps) {
+  return (
+    <button
+      type="button"
+      className={css.footToggle}
+      aria-pressed={following}
+      disabled={!available}
+      onClick={onToggle}
+    >
+      {following ? followingLabel : followingOffLabel}
+    </button>
+  )
+}
+
 /** Tick mark inside a switch pill. */
 export function CheckIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">

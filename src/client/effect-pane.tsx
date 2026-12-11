@@ -16,7 +16,7 @@ import { channelOn } from './theme-preset.ts'
 import type { ThemeChannel } from './theme-preset.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
 import { SideSheet } from './side-sheet.tsx'
-import { Knob } from './AquaControls.tsx'
+import { FollowButton, Knob } from './AquaControls.tsx'
 import type { SampleTuning } from './live-samples.tsx'
 import css from './page.module.css'
 
@@ -179,22 +179,6 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
           <section className={css.paneCard} data-dsh-theme-card aria-label={title}>
             {showColour && (
               <div className={css.inkRow}>
-                {/* The switch in front of the swatch is the theme page's own channel
-                    switch, in the place the colour is: OFF hands the colour back to
-                    this pane, ON takes it from the theme. One switch, two places to
-                    reach it, so the two can never disagree. */}
-                {showThemeSwitch && (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={themed}
-                    aria-label={t('aqua.effectFromTheme')}
-                    className={themed ? `${css.switch} ${css.switchOn}` : css.switch}
-                    onClick={() => { setThemeChannel(channel, !themed) }}
-                  >
-                    <span className={css.switchKnob} />
-                  </button>
-                )}
                 <span className={css.inkLabel}>
                   {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
                 </span>
@@ -204,11 +188,23 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
                   aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
                   value={colour}
                   // A themed channel owns the colour, so the picker is read-only while
-                  // the switch is on: an edit there would be overwritten on the next
+                  // the theme drives it: an edit there would be overwritten on the next
                   // apply and read as a broken control.
                   disabled={themed}
                   onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
                 />
+                {/* The theme page's channel switch, in the place the colour is, said as
+                    one sentence: 取消跟随 hands the colour back to this pane, 跟随主题
+                    takes it from the theme. Two places to reach one switch, so the two
+                    can never disagree. */}
+                {showThemeSwitch && (
+                  <FollowButton
+                    following={themed}
+                    followingLabel={t('aqua.unfollowTheme')}
+                    followingOffLabel={t('aqua.followTheme')}
+                    onToggle={() => { setThemeChannel(channel, !themed) }}
+                  />
+                )}
               </div>
             )}
             {showThemeSwitch && (
