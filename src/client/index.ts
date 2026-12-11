@@ -69,7 +69,9 @@ export function apply(ctx: ClientContext): void {
       fontSizes: layer.getFontSizes(),
       typography: s.typography,
       text: s.text,
+      theme: s.theme,
       submenuHold: s.submenuHold,
+      library: layer.getLibrary(),
     }
   }
   const sync = (): void => {
@@ -238,12 +240,30 @@ export function apply(ctx: ClientContext): void {
         layer.setRegionWeight(id, column, value)
         sync()
       },
+      setRegionInk: (id, value, scheme) => {
+        layer.setRegionInk(id, value, scheme)
+        sync()
+      },
       setLineHeight: (value) => {
         layer.setLineHeight(value)
         sync()
       },
       setHintFamily: (value) => {
         layer.setHintFamily(value)
+        sync()
+      },
+      addMedia: (file, kind) => layer.addMedia(file, kind),
+      removeMedia: (id) => layer.removeMedia(id),
+      setThemePreset: (id) => {
+        layer.setThemePreset(id)
+        sync()
+      },
+      setThemeChannel: (channel, value) => {
+        layer.setThemeChannel(channel, value)
+        sync()
+      },
+      setThemeRegion: (id, value) => {
+        layer.setThemeRegion(id, value)
         sync()
       },
       setSubmenuHold: (value) => {

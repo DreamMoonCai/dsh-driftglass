@@ -13,7 +13,7 @@
  */
 
 /** Tabs the page can show; kept in step with `panel-page.tsx`'s PAGES table. */
-export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'font' | 'text'
+export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'theme' | 'text'
 
 /** The four storage keys. */
 const KEY_TAB = 'dsh.ui-aqua.themePageTab'
@@ -90,6 +90,9 @@ export type PaneId =
   // The map's five regions. Each is its own pane, so a row of text does not have
   // to name which pane of the window it means.
   | 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env'
+  // The backdrop library: not a region of the window, but it is shown in the same
+  // rail and has to remember being open the same way.
+  | 'library'
 
 /**
  * The pane that was open when the page was last visited.
@@ -102,7 +105,7 @@ export function loadPaneOpen(): PaneId | null {
   const raw = read(KEY_PANE)
   const known: readonly string[] = [
     'whale', 'critters', 'mesh', 'spotlight', 'press',
-    'sidebar', 'rightbar', 'composer', 'header', 'env',
+    'sidebar', 'rightbar', 'composer', 'header', 'env', 'library',
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null
 }
@@ -115,7 +118,7 @@ export function savePaneOpen(pane: PaneId | null): void {
 /** The tab to open on: the last one visited, or 材质 on a first visit. */
 export function loadPageTab(): PageId {
   const raw = read(KEY_TAB)
-  const known: readonly string[] = ['material', 'background', 'ambient', 'hover', 'font', 'text']
+  const known: readonly string[] = ['material', 'background', 'ambient', 'hover', 'theme', 'text']
   return raw !== null && known.includes(raw) ? (raw as PageId) : 'material'
 }
 

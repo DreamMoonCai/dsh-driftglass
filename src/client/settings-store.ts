@@ -10,6 +10,8 @@ import type { PressRegion, RegionTuning } from './region-tuning.ts'
 import type { FontRole, TypographyTuning } from './typography.ts'
 import { TYPOGRAPHY_DEFAULTS } from './typography.ts'
 import { TEXT_DEFAULTS, type TextSettings } from './text-tuning.ts'
+import { THEME_DEFAULTS, type ThemeSettings } from './theme-preset.ts'
+import { LIBRARY_EMPTY, type MediaLibrary } from './media-library.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
 
@@ -73,6 +75,10 @@ export interface AquaRowState {
   text: TextSettings
   /** Hold a hover-opened submenu open when it is clicked. */
   submenuHold: boolean
+  /** The chosen theme preset and which channels it drives. */
+  theme: ThemeSettings
+  /** The backdrop library, mirrored from the layer. */
+  library: MediaLibrary
   /** Monotonic revision; -1 until first sync so revision 0 lands as a change. */
   revision: number
 }
@@ -111,6 +117,10 @@ export interface AquaSettingsPayload {
   text: TextSettings
   /** Hold a hover-opened submenu open when it is clicked. */
   submenuHold: boolean
+  /** The chosen theme preset and which channels it drives. */
+  theme: ThemeSettings
+  /** The backdrop library, mirrored from the layer. */
+  library: MediaLibrary
 }
 
 /** Declared action shape giving the exported factory a stable return type. */
@@ -147,6 +157,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
       fontSizes: { text: 14, code: 11, terminal: 13 },
       text: TEXT_DEFAULTS,
+      theme: THEME_DEFAULTS,
+      library: LIBRARY_EMPTY,
       submenuHold: true,
       typography: {
         weight: {
@@ -202,6 +214,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.typography = next.typography
         d.fontSizes = next.fontSizes
         d.text = next.text
+        d.theme = next.theme
+        d.library = next.library
         d.submenuHold = next.submenuHold
         d.revision = revision
       },

@@ -21,6 +21,7 @@
  * the layer writes them on the body element.
  */
 import type { EffectScheme } from './effect-tuning.ts'
+import { REGION_IDS, type PressRegion } from './region-tuning.ts'
 
 /** One ink palette: a body colour and one accent, each per scheme. */
 export interface TextPalette {
@@ -161,22 +162,29 @@ export interface LineHeightSpec {
  */
 export const LINE_HEIGHT: LineHeightSpec = { min: 1.1, max: 2.2, step: 0.05, default: 1.5 }
 
-/** Regions whose text weight can be set on its own. */
-export type InkRegion = 'sidebar' | 'header' | 'chat' | 'composer'
+/**
+ * The panes whose text can be set on its own.
+ *
+ * The same five the press map draws, and deliberately the same type: one window
+ * has one set of panes, and a second list of names is a second thing that drifts.
+ */
+export type InkRegion = PressRegion
 
-/** Every region, in the order the panel lists them. */
-export const INK_REGIONS: readonly InkRegion[] = ['sidebar', 'header', 'chat', 'composer']
+/** Every region, in the order the map and this page list them. */
+export const INK_REGIONS: readonly InkRegion[] = REGION_IDS
 
-/** One region's two weight columns. */
+/** One region's two weight columns and its own ink, if any. */
 export interface RegionWeight {
   /** Body weight, or 0 to follow the global one. */
   body: number
   /** Heading weight, or 0 to follow the global one. */
   heading: number
+  /** The region's own ink, per scheme; '' follows the palette. */
+  ink: Record<EffectScheme, string>
 }
 
-/** Nothing overridden: every region follows the global pair. */
-export const REGION_WEIGHT_DEFAULTS: RegionWeight = { body: 0, heading: 0 }
+/** Nothing overridden: every region follows the global pair and the palette. */
+export const REGION_WEIGHT_DEFAULTS: RegionWeight = { body: 0, heading: 0, ink: { light: '', dark: '' } }
 
 /** The stops the two columns offer, in order. */
 export const REGION_WEIGHT_STOPS: readonly number[] = [300, 400, 500, 600, 700, 800]
@@ -195,7 +203,16 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
     const parsed = Number(value)
     return REGION_WEIGHT_STOPS.includes(parsed) ? parsed : 0
   }
-  return { body: stop(record.body), heading: stop(record.heading) }
+  const ink = (record.ink ?? {}) as Partial<Record<EffectScheme, string>>
+  const colour = (value: unknown): string =>
+    typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : ''
+  return {
+    body: stop(record.body),
+    heading: stop(record.heading),
+    // An empty half means that scheme keeps the palette's own ink, which is the
+    // only way to say "follow" with a value a colour input can be given.
+    ink: { light: colour(ink.light), dark: colour(ink.dark) },
+  }
 }
 
 /** A region's effective weight: its own stop, or the global one when it has none. */
@@ -286,10 +303,11 @@ export const TEXT_DEFAULTS: TextSettings = {
   chatInkDark: '#EAF2FC',
   hintInk: { light: '', dark: '' },
   regions: {
-    sidebar: { ...REGION_WEIGHT_DEFAULTS },
-    header: { ...REGION_WEIGHT_DEFAULTS },
-    chat: { ...REGION_WEIGHT_DEFAULTS },
-    composer: { ...REGION_WEIGHT_DEFAULTS },
+    sidebar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
+    rightbar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
+    composer: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
+    header: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
+    env: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
   },
   lineHeight: LINE_HEIGHT.default,
   hintFamily: '',

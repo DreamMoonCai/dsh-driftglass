@@ -69,6 +69,8 @@ function state(overrides: Record<string, unknown> = {}) {
       },
       lineHeight: 1.5,
     },
+    theme: { preset: '', channels: { ink: false, glass: false, fluid: false, glow: false, critters: false, mesh: false }, regions: { sidebar: true, rightbar: true, composer: true, header: true, env: true } },
+    library: { images: [], videos: [] },
     submenuHold: true,
     regions: {
       sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },

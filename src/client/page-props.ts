@@ -14,6 +14,8 @@ import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { PressRegion, RegionMode } from './region-tuning.ts'
 import type { FontRole, ImportedFont, WeightRole } from './typography.ts'
 import type { InkRegion, RegionWeight, TextSettings } from './text-tuning.ts'
+import type { ThemeChannel } from './theme-preset.ts'
+import type { MediaEntry, MediaKind, MediaLibrary } from './media-library.ts'
 
 /** Injected business face for the master switch and every knob. */
 export interface AquaPageInjected {
@@ -92,7 +94,19 @@ export interface AquaPageInjected {
   /** Give the small copy its own ink ('' follows the palette). */
   setHintInk: (value: string, scheme: EffectScheme) => void
   /** Set one region's weight column (0 follows the global pair). */
-  setRegionWeight: (id: InkRegion, column: keyof RegionWeight, value: number) => void
+  setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
+  /** Give one region its own ink ('' follows the palette). */
+  setRegionInk: (id: InkRegion, value: string, scheme: EffectScheme) => void
+  /** Choose the theme preset ('' for none). */
+  setThemePreset: (id: string) => void
+  /** Switch one of the preset's channels on or off. */
+  setThemeChannel: (channel: ThemeChannel, value: boolean) => void
+  /** Whether one pane takes the preset's ink. */
+  setThemeRegion: (id: InkRegion, value: boolean) => void
+  /** Import one file into the backdrop library. */
+  addMedia: (file: File, kind: MediaKind) => Promise<MediaEntry | null>
+  /** Drop one library entry and every slot pointing at it. */
+  removeMedia: (id: string) => Promise<void>
   /** Set the line rhythm, a multiple of the host's own 1.5. */
   setLineHeight: (value: number) => void
   /** Give the small copy its own family ('' follows the body). */

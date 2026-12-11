@@ -1,5 +1,5 @@
 /**
- * The font page.
+ * The font sections.
  *
  * Three roles, each with a family picker and a size knob; three weight channels
  * plus the explanatory-text opacity; the imported-font list with its import button.
@@ -69,11 +69,15 @@ const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
 }
 
 /**
- * Render the font page.
+ * Render the font sections.
+ *
+ * A fragment of three cards rather than a page of its own: the family, the size
+ * and the weight belong under the ink on the same page, and a separate tab for
+ * them made two halves of one question.
  * @param props - the page's injected setters and store.
- * @returns the page.
+ * @returns the cards.
  */
-export function FontPage(props: AquaPageComponentProps): ReactElement {
+export function FontSections(props: AquaPageComponentProps): ReactElement {
   const { t, useStore, setFontSize, setFontPick, setWeight, setHintOpacity } = props
   const fonts = useStore(s => s.fonts)
   const fontSizes = useStore(s => s.fontSizes)

@@ -16,7 +16,20 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { ensureAmbientScene, removeAmbientScene, ensurePageFades, removePageFades, repopulateCritters } from './critters.ts'
 import { attachFluidShader, SITE_FLUID_PARAMS, type FluidParams, type FluidShaderHandle } from './fluid-shader.ts'
 import { fluidToneColors } from './fluid-tones.ts'
-import { deleteVideoBlob, loadVideoBlob, loadVideoHandle } from './wallpaper-store.ts'
+import { deleteMediaBlob, deleteVideoBlob, loadMediaBlob, loadVideoBlob, loadVideoHandle, putMediaBlob } from './wallpaper-store.ts'
+import {
+  LIB_MARKER,
+  LIBRARY_EMPTY,
+  isLibraryMarker,
+  libraryIdOf,
+  readLibrary,
+  legacyImageEntry,
+  syncWallpaperUrl,
+  writeLibrary,
+  type MediaEntry,
+  type MediaKind,
+  type MediaLibrary,
+} from './media-library.ts'
 import { attachFluidInteractions } from './fluid-interactions.ts'
 import { startSeamStamper } from './seam-stamper.ts'
 import { mountWhale, type WhaleHandle } from './whale.ts'
@@ -46,6 +59,16 @@ import {
   type WeightRole,
 } from './typography.ts'
 import { ensureImportedFontFaces } from './font-store.ts'
+import {
+  THEME_DEFAULTS,
+  channelColour,
+  channelOn,
+  normaliseTheme,
+  presetOf,
+  regionInkOf,
+  type ThemeChannel,
+  type ThemeSettings,
+} from './theme-preset.ts'
 import { startSubmenuHold } from './submenu-hold.ts'
 import {
   INK_REGIONS,
@@ -364,6 +387,8 @@ export interface AquaSettings {
   typography: TypographyTuning
   /** The ink palettes, the per-region weights and the line rhythm. */
   text: TextSettings
+  /** The chosen theme preset, and which channels it drives. */
+  theme: ThemeSettings
   /** Hold a hover-opened submenu open when it is clicked. */
   submenuHold: boolean
 }
@@ -409,6 +434,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
   typography: { weight: { body: { light: 400, dark: 400 }, heading: { light: 600, dark: 600 }, hint: { light: 400, dark: 400 } }, hintOpacity: { light: 100, dark: 100 } },
   text: TEXT_DEFAULTS,
+  theme: THEME_DEFAULTS,
   submenuHold: true,
   fluidHue: { light: 320, dark: 320 },
   fluidDepth: { light: 25, dark: 25 },
@@ -491,6 +517,7 @@ function regionKey(id: PressRegion): string {
 const FONTS_KEY = 'dsh.ui-aqua.fonts'
 const TYPOGRAPHY_KEY = 'dsh.ui-aqua.typography'
 const TEXT_KEY = 'dsh.ui-aqua.text'
+const THEME_KEY = 'dsh.ui-aqua.theme'
 const SUBMENU_HOLD_KEY = 'dsh.ui-aqua.submenuHold'
 
 /**
@@ -610,9 +637,10 @@ function readText(): TextSettings {
     },
     regions: {
       sidebar: normaliseRegionWeight(regions.sidebar),
-      header: normaliseRegionWeight(regions.header),
-      chat: normaliseRegionWeight(regions.chat),
+      rightbar: normaliseRegionWeight(regions.rightbar),
       composer: normaliseRegionWeight(regions.composer),
+      header: normaliseRegionWeight(regions.header),
+      env: normaliseRegionWeight(regions.env),
     },
     lineHeight: clampLineHeight(Number(stored.lineHeight ?? LINE_HEIGHT.default)),
     hintFamily: typeof stored.hintFamily === 'string' ? stored.hintFamily : '',
@@ -623,6 +651,25 @@ function readText(): TextSettings {
 function writeText(value: TextSettings): void {
   try {
     localStorage.setItem(TEXT_KEY, JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
+/** Read the theme preset and its channel switches. */
+function readTheme(): ThemeSettings {
+  try {
+    const raw = localStorage.getItem(THEME_KEY)
+    return raw === null ? { ...THEME_DEFAULTS, channels: { ...THEME_DEFAULTS.channels }, regions: { ...THEME_DEFAULTS.regions } } : normaliseTheme(JSON.parse(raw))
+  } catch {
+    return { ...THEME_DEFAULTS, channels: { ...THEME_DEFAULTS.channels }, regions: { ...THEME_DEFAULTS.regions } }
+  }
+}
+
+/** Store the theme preset and its channel switches. */
+function writeTheme(value: ThemeSettings): void {
+  try {
+    localStorage.setItem(THEME_KEY, JSON.stringify(value))
   } catch {
     /* in-memory state still applies */
   }
@@ -905,8 +952,35 @@ function readWallpapers(): Record<AquaScheme, AquaWallpaperSettings> {
 }
 
 /** Whether a stored wallpaper value names a video rather than an image. */
+/**
+ * Turn a data URL into a Blob.
+ *
+ * Only the pre-library picture needs this: the old single slot stored a data URL,
+ * and the library stores bytes, so the one has to become the other exactly once.
+ * @param dataUrl - the data URL.
+ * @returns a Blob, empty when the payload cannot be decoded.
+ */
+function dataUrlToBlob(dataUrl: string): Blob {
+  const comma = dataUrl.indexOf(',')
+  if (comma < 0) return new Blob()
+  const meta = dataUrl.slice(5, comma)
+  const mime = meta.split(';')[0] === '' ? 'application/octet-stream' : meta.split(';')[0]
+  try {
+    if (meta.includes('base64')) {
+      const binary = atob(dataUrl.slice(comma + 1))
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+      return new Blob([bytes], { type: mime })
+    }
+    return new Blob([decodeURIComponent(dataUrl.slice(comma + 1))], { type: mime })
+  } catch {
+    return new Blob()
+  }
+}
+
 function isVideoMarker(image: string): boolean {
   return image.startsWith('data:video/') || image.startsWith('idb:') || image.startsWith('fsa:')
+    || image.startsWith(`${LIB_MARKER}v`)
 }
 
 /** Read the whale ink mode ('scheme' when nothing usable is stored). */
@@ -1094,6 +1168,12 @@ export class AquaLayer {
   private videoBlobId: string | undefined
   /** Only the most recent asynchronous video load may update the element. */
   private videoLoadId = 0
+  /** Object URL of the current library picture (revoked on replace). */
+  private imageObjectUrl: string | undefined
+  /** Only the most recent asynchronous picture read may update the element. */
+  private imageLoadId = 0
+  /** The backdrop library, mirrored here so the page reads one record. */
+  private library: MediaLibrary = { images: [], videos: [] }
   private readonly listeners = new Set<() => void>()
   private readonly ctx: Context
 
@@ -1103,6 +1183,9 @@ export class AquaLayer {
   constructor(ctx: Context) {
     this.ctx = ctx
     ctx.effect(() => {
+      // One read of the library per mount: it is a small list, and every write
+      // keeps the in-memory copy in step, so nothing else has to poll it.
+      this.loadLibrary()
       const onStorage = (event: StorageEvent): void => {
         const key = event.key
         if (key === null || key === AQUA_ENABLED_KEY) {
@@ -1120,7 +1203,7 @@ export class AquaLayer {
           || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
-          || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY
+          || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY || key === THEME_KEY
         if (settingsChanged) {
           this.reloadSettings()
           if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.syncWhale(); this.syncMesh() }
@@ -1142,6 +1225,7 @@ export class AquaLayer {
           // rewrite the shorthands or the transcript keeps the old pair.
           this.applyTypography()
           this.applyText()
+          this.applyThemeColours()
         }
       })
       return () => {
@@ -1166,6 +1250,11 @@ export class AquaLayer {
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener)
     return () => { this.listeners.delete(listener) }
+  }
+
+  /** Tell the page its store is stale. */
+  private notify(): void {
+    this.listeners.forEach(listener => { listener() })
   }
 
   /** Current knob values (the settings row mirrors these). */
@@ -1284,6 +1373,7 @@ export class AquaLayer {
       fonts: readFonts(),
       typography: readTypography(),
       text: readText(),
+      theme: readTheme(),
       submenuHold: readSubmenuHold(),
     }
   }
@@ -1376,6 +1466,9 @@ export class AquaLayer {
     const previous = this.settings.wallpapers[scheme].image
     if (value === previous) return
     this.patchWallpaper(scheme, { image: value })
+    // Only the single-slot era's own blob is orphaned by a swap: a library entry
+    // belongs to the list, not to the slot, so replacing the slot must NOT delete
+    // the bytes another scheme (or the library page) still shows.
     if (previous.startsWith('idb:')) void deleteVideoBlob(previous.slice(4))
     this.releaseUnusedVideoCache()
     if (this.enabled) this.applySettings()
@@ -1644,7 +1737,7 @@ export class AquaLayer {
    * @param column - which column.
    * @param value - a weight stop, or 0.
    */
-  setRegionWeight(id: InkRegion, column: keyof RegionWeight, value: number): void {
+  setRegionWeight(id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number): void {
     const current = this.settings.text.regions[id]
     if (current[column] === value) return
     const regions = { ...this.settings.text.regions, [id]: { ...current, [column]: value } }
@@ -1661,6 +1754,25 @@ export class AquaLayer {
   setHintFamily(value: string): void {
     if (this.settings.text.hintFamily === value) return
     const text: TextSettings = { ...this.settings.text, hintFamily: value }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyText()
+  }
+
+  /**
+   * Give one region its own ink, or hand it back to the palette.
+   * @param id - which region.
+   * @param value - a #rrggbb colour, or '' to follow.
+   * @param scheme - whose slot to write.
+   */
+  setRegionInk(id: InkRegion, value: string, scheme: EffectScheme): void {
+    const current = this.settings.text.regions[id]
+    if (current.ink[scheme] === value) return
+    const regions = {
+      ...this.settings.text.regions,
+      [id]: { ...current, ink: { ...current.ink, [scheme]: value } },
+    }
+    const text: TextSettings = { ...this.settings.text, regions }
     this.settings = { ...this.settings, text }
     writeText(text)
     if (this.enabled) this.applyText()
@@ -1688,6 +1800,185 @@ export class AquaLayer {
     this.settings = { ...this.settings, submenuHold: value }
     writeSubmenuHold(value)
     if (this.enabled) this.syncSubmenuHold()
+  }
+
+  /** The current library, for the page to render. */
+  getLibrary(): MediaLibrary {
+    return this.library
+  }
+
+  /**
+   * Import one file into the library and return its entry.
+   *
+   * The bytes go to IndexedDB and the name to the list; a file whose bytes cannot
+   * be stored is not added at all, because an entry with no bytes resolves to
+   * nothing and reads as a broken wallpaper.
+   * @param file - the picture or film.
+   * @param kind - which list to put it in.
+   * @returns the new entry, or null when the write failed.
+   */
+  async addMedia(file: File, kind: MediaKind): Promise<MediaEntry | null> {
+    const id = `${kind === 'video' ? 'v' : 'i'}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+    const stored = await putMediaBlob(id, file)
+    if (!stored) return null
+    const entry: MediaEntry = {
+      id,
+      name: file.name.replace(/\.[^.]+$/, '') || file.name,
+      kind,
+      addedAt: Date.now(),
+    }
+    const next: MediaLibrary = kind === 'video'
+      ? { ...this.library, videos: [...this.library.videos, entry] }
+      : { ...this.library, images: [...this.library.images, entry] }
+    this.library = next
+    writeLibrary(next)
+    this.notify()
+    return entry
+  }
+
+  /**
+   * Drop one entry, its bytes, and every slot pointing at it.
+   *
+   * Dropping the slots is the half that matters: a marker left behind resolves to
+   * nothing, so the page falls back to the fluid board with no way to tell why. A
+   * slot that pointed at the deleted entry goes back to the fluid backdrop, which is
+   * what the library page shows next to the empty list.
+   * @param id - the entry id.
+   */
+  async removeMedia(id: string): Promise<void> {
+    const next: MediaLibrary = {
+      images: this.library.images.filter(entry => entry.id !== id),
+      videos: this.library.videos.filter(entry => entry.id !== id),
+    }
+    this.library = next
+    writeLibrary(next)
+    await deleteMediaBlob(id)
+    const marker = `${LIB_MARKER}${id}`
+    for (const scheme of ['light', 'dark'] as const) {
+      if (this.settings.wallpapers[scheme].image !== marker) continue
+      this.patchWallpaper(scheme, { image: '' })
+      // A slot with no media has nothing to paint, so the board takes over. Doing
+      // it here rather than leaving the backdrop on an empty slot is what keeps the
+      // page from going blank.
+      if (this.settings.background === 'wallpaper') {
+        this.settings.background = 'fluid'
+        writeBackground('fluid')
+      }
+    }
+    if (this.enabled) {
+      this.applySettings()
+      this.applyFluidPalettes()
+    }
+    this.notify()
+  }
+
+  /** Load the stored library and collect the pre-library picture, once. */
+  private loadLibrary(): void {
+    this.library = readLibrary()
+    const legacy = legacyImageEntry()
+    if (legacy !== null) {
+      void putMediaBlob(legacy.entry.id, dataUrlToBlob(legacy.dataUrl)).then((ok) => {
+        if (!ok) return
+        const next: MediaLibrary = { ...this.library, images: [...this.library.images, legacy.entry] }
+        this.library = next
+        writeLibrary(next)
+        this.notify()
+      })
+    }
+  }
+
+  /**
+   * Choose the theme preset, or drop to none.
+   * @param id - a preset id, or '' for no theme.
+   */
+  setThemePreset(id: string): void {
+    if (this.settings.theme.preset === id) return
+    this.settings = { ...this.settings, theme: { ...this.settings.theme, preset: id } }
+    writeTheme(this.settings.theme)
+    this.applyTheme()
+  }
+
+  /**
+   * Switch one of the preset's channels on or off.
+   *
+   * Off does not clear anything: the manual value the reader set stays where it
+   * was, which is what makes switching back restore their colours rather than the
+   * shipped ones.
+   * @param channel - which channel.
+   * @param value - whether the preset drives it.
+   */
+  setThemeChannel(channel: ThemeChannel, value: boolean): void {
+    const current = this.settings.theme
+    if (current.channels[channel] === value) return
+    const theme: ThemeSettings = { ...current, channels: { ...current.channels, [channel]: value } }
+    this.settings = { ...this.settings, theme }
+    writeTheme(theme)
+    this.applyTheme()
+  }
+
+  /**
+   * Whether one pane takes the preset's ink.
+   * @param id - which pane.
+   * @param value - true to take it.
+   */
+  setThemeRegion(id: InkRegion, value: boolean): void {
+    const current = this.settings.theme
+    if (current.regions[id] === value) return
+    const theme: ThemeSettings = { ...current, regions: { ...current.regions, [id]: value } }
+    this.settings = { ...this.settings, theme }
+    writeTheme(theme)
+    this.applyTheme()
+  }
+
+  /**
+   * Push the preset onto the page.
+   *
+   * Three places, because the channels do not all land in the same one: the ink is
+   * a token layer, the glass tint and the fluid are custom properties the sheet
+   * reads, and the glow and the critters are the effect properties the controllers
+   * already consult. Writing the tokens again re-registers the override stack,
+   * which is what ranks the preset above the skin's own table.
+   */
+  private applyTheme(): void {
+    if (!this.enabled) return
+    this.applyTokens()
+    this.applyText()
+    this.applyThemeColours()
+  }
+
+  /** The channel colours the sheet and the controllers read. */
+  private applyThemeColours(): void {
+    const style = document.documentElement.style
+    const scheme = this.scheme()
+    // 0. Fluid: the board's three stops. The hue and depth knobs are inert while a
+    //    preset drives the water, because the preset states the colours directly.
+    const fluid = channelColour(this.settings.theme, 'fluid', scheme)
+    if (fluid === '') {
+      style.removeProperty('--dsh-aqua-theme-fluid-1')
+      style.removeProperty('--dsh-aqua-theme-fluid-2')
+    } else {
+      style.setProperty('--dsh-aqua-theme-fluid-1', fluid)
+      style.setProperty('--dsh-aqua-theme-fluid-2', channelColour(this.settings.theme, 'fluid', scheme, true))
+    }
+    // The glass tint is one property: the card recipes mix it into their own fill,
+    // so the preset shifts the material without replacing the frost arithmetic.
+    const glass = channelColour(this.settings.theme, 'glass', scheme)
+    if (glass === '') style.removeProperty('--dsh-aqua-theme-glass')
+    else style.setProperty('--dsh-aqua-theme-glass', glass)
+    // Glow, fish and mesh are the effect properties the controllers already read,
+    // written here so the preset and the effect panes cannot disagree: whichever
+    // was set last wins, and a channel that is off hands the property back.
+    const glow = channelColour(this.settings.theme, 'glow', scheme)
+    if (glow === '') style.removeProperty('--dsh-aqua-glow-color')
+    else style.setProperty('--dsh-aqua-glow-color', glow)
+    const critter = channelColour(this.settings.theme, 'critters', scheme)
+    if (critter === '') style.removeProperty('--dsh-aqua-critter-color')
+    else style.setProperty('--dsh-aqua-critter-color', critter)
+    const mesh = channelColour(this.settings.theme, 'mesh', scheme)
+    if (mesh === '') style.removeProperty('--dsh-aqua-mesh-color')
+    else style.setProperty('--dsh-aqua-mesh-color', mesh)
+    // The fluid board itself: the shader takes colours, not properties.
+    this.applyFluidPalettes()
   }
 
   /**
@@ -1858,16 +2149,41 @@ export class AquaLayer {
     const img = document.querySelector<HTMLImageElement>('[data-dsh-aqua-wallpaper-img]')
     if (img !== null) {
       if (wallpaperOn && !isVideo) {
-        img.src = wallpaper.image
+        // A generated preset is a data URL and needs no read; a library entry is a
+        // blob, so it resolves asynchronously and the id guards against a switch
+        // that lands while the read is in flight.
+        const preset = syncWallpaperUrl(wallpaper.image)
+        if (preset !== '') {
+          img.src = preset
+        } else if (isLibraryMarker(wallpaper.image)) {
+          const id = libraryIdOf(wallpaper.image)
+          const marker = wallpaper.image
+          const loadId = ++this.imageLoadId
+          void loadMediaBlob(id).then((blob) => {
+            if (blob === null || !this.isCurrentImageLoad(img, marker, loadId)) return
+            this.adoptImage(img, URL.createObjectURL(blob))
+          })
+        } else {
+          img.src = wallpaper.image
+        }
       } else {
         img.removeAttribute('src')
+        this.releaseImageUrl()
       }
     }
     const video = document.querySelector<HTMLVideoElement>('[data-dsh-aqua-wallpaper-video]')
     if (video !== null) {
       if (wallpaperOn && isVideo) {
         const marker = wallpaper.image
-        if (marker.startsWith('idb:')) {
+        if (marker.startsWith(`${LIB_MARKER}`)) {
+          if (!this.restoreCachedVideo(video, marker)) {
+            const loadId = ++this.videoLoadId
+            void loadMediaBlob(libraryIdOf(marker)).then((blob) => {
+              if (blob === null || !this.isCurrentVideoLoad(video, marker, loadId)) return
+              this.adoptVideo(video, URL.createObjectURL(blob), marker)
+            })
+          }
+        } else if (marker.startsWith('idb:')) {
           if (!this.restoreCachedVideo(video, marker)) {
             const loadId = ++this.videoLoadId
             void loadVideoBlob(marker.slice(4)).then((blob) => {
@@ -1932,6 +2248,36 @@ export class AquaLayer {
     const next = Math.min(spec.max, Math.max(spec.min, Math.round(px)))
     if (this.ctx.theme.getTheme().fontSizes[role] === next) return
     this.ctx.theme.setFontSize(role, next)
+  }
+
+  /**
+   * Whether an in-flight picture read is still the one that should paint.
+   *
+   * Same guard the video path has, for the same reason: two quick picks race, and
+   * the loser must not overwrite the winner's element.
+   * @param img - the element being written.
+   * @param marker - the marker this read belongs to.
+   * @param loadId - the read's id.
+   * @returns true when it is still current.
+   */
+  private isCurrentImageLoad(img: HTMLImageElement, marker: string, loadId: number): boolean {
+    return this.imageLoadId === loadId && this.enabled && img.isConnected
+      && this.backdrop() === 'wallpaper'
+      && this.settings.wallpapers[this.scheme()].image === marker
+  }
+
+  /** Set the picture and keep its object URL so it can be released. */
+  private adoptImage(img: HTMLImageElement, url: string): void {
+    this.releaseImageUrl()
+    this.imageObjectUrl = url
+    img.src = url
+  }
+
+  /** Revoke the current picture's object URL; nothing else frees that memory. */
+  private releaseImageUrl(): void {
+    if (this.imageObjectUrl === undefined) return
+    URL.revokeObjectURL(this.imageObjectUrl)
+    this.imageObjectUrl = undefined
   }
 
   /** Adopt a freshly created object URL for the given slot marker. */
@@ -2001,7 +2347,31 @@ export class AquaLayer {
     for (const dispose of this.tokenDisposers) dispose()
     this.tokenDisposers = []
     const text = this.settings.text
+    const theme = this.settings.theme
     const layers: ThemeTokenOverrides[] = [AQUA_TOKEN_OVERRIDES]
+    // The preset's ink next, so a theme recolours the text even when the reader
+    // never opened the text page; the manual palette goes on top of it, because a
+    // colour somebody picked by hand is the most specific statement there is.
+    if (channelOn(theme, 'ink')) {
+      const preset = presetOf(theme.preset)
+      if (preset !== null) {
+        const ink = preset.channels.ink
+        const accent = ink.accent ?? ink.primary
+        const mix = (share: number): { light: string; dark: string } => ({
+          light: `color-mix(in srgb, ${ink.primary.light} ${share}%, ${accent.light})`,
+          dark: `color-mix(in srgb, ${ink.primary.dark} ${share}%, ${accent.dark})`,
+        })
+        layers.push({
+          '--dsw-alias-label-primary': ink.primary,
+          '--dsw-alias-label-primary-bluish': ink.primary,
+          '--dsw-alias-label-primary-dimmed': ink.primary,
+          '--dsw-alias-label-secondary': mix(82),
+          '--dsw-alias-label-tertiary': mix(66),
+          '--dsw-alias-label-caption': mix(58),
+          '--dsw-alias-link': accent,
+        })
+      }
+    }
     const palette = paletteTokens(text.palette)
     if (Object.keys(palette).length > 0) layers.push(palette)
     const hintLight = text.hintInk.light
@@ -2044,6 +2414,7 @@ export class AquaLayer {
     // One custom property per region and column; 0 means "follow", which is
     // expressed by REMOVING the property so the stylesheet's fallback (the global
     // custom property) takes over. Writing 0px would be a real, invalid weight.
+    const scheme = this.scheme()
     for (const id of INK_REGIONS) {
       const record = text.regions[id]
       for (const [column, value] of [['body', record.body], ['heading', record.heading]] as const) {
@@ -2051,6 +2422,18 @@ export class AquaLayer {
         if (value > 0) style.setProperty(name, String(value))
         else style.removeProperty(name)
       }
+      // The region's own ink, removed when that scheme follows the palette. The
+      // stylesheet reads it with the palette's own value as the fallback, so a
+      // missing property IS "follow".
+      // The pane's ink has two sources and an order: the theme preset (if the ink
+      // channel and this pane's switch are both on) beats the colour set by hand,
+      // and the hand-picked colour is preserved underneath so switching the theme
+      // off restores it.
+      const themed = regionInkOf(this.settings.theme, id, scheme)
+      const ink = themed !== '' ? themed : record.ink[scheme]
+      const inkName = `--dsh-aqua-ink-${id}`
+      if (ink === '') style.removeProperty(inkName)
+      else style.setProperty(inkName, ink)
     }
   }
 
@@ -2071,6 +2454,7 @@ export class AquaLayer {
     this.applySettings()
     this.applyTokens()
     this.applyText()
+    this.applyThemeColours()
     this.syncSubmenuHold()
     this.mountFluid()
     this.startSeamStamper()
@@ -2227,16 +2611,24 @@ export class AquaLayer {
     // the only way back was to retype them.
     const custom = (id: EffectId): boolean => of(id).mode === 'custom'
 
+    // A colour channel the theme drives belongs to the theme until it is switched
+    // off, so the effect pane does not compete for the same property: it writes its
+    // own value only when the channel is idle.
+    const themed = (channel: ThemeChannel): boolean => channelOn(this.settings.theme, channel)
     const critters = of('critters')
     style.setProperty('--dsh-aqua-critter-scale', String(custom('critters') ? critters.scale[scheme] : 1))
-    if (custom('critters')) {
+    if (themed('critters')) {
+      style.setProperty('--dsh-aqua-critter-color', channelColour(this.settings.theme, 'critters', scheme))
+    } else if (custom('critters')) {
       style.setProperty('--dsh-aqua-critter-color', critters.colour[scheme])
     } else {
       style.removeProperty('--dsh-aqua-critter-color')
     }
 
     const mesh = of('mesh')
-    if (custom('mesh')) {
+    if (themed('mesh')) {
+      style.setProperty('--dsh-aqua-mesh-color', channelColour(this.settings.theme, 'mesh', scheme))
+    } else if (custom('mesh')) {
       style.setProperty('--dsh-aqua-mesh-color', mesh.colour[scheme])
     } else {
       style.removeProperty('--dsh-aqua-mesh-color')
@@ -2250,7 +2642,9 @@ export class AquaLayer {
 
     const spotlight = of('spotlight')
     style.setProperty('--dsh-aqua-glow-radius', String(custom('spotlight') ? Math.round(180 * spotlight.scale[scheme]) : 180))
-    if (custom('spotlight')) {
+    if (themed('glow')) {
+      style.setProperty('--dsh-aqua-glow-color', channelColour(this.settings.theme, 'glow', scheme))
+    } else if (custom('spotlight')) {
       style.setProperty('--dsh-aqua-glow-color', spotlight.colour[scheme])
     } else {
       style.removeProperty('--dsh-aqua-glow-color')
@@ -2330,6 +2724,7 @@ export class AquaLayer {
       this.videoObjectUrl = undefined
       this.videoBlobId = undefined
     }
+    this.releaseImageUrl()
     this.teardownFluid()
     removeAmbientScene()
     removePageFades()
@@ -2374,9 +2769,19 @@ export class AquaLayer {
     // Continuous hue + depth drive the palette through HSL interpolation —
     // the depth lives in the colors, so the canvas needs no global filter.
     const scheme = this.scheme()
-    return {
+    const base = {
       ...SITE_FLUID_PARAMS,
       ...fluidToneColors(this.dark, this.settings.fluidHue[scheme], this.settings.fluidDepth[scheme]),
+    }
+    // A theme that drives the water states its two stops outright. The hue and depth
+    // knobs keep their values and take over again the moment the channel is off:
+    // nothing is overwritten, only outranked.
+    const one = channelColour(this.settings.theme, 'fluid', scheme)
+    if (one === '') return base
+    return {
+      ...base,
+      color1: one,
+      color2: channelColour(this.settings.theme, 'fluid', scheme, true) || base.color2,
     }
   }
 

@@ -18,20 +18,33 @@ import {
   clampLineHeight,
 } from './text-tuning.ts'
 import { TEXT_FONT_PRESETS } from './typography.ts'
+import { FontSections } from './font-page.tsx'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
 import { Knob } from './AquaControls.tsx'
 import css from './page.module.css'
 
-/** What each region is called. */
+/**
+ * What each region is called.
+ *
+ * The map's own labels, reused: one pane carries one name, or the press page and
+ * the text page describe two different windows.
+ */
 const REGION_COPY: Record<InkRegion, AquaLocaleKey> = {
-  sidebar: 'aqua.inkRegionSidebar',
-  header: 'aqua.inkRegionHeader',
-  chat: 'aqua.inkRegionChat',
-  composer: 'aqua.inkRegionComposer',
+  sidebar: 'aqua.regionSidebar',
+  rightbar: 'aqua.regionRightbar',
+  composer: 'aqua.regionComposer',
+  header: 'aqua.regionHeader',
+  env: 'aqua.regionEnv',
 }
 
-/** What each of the two weight columns is called. */
-const COLUMN_COPY: Record<keyof RegionWeight, AquaLocaleKey> = {
+/** The two weight columns. `ink` is not one of them. */
+type WeightColumn = keyof Omit<RegionWeight, 'ink'>
+
+/** Both columns, in the order they are listed. */
+const COLUMNS: readonly WeightColumn[] = ['body', 'heading']
+
+/** What each column is called. */
+const COLUMN_COPY: Record<WeightColumn, AquaLocaleKey> = {
   body: 'aqua.inkColumnBody',
   heading: 'aqua.inkColumnHeading',
 }
@@ -44,7 +57,7 @@ const COLUMN_COPY: Record<keyof RegionWeight, AquaLocaleKey> = {
 export function TextPage(props: AquaPageComponentProps): ReactElement {
   const {
     t, useStore, setPalette, setChatInk, setChatInkColour, setHintInk,
-    setRegionWeight, setLineHeight, setHintFamily,
+    setRegionWeight, setRegionInk, setLineHeight, setHintFamily,
   } = props
   const text = useStore(s => s.text)
   const dark = useStore(s => s.dark)
@@ -151,7 +164,7 @@ export function TextPage(props: AquaPageComponentProps): ReactElement {
           return (
             <div key={id} className={css.inkRegionBlock}>
               <div className={css.inkRegionName}>{t(REGION_COPY[id])}</div>
-              {(Object.keys(COLUMN_COPY) as Array<keyof RegionWeight>).map(column => (
+              {COLUMNS.map(column => (
                 <label key={column} className={css.inkRow}>
                   <span className={css.inkLabel}>{t(COLUMN_COPY[column])}</span>
                   <select
@@ -171,6 +184,24 @@ export function TextPage(props: AquaPageComponentProps): ReactElement {
                   </select>
                 </label>
               ))}
+              <label className={css.inkRow}>
+                <span className={css.inkLabel}>{t('aqua.inkRegionInk')}</span>
+                <input
+                  type="color"
+                  className={css.inkSwatch}
+                  aria-label={`${t(REGION_COPY[id])} ${t('aqua.inkRegionInk')}`}
+                  value={record.ink[scheme] === '' ? '#808080' : record.ink[scheme]}
+                  onChange={(event) => { setRegionInk(id, event.target.value, scheme) }}
+                />
+                <button
+                  type="button"
+                  className={css.footToggle}
+                  disabled={record.ink[scheme] === ''}
+                  onClick={() => { setRegionInk(id, '', scheme) }}
+                >
+                  {t('aqua.inkFollow')}
+                </button>
+              </label>
             </div>
           )
         })}
@@ -189,6 +220,11 @@ export function TextPage(props: AquaPageComponentProps): ReactElement {
           onChange={(value) => { setLineHeight(clampLineHeight(value)) }}
         />
       </section>
+
+      {/* The face, the size and the weight: the other half of the same question.
+          They used to be a tab of their own, which meant the page asked "what
+          colour" in one place and "what face" in another. */}
+      <FontSections {...props} />
     </>
   )
 }

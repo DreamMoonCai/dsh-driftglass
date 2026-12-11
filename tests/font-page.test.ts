@@ -26,6 +26,7 @@ import {
 } from '../src/client/typography.ts'
 
 const page = readFileSync(resolve(process.cwd(), 'src/client/font-page.tsx'), 'utf8')
+const textPage = readFileSync(resolve(process.cwd(), 'src/client/text-page.tsx'), 'utf8')
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
 const panel = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
 const state = readFileSync(resolve(process.cwd(), 'src/client/page-state.ts'), 'utf8')
@@ -78,6 +79,11 @@ describe('sizes belong to the host', () => {
     expect(layer).not.toContain('FONT_SIZES_KEY')
   })
 
+  it('is rendered as cards, not as a page of its own', () => {
+    expect(page).toContain('export function FontSections')
+    expect(page).not.toContain('export function FontPage')
+  })
+
   it('clamps before handing over, because the host throws on a bad value', () => {
     expect(layer).toMatch(/Math\.min\(spec\.max, Math\.max\(spec\.min, Math\.round\(px\)\)\)/)
   })
@@ -114,11 +120,14 @@ describe('the weights', () => {
 })
 
 describe('the page', () => {
-  it('is the fifth tab, remembered across visits', () => {
-    expect(panel).toContain("id: 'font'")
-    expect(panel).toContain('aqua.tabFont')
-    expect(state).toContain("'font'")
-    expect(state).toContain("'material', 'background', 'ambient', 'hover', 'font'")
+  it('is the lower half of the text tab, not a tab of its own', () => {
+    // Merging them was the point: one page asks what the text looks like, and a
+    // second tab for the face split one question in two.
+    expect(panel).not.toContain("id: 'font'")
+    expect(panel).toContain("id: 'text'")
+    expect(panel).not.toContain('aqua.tabFont')
+    expect(state).not.toContain("'font'")
+    expect(textPage).toContain('<FontSections {...props} />')
   })
 
   it('calls the host for sizes and this plugin for weights', () => {

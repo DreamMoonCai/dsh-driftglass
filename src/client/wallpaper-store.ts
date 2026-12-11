@@ -42,6 +42,61 @@ function tx(db: IDBDatabase, mode: IDBTransactionMode): IDBObjectStore {
 
 /** Store a blob and return its `idb:<id>` marker ('' on failure → caller
  *  falls back to the data-URL path). */
+/**
+ * Store any media blob under a caller-chosen id.
+ *
+ * The library needs a stable id it can put in a marker, rather than a generated one
+ * it would have to remember: `lib:<id>` is the marker, this is the byte store.
+ * @param id - the entry id.
+ * @param blob - the picture or film.
+ * @returns true when it was written.
+ */
+export async function putMediaBlob(id: string, blob: Blob): Promise<boolean> {
+  try {
+    const db = await openDb()
+    await new Promise<void>((resolve, reject) => {
+      const request = tx(db, 'readwrite').put(blob, `media:${id}`)
+      request.onsuccess = () => { resolve() }
+      request.onerror = () => { reject(request.error ?? new Error('blob put failed')) }
+    })
+    db.close()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Read one library entry's bytes (null when absent). */
+export async function loadMediaBlob(id: string): Promise<Blob | null> {
+  try {
+    const db = await openDb()
+    const blob = await new Promise<Blob | undefined>((resolve, reject) => {
+      const request = tx(db, 'readonly').get(`media:${id}`) as IDBRequest<Blob | undefined>
+      request.onsuccess = () => { resolve(request.result) }
+      request.onerror = () => { reject(request.error ?? new Error('blob get failed')) }
+    })
+    db.close()
+    return blob ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Drop one library entry's bytes (ignores failures). */
+export async function deleteMediaBlob(id: string): Promise<void> {
+  try {
+    const db = await openDb()
+    await new Promise<void>((resolve) => {
+      const request = tx(db, 'readwrite').delete(`media:${id}`)
+      request.onsuccess = () => { resolve() }
+      request.onerror = () => { resolve() }
+    })
+    db.close()
+  } catch {
+    /* nothing to clean */
+  }
+}
+
 export async function saveVideoBlob(blob: Blob): Promise<string> {
   try {
     const db = await openDb()

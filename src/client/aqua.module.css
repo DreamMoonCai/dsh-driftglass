@@ -54,10 +54,18 @@
   --dsh-aqua-font-display: 'Space Grotesk Variable', var(--dsh-aqua-font-cjk-serif);
   /* FLAT glass: one even tone per scheme (no vertical gradient — a darker
      bottom stop read as a black fade inside the composer). */
-  --dsh-aqua-glass-card-light: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-glass-card-light: color-mix(
+    in srgb,
+    var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)),
+    transparent
+  );
   /* Dark glass is a NEUTRAL cool gray, not blue: raising frost to max would
      otherwise reveal the blue base and read as a blue slab in dark mode. */
-  --dsh-aqua-glass-card-dark: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-glass-card-dark: color-mix(
+    in srgb,
+    var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(50% * var(--dsh-aqua-frost, 1)),
+    transparent
+  );
   /* Sticky title bands sit ON a card and must hide rows scrolling beneath
      them, so they are denser than the card fill they frost over. */
   --dsh-aqua-glass-sticky-light: color-mix(in srgb, rgb(255 255 255) calc(88% * var(--dsh-aqua-frost, 1)), transparent);
@@ -4882,70 +4890,95 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   }
 }
 
-/* ---------- Per-region text weights, and the conversation's own ink.
 
-   The layer writes one custom property per region and column
-   (--dsh-aqua-wb-<region>, --dsh-aqua-wh-<region>) and REMOVES it when the region
-   follows the global pair, so the fallback in the var() below is what "follow"
-   means. Writing 0 would be a real, invalid weight and the browser would drop the
-   declaration instead of falling back.
+/* ---------- Per-region text weights and ink.
 
-   The declaration is plain `font-weight`, not a `font:` shorthand: a shorthand
-   would reset the size and the family to their initial values on every element it
-   touched. The global pair reaches the transcript through the host's own markdown
-   shorthands (see applyTypography), so these rules only have to fix the panes the
-   shorthands do not cover.
+   The layer writes one custom property per region and channel
+   (--dsh-aqua-wb-<region> / --dsh-aqua-wh-<region> / --dsh-aqua-ink-<region>) and
+   REMOVES it when the region follows the global pair or the palette, so each
+   var()'s fallback is what "follow" means. Writing a 0 weight or an empty colour
+   would be a declaration the browser drops instead of falling back.
+
+   The declaration on the pane is plain `font-weight` rather than a `font:`
+   shorthand: a shorthand resets the size and the family on every element it
+   touches. The global pair reaches the transcript through the host's own markdown
+   shorthands (see applyTypography), so these rules only cover the panes those
+   shorthands do not paint.
 
    The region hooks are the same attributes the press uses, so a pane cannot be one
    region for its tilt and another for its text. ---------- */
-[data-dsh-aqua] :is(
-  [data-dsh-aqua-region='sidebar'],
-  [data-dsh-aqua-region='header'],
-  [data-dsh-aqua-region='composer'],
-  [data-dsh-aqua-region='env']
-) {
-  --dsh-aqua-wb-fallback: var(--dsh-aqua-weight-body, 400);
-  --dsh-aqua-wh-fallback: var(--dsh-aqua-weight-heading, 600);
-}
-
 [data-dsh-aqua] [data-dsh-aqua-region='sidebar'] {
-  font-weight: var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-wb-fallback));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='header'] {
-  font-weight: var(--dsh-aqua-wb-header, var(--dsh-aqua-wb-fallback));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='composer'] {
-  font-weight: var(--dsh-aqua-wb-composer, var(--dsh-aqua-wb-fallback));
-}
-
-/* Headings inside a pane carry their own column. The element list is short on
-   purpose: every extra element is another place a `font-weight` could fight the
-   primitive's own rule. */
-[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, strong, b),
-[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b),
-[data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-wh-fallback);
+  font-weight: var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-weight-body, 400));
+  /* The pane's own ink, inherited by the text inside it. No !important and no
+     descendant list: a colour declared on the pane reaches exactly the text that
+     has not declared one of its own, so hints and links keep the tones that make
+     them readable as hints and links. */
+  color: var(--dsh-aqua-ink-sidebar, inherit);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-wh-sidebar, var(--dsh-aqua-wh-fallback));
+  font-weight: var(--dsh-aqua-wh-sidebar, var(--dsh-aqua-weight-heading, 600));
 }
 
-[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-wh-header, var(--dsh-aqua-wh-fallback));
+[data-dsh-aqua] [data-dsh-aqua-region='rightbar'] {
+  font-weight: var(--dsh-aqua-wb-rightbar, var(--dsh-aqua-weight-body, 400));
+  /* The pane's own ink, inherited by the text inside it. No !important and no
+     descendant list: a colour declared on the pane reaches exactly the text that
+     has not declared one of its own, so hints and links keep the tones that make
+     them readable as hints and links. */
+  color: var(--dsh-aqua-ink-rightbar, inherit);
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='rightbar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-rightbar, var(--dsh-aqua-weight-heading, 600));
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='composer'] {
+  font-weight: var(--dsh-aqua-wb-composer, var(--dsh-aqua-weight-body, 400));
+  /* The pane's own ink, inherited by the text inside it. No !important and no
+     descendant list: a colour declared on the pane reaches exactly the text that
+     has not declared one of its own, so hints and links keep the tones that make
+     them readable as hints and links. */
+  color: var(--dsh-aqua-ink-composer, inherit);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-wh-composer, var(--dsh-aqua-wh-fallback));
+  font-weight: var(--dsh-aqua-wh-composer, var(--dsh-aqua-weight-heading, 600));
 }
 
-/* The conversation is the one pane painted by the host's markdown sheet, so its
-   weights ride the same two properties the shorthands read — there is nothing
-   here to override. Its INK is different: the palette is a document-wide token
-   override, and a per-conversation colour must not leak into the rails, so it
-   arrives as a scoped property behind an attribute the layer owns. */
+[data-dsh-aqua] [data-dsh-aqua-region='header'] {
+  font-weight: var(--dsh-aqua-wb-header, var(--dsh-aqua-weight-body, 400));
+  /* The pane's own ink, inherited by the text inside it. No !important and no
+     descendant list: a colour declared on the pane reaches exactly the text that
+     has not declared one of its own, so hints and links keep the tones that make
+     them readable as hints and links. */
+  color: var(--dsh-aqua-ink-header, inherit);
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-header, var(--dsh-aqua-weight-heading, 600));
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='env'] {
+  font-weight: var(--dsh-aqua-wb-env, var(--dsh-aqua-weight-body, 400));
+  /* The pane's own ink, inherited by the text inside it. No !important and no
+     descendant list: a colour declared on the pane reaches exactly the text that
+     has not declared one of its own, so hints and links keep the tones that make
+     them readable as hints and links. */
+  color: var(--dsh-aqua-ink-env, inherit);
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='env'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-env, var(--dsh-aqua-weight-heading, 600));
+}
+
+/* ---------- The conversation's own ink.
+
+   The palette is a document-wide token override, and a per-conversation colour must
+   not reach the rails or a dialog. So it arrives as a custom property behind an
+   attribute the layer owns, and only the transcript reads it. The two schemes are
+   separate properties because the layer writes the ACTIVE one; the mix below picks
+   the half that matches the board. ---------- */
 [data-dsh-aqua][data-dsh-aqua-chat-ink] {
   --dsh-aqua-chat-ink: var(--dsh-aqua-chat-ink-light, inherit);
 }

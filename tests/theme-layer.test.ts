@@ -41,6 +41,10 @@ vi.mock('../src/client/mesh.ts', () => ({
 }))
 vi.mock('../src/client/wallpaper-store.ts', () => ({
   deleteVideoBlob: vi.fn(),
+  // The library's byte store: the layer reads and writes it on every picture.
+  putMediaBlob: vi.fn(async () => true),
+  loadMediaBlob: vi.fn(async () => null),
+  deleteMediaBlob: vi.fn(async () => {}),
   loadVideoBlob: vi.fn(async () => new Blob(['video'], { type: 'video/mp4' })),
   loadVideoHandle: vi.fn(async () => ({
     queryPermission: async () => 'granted',

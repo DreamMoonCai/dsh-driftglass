@@ -320,3 +320,38 @@ export function PressSample({ tuning }: { tuning?: SampleTuning }) {
     </div>
   )
 }
+
+/**
+ * The submenu hold, driven by a scripted pointer.
+ *
+ * What the switch changes is a click, and a still picture cannot show a click.
+ * The sample therefore replays the whole sequence on a loop: the pointer drifts
+ * onto a closed row, the row opens, the pointer presses it, and the panel STAYS
+ * open — which is the only part that differs from the host's own behaviour.
+ *
+ * The row reads its own states from CSS, so the animation is declared once in the
+ * sheet and there is no timer state to keep in sync here.
+ * @returns the sample frame.
+ */
+export function SubmenuSample() {
+  return (
+    <div className={css.submenuStage}>
+      <div className={css.submenuRow}>
+        <span className={css.submenuRowText} />
+        <span className={css.submenuCaret} />
+      </div>
+      {/* The panel: absolutely placed so it opens UNDER the row the way a real
+          one does, without pushing the row around. */}
+      <div className={css.submenuPanel}>
+        <span className={css.submenuItem} />
+        <span className={css.submenuItem} />
+        <span className={css.submenuItem} />
+      </div>
+      {/* The pointer, drawn: the sequence is about where it is, and a sample
+          without it reads as a menu opening by itself. */}
+      <span className={css.submenuPointer} />
+      {/* The press: one expanding ring at the moment of the click, then gone. */}
+      <span className={css.submenuRipple} />
+    </div>
+  )
+}

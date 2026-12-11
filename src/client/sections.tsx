@@ -9,7 +9,7 @@
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
-import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
+import { CrittersSample, MeshSample, PressSample, SpotlightSample, SubmenuSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
 import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
@@ -121,11 +121,11 @@ export function MaterialPage(props: AquaPageComponentProps) {
  * @param props - the page's injected setters and store.
  * @returns the backdrop page.
  */
-export function BackgroundPage(props: AquaPageComponentProps) {
+export function BackgroundPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
   const {
     t, setBackground, setFluidHue, setFluidDepth, setBgBrightness, setPreference,
-    setWallpaper, setWallpaperBlur, setWallpaperFrost, setVideoBlur, setVideoBrightness,
-    setEdgeFade, useStore,
+    setWallpaperBlur, setWallpaperFrost, setVideoBlur, setVideoBrightness,
+    setEdgeFade, useStore, pageActions,
   } = props
   const fluidHue = useStore(s => s.fluidHue)
   const fluidDepth = useStore(s => s.fluidDepth)
@@ -238,8 +238,7 @@ export function BackgroundPage(props: AquaPageComponentProps) {
           value={wallpapers[activeScheme]}
           hint={t('aqua.wallpaperHint')}
           t={t}
-          setWallpaper={setWallpaper}
-          setBackground={setBackground}
+          openLibrary={pageActions.openLibrary}
           setWallpaperBlur={setWallpaperBlur}
           setWallpaperFrost={setWallpaperFrost}
           setVideoBlur={setVideoBlur}
@@ -431,26 +430,16 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
           />
         )}
       />
-      {/* A behaviour, not an appearance: there is nothing to preview, so the card
-          is a titled row with the switch and no sample frame. */}
-      <section className={css.section} data-dsh-theme-card aria-label={t('aqua.submenuHold')}>
-        <div className={css.rowHead}>
-          <span className={css.rowText}>
-            <span className={css.sectionTitle}>{t('aqua.submenuHold')}</span>
-            <span className={css.sectionHint}>{t('aqua.submenuHoldHint')}</span>
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={submenuHold}
-            aria-label={t('aqua.submenuHold')}
-            className={submenuHold ? `${css.switch} ${css.switchOn}` : css.switch}
-            onClick={() => { setSubmenuHold(!submenuHold) }}
-          >
-            <span className={css.switchKnob} />
-          </button>
-        </div>
-      </section>
+      {/* The sample replays the sequence the switch governs: hover opens, the
+          click does NOT close, the second click does. A still picture cannot show
+          that, and a lone toggle read as an unexplained switch. */}
+      <FeatureCard
+        title={t('aqua.submenuHold')}
+        desc={t('aqua.submenuHoldHint')}
+        on={submenuHold}
+        onChange={setSubmenuHold}
+        sample={<SubmenuSample />}
+      />
     </>
   )
 }
@@ -541,8 +530,8 @@ interface WallpaperSlotProps {
   /** The one line under the title that explains the per-scheme split. */
   hint: string
   t: AquaPageComponentProps['t']
-  setWallpaper: AquaPageComponentProps['setWallpaper']
-  setBackground: AquaPageComponentProps['setBackground']
+  /** Open the backdrop library drawer. */
+  openLibrary: () => void
   setWallpaperBlur: AquaPageComponentProps['setWallpaperBlur']
   setWallpaperFrost: AquaPageComponentProps['setWallpaperFrost']
   setVideoBlur: AquaPageComponentProps['setVideoBlur']
@@ -565,48 +554,14 @@ interface WallpaperSlotProps {
  */
 function WallpaperSlot(props: WallpaperSlotProps) {
   const {
-    scheme, value, hint, t, setWallpaper, setBackground,
+    scheme, value, hint, t, openLibrary,
     brightness, brightnessMin, brightnessMax, setBgBrightness,
   } = props
-  const fileRef = useRef<HTMLInputElement | null>(null)
-  const videoRef = useRef<HTMLInputElement | null>(null)
-  // Videos are `idb:` blobs, `fsa:` remembered-file handles, or legacy
-  // `data:video/` URLs.
-  const isVideo = value.image.startsWith('data:video/') || value.image.startsWith('idb:') || value.image.startsWith('fsa:')
-
-  /** Pick a video. Chromium: File System Access — the browser remembers the
-   *  file authorization, so later visits re-read the ORIGINAL file with no
-   *  storage copy. Other browsers fall back to the plain file input. */
-  const pickVideo = (): void => {
-    if (window.showOpenFilePicker !== undefined) {
-      void (async () => {
-        try {
-          const [handle] = await window.showOpenFilePicker({
-            multiple: false,
-            types: [{ description: 'Video', accept: { 'video/*': ['.mp4', '.webm', '.ogg', '.mov', '.m4v', '.mkv'] } }],
-          })
-          if (handle === undefined) return
-          if (await saveVideoHandle(handle, scheme)) {
-            setWallpaper(`fsa:${handle.name}`, scheme)
-          } else {
-            // idb unavailable — degrade to the blob store / data URL path.
-            const file = await handle.getFile()
-            void saveVideoBlob(file).then((id) => {
-              if (id !== '') setWallpaper(id, scheme)
-              else void readFileAsDataUrl(file).then((source) => { setWallpaper(source, scheme) })
-            })
-          }
-        } catch (error) {
-          // Electron or browser policy may expose the API but reject it for
-          // this origin. A normal file input is still available in that case.
-          if (error instanceof DOMException && error.name === 'AbortError') return
-          videoRef.current?.click()
-        }
-      })()
-    } else {
-      videoRef.current?.click()
-    }
-  }
+  // Videos are library entries, \`idb:\` blobs, \`fsa:\` remembered handles or the
+  // legacy \`data:video/\` URLs. The library marker carries a \`v\` after \`lib:\`, which
+  // is what tells a film from a picture without reading its bytes.
+  const isVideo = value.image.startsWith('data:video/') || value.image.startsWith('idb:')
+    || value.image.startsWith('fsa:') || value.image.startsWith('lib:v')
 
   return (
     // The card itself, not a card inside a card: the block used to render a
@@ -621,6 +576,7 @@ function WallpaperSlot(props: WallpaperSlotProps) {
 
       {/* The preview is the point of the knobs: it shows the same media under
           the same blur and frost the page will paint. */}
+      <div className={css.slotRow}>
       {value.image === '' ? (
         <div className={css.slotEmpty}>{t('aqua.wallpaperEmpty')}</div>
       ) : (
@@ -633,62 +589,15 @@ function WallpaperSlot(props: WallpaperSlotProps) {
           <span className={css.slotVeil} style={{ opacity: value.frost / 100 }} />
         </div>
       )}
+      </div>
 
-      <div className={css.pickRow}>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          className={css.fileInput}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file !== undefined) {
-              void fileToDataUrl(file).then((source) => { setWallpaper(source, scheme) })
-            }
-            e.target.value = ''
-          }}
-        />
-        <input
-          ref={videoRef}
-          type="file"
-          accept="video/mp4,video/webm,video/ogg,video/quicktime"
-          className={css.fileInput}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file !== undefined) {
-              // ALWAYS persist videos in IndexedDB: even a small video's data
-              // URL can blow the localStorage quota (base64 inflates 33%),
-              // which would silently lose the wallpaper on the next reload.
-              // Only when idb is unavailable do we fall back to the data URL.
-              void saveVideoBlob(file).then((id) => {
-                if (id !== '') {
-                  setWallpaper(id, scheme)
-                } else {
-                  void readFileAsDataUrl(file).then((source) => { setWallpaper(source, scheme) })
-                }
-              })
-            }
-            e.target.value = ''
-          }}
-        />
-        <button type="button" className={css.pickButton} onClick={() => { fileRef.current?.click() }}>
-          {t('aqua.chooseImage')}
+      {/* One button, because picking is now the drawer's job: the whole library —
+          presets, pictures, films, the add tiles and the per-entry × — is there,
+          and a second copy of it in this card made two places to do one thing. */}
+      <div className={css.slotActions}>
+        <button type="button" className={css.libOpen} onClick={openLibrary}>
+          {t('aqua.libOpen')}
         </button>
-        <button type="button" className={css.pickButton} onClick={pickVideo}>
-          {t('aqua.chooseVideo')}
-        </button>
-        {value.image !== '' && (
-          <button
-            type="button"
-            className={css.deleteButton}
-            onClick={() => {
-              setWallpaper('', scheme)
-              setBackground('fluid')
-            }}
-          >
-            {t('aqua.deleteWallpaper')}
-          </button>
-        )}
       </div>
 
       {/* Blur, frost and brightness act on the same picture, so they sit

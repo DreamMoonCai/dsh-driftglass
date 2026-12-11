@@ -1,6 +1,40 @@
 # Changelog
 
 ## Unreleased
+- The submenu-hold card carries a sample: the pointer drifts onto a row, the row
+  opens, the click leaves it open, and only the second click closes it. A still
+  picture cannot show a click, so the sequence replays on a loop.
+- Font and text are one page. They were two tabs for one question — "what does the
+  text look like" — and the face sat one click away from the colour applied to it.
+  The ink cards stay on top, the family / size / weight cards underneath.
+- Each pane can carry its own ink, under the same five-pane map the press uses. A
+  pane that is set stops following the palette; the stylesheet reads the absence of
+  the property as "follow", so a written empty value cannot leak through as a broken
+  colour.
+- A theme preset page: six complete looks, each driving the ink, the glass tint, the
+  fluid board, the glow, the fish and the mesh. Every channel has its own switch, and
+  switching one off HANDS THE CHANNEL BACK to the value set by hand rather than
+  clearing it — that is what makes turning a theme off restore the previous colours
+  instead of the shipped ones.
+  - The per-pane ink has switches too: a theme can recolour the composer while the
+    rail keeps the colour it was given.
+  - A channel the theme drives OWNS its property, so the effect panes only write
+    while the channel is idle. Whichever was set last would otherwise win, and a
+    switch that loses a race reads as broken.
+  - No preset means nothing is on: a channel on with no value to write would claim
+    to do something and do nothing.
+- The backdrop library replaces the single-slot picker. Presets, pictures and films
+  live in the page's own right rail, with an add tile per list and a × on each
+  imported row; the card keeps the preview and the knobs.
+  - The presets are GENERATED SVG gradients, not bundled photographs: six inline
+    WebP files would be hundreds of kilobytes for six wallpapers nobody can edit.
+  - Imported bytes go to IndexedDB and only a `lib:<id>` marker to localStorage, so
+    a 10 MB photo costs the quota nothing.
+  - Deleting an entry also clears the slots pointing at it. A marker left behind
+    resolves to nothing and the backdrop falls back to the fluid board with no way
+    to tell why.
+  - Swapping a slot does NOT delete a library entry's bytes: the entry belongs to
+    the list, and the other scheme may still be showing it.
 - Text gets a page of its own: the ink palette, per-pane weights and the line rhythm.
   - A palette is two colours — body ink and one accent. The small copy takes a shade
     between them, so hints stay in the same family as the prose instead of turning

@@ -1,31 +1,30 @@
 // @vitest-environment jsdom
 /**
- * The wallpaper slot on the backdrop page.
+ * The backdrop slot and the library drawer.
  *
  * Only ONE slot renders — the scheme that is painting the page. Two side-by-side
- * blocks meant editing a slot whose effect the user could not see, and the page
- * already knows which scheme is on screen. Every write therefore names the
- * active scheme, and switching Appearance swaps which slot the block edits.
+ * blocks meant editing a slot whose effect the reader could not see.
  *
- * The pickers, the delete path and the two media branches (image vs video) are
- * what these assert.
+ * What moved: picking and deleting used to live in the card (a file input and a
+ * delete button). Both are the drawer's job now, because the library is a list and
+ * a list with one visible entry can only manage that entry. So these assertions
+ * cover the two halves separately — the card shows and tunes, the drawer lists and
+ * chooses — and the boundary between them is the library button.
  */
 import React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AquaPanelPage } from '../src/client/panel-page.tsx'
 import { zh } from '../src/client/locales.ts'
-import { loadVideoHandle } from '../src/client/wallpaper-store.ts'
+import { WALLPAPER_PRESETS, PRESET_MARKER, presetWallpaperUrl } from '../src/client/media-library.ts'
 
-vi.mock('../src/client/AquaControls.tsx', async importOriginal => ({
-  ...await importOriginal<typeof import('../src/client/AquaControls.tsx')>(),
-  // A video must never be passed through the image-only converter.
-  fileToDataUrl: vi.fn(async () => 'data:image/jpeg;base64,converted'),
-}))
 vi.mock('../src/client/wallpaper-store.ts', () => ({
   loadVideoHandle: vi.fn(async () => null),
   saveVideoBlob: vi.fn(async () => ''),
   saveVideoHandle: vi.fn(async () => false),
+  putMediaBlob: vi.fn(async () => true),
+  loadMediaBlob: vi.fn(async () => null),
+  deleteMediaBlob: vi.fn(async () => {}),
 }))
 
 /** A wallpaper slot with the given image and default knobs. */
@@ -33,11 +32,22 @@ function slot(image = '') {
   return { image, blur: 0, frost: 0, videoBlur: 6, videoBrightness: 45 }
 }
 
-function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
+/** One library entry. */
+function entry(id: string, name: string, kind: 'image' | 'video') {
+  return { id, name, kind, addedAt: 1 }
+}
+
+function renderBackdrop(
+  wallpaper = '',
+  scheme: 'light' | 'dark' = 'light',
+  library: { images: ReturnType<typeof entry>[], videos: ReturnType<typeof entry>[] } = { images: [], videos: [] },
+) {
   const setWallpaper = vi.fn()
   const setBackground = vi.fn()
+  const addMedia = vi.fn(async () => null)
+  const removeMedia = vi.fn(async () => {})
   const store = {
-    enabled: true, blur: 20, frost: 7, fluidHue: 320, fluidDepth: 25,
+    enabled: true, blur: 20, frost: 7, fluidHue: { light: 320, dark: 320 }, fluidDepth: { light: 25, dark: 25 },
     bgBrightness: { light: 50, dark: 50 }, dark: scheme === 'dark', preference: 'system',
     background: 'wallpaper',
     wallpapers: {
@@ -49,7 +59,7 @@ function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
       critters: { mode: 'scheme', colour: { light: '#5b86c4', dark: '#96c4ff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
       mesh: { mode: 'scheme', colour: { light: '#3c64a0', dark: '#96c4ff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
       spotlight: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
-    press: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
+      press: { mode: 'scheme', colour: { light: '#ffffff', dark: '#ffffff' }, scale: { light: 1, dark: 1 }, density: { light: 1, dark: 1 } },
     },
     fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
     fontSizes: { text: 14, code: 11, terminal: 13 },
@@ -59,7 +69,7 @@ function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
         heading: { light: 600, dark: 600 },
         hint: { light: 400, dark: 400 },
       },
-      hintOpacity: { light: 80, dark: 80 },
+      hintOpacity: { light: 100, dark: 100 },
     },
     text: {
       palette: 'theme',
@@ -69,13 +79,16 @@ function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
       hintInk: { light: '', dark: '' },
       hintFamily: '',
       regions: {
-        sidebar: { body: 0, heading: 0 },
-        header: { body: 0, heading: 0 },
-        chat: { body: 0, heading: 0 },
-        composer: { body: 0, heading: 0 },
+        sidebar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        rightbar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        composer: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        header: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        env: { body: 0, heading: 0, ink: { light: '', dark: '' } },
       },
       lineHeight: 1.5,
     },
+    theme: { preset: '', channels: { ink: false, glass: false, fluid: false, glow: false, critters: false, mesh: false }, regions: { sidebar: true, rightbar: true, composer: true, header: true, env: true } },
+    library,
     submenuHold: true,
     regions: {
       sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
@@ -88,19 +101,25 @@ function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
   const noop = () => {}
   const result = render(<AquaPanelPage {...({
     t: (key: keyof typeof zh) => zh[key], useStore: (select: (s: typeof store) => unknown) => select(store),
-    setWallpaper, setBackground, setEnabled: noop, setBlur: noop, setFrost: noop, setFluidHue: noop,
+    setWallpaper, setBackground, addMedia, removeMedia,
+    setEnabled: noop, setBlur: noop, setFrost: noop, setFluidHue: noop,
     setFluidDepth: noop, setBgBrightness: noop, setPreference: noop, setWhale: noop,
     setCritters: noop, setMesh: noop, setSpotlight: noop, setPress: noop, setEdgeFade: noop,
     setWallpaperBlur: noop, setWallpaperFrost: noop, setVideoBlur: noop, setVideoBrightness: noop,
     setEffectMode: noop, setEffectColour: noop, setEffectScale: noop, setEffectDensity: noop,
   } as unknown as React.ComponentProps<typeof AquaPanelPage>)} />)
   fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabBackground'] }))
-  return { ...result, setWallpaper, setBackground }
+  return { ...result, setWallpaper, setBackground, addMedia, removeMedia }
 }
 
 /** The one scheme block on the page. */
 function group(name: string) {
   return screen.getByRole('group', { name })
+}
+
+/** Open the drawer from the card's library button. */
+function openDrawer(name: string): void {
+  fireEvent.click(within(group(name)).getByRole('button', { name: zh['aqua.libOpen'] }))
 }
 
 beforeEach(() => { vi.restoreAllMocks() })
@@ -109,45 +128,28 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'showOpenFilePicker')
 })
 
-it('returns to the fluid background when the wallpaper is deleted', () => {
-  const { setWallpaper, setBackground } = renderBackdrop('data:image/png;base64,dGVzdA==')
-  fireEvent.click(within(group(zh['aqua.wallpaperLight'])).getByRole('button', { name: zh['aqua.deleteWallpaper'] }))
-  expect(setWallpaper).toHaveBeenCalledWith('', 'light')
-  expect(setBackground).toHaveBeenCalledWith('fluid')
-})
-
 describe('one slot, the one on screen', () => {
   it('renders the light slot only while light mode paints the page', () => {
-    renderBackdrop('data:image/png;base64,dGVzdA==', 'light')
+    renderBackdrop('', 'light')
     expect(screen.getByRole('group', { name: zh['aqua.wallpaperLight'] })).toBeTruthy()
     expect(screen.queryByRole('group', { name: zh['aqua.wallpaperDark'] })).toBeNull()
   })
 
   it('renders the dark slot once dark mode paints the page', () => {
-    renderBackdrop('data:image/png;base64,dGVzdA==', 'dark')
+    renderBackdrop('', 'dark')
     expect(screen.getByRole('group', { name: zh['aqua.wallpaperDark'] })).toBeTruthy()
     expect(screen.queryByRole('group', { name: zh['aqua.wallpaperLight'] })).toBeNull()
   })
 
-  it('marks the slot in use and offers delete on a filled one', () => {
+  it('marks the slot in use and says what an empty slot does', () => {
     renderBackdrop('data:image/png;base64,dGVzdA==', 'light')
     const light = group(zh['aqua.wallpaperLight'])
     expect(within(light).getByText(zh['aqua.wallpaperActive'])).toBeTruthy()
-    expect(within(light).getByRole('button', { name: zh['aqua.deleteWallpaper'] })).toBeTruthy()
-  })
+    expect(within(light).queryByText(zh['aqua.wallpaperEmpty'])).toBeNull()
 
-  it('hides delete and says what an empty slot does', () => {
+    cleanup()
     renderBackdrop('', 'light')
-    const light = group(zh['aqua.wallpaperLight'])
-    expect(within(light).queryByRole('button', { name: zh['aqua.deleteWallpaper'] })).toBeNull()
-    expect(within(light).getByText(zh['aqua.wallpaperEmpty'])).toBeTruthy()
-  })
-
-  it('writes an image pick to the slot on screen', async () => {
-    const { setWallpaper } = renderBackdrop('', 'dark')
-    const input = group(zh['aqua.wallpaperDark']).querySelector<HTMLInputElement>('input[accept="image/*"]')!
-    fireEvent.change(input, { target: { files: [new File(['image'], 'x.png', { type: 'image/png' })] } })
-    await waitFor(() => expect(setWallpaper).toHaveBeenCalledWith('data:image/jpeg;base64,converted', 'dark'))
+    expect(within(group(zh['aqua.wallpaperLight'])).getByText(zh['aqua.wallpaperEmpty'])).toBeTruthy()
   })
 
   it('previews the chosen media so blur and frost have something to show', () => {
@@ -155,55 +157,84 @@ describe('one slot, the one on screen', () => {
     const img = group(zh['aqua.wallpaperLight']).querySelector('img')
     expect(img?.getAttribute('src')).toBe('data:image/png;base64,dGVzdA==')
   })
-})
 
-describe('video selection when IndexedDB is unavailable', () => {
-  it('uses a video data URL from the file input', async () => {
-    const { setWallpaper } = renderBackdrop()
-    const input = group(zh['aqua.wallpaperLight']).querySelector<HTMLInputElement>('input[accept^="video/"]')!
-    fireEvent.change(input, { target: { files: [new File(['test video'], 'test.mp4', { type: 'video/mp4' })] } })
-    await waitFor(() => expect(setWallpaper).toHaveBeenCalledWith('data:video/mp4;base64,dGVzdCB2aWRlbw==', 'light'))
-  })
-
-  it('uses a video data URL when a picked file handle cannot be stored', async () => {
-    const file = new File(['test video'], 'test.mp4', { type: 'video/mp4' })
-    Object.defineProperty(window, 'showOpenFilePicker', { configurable: true, value: vi.fn(async () => [{ name: file.name, getFile: async () => file }]) })
-    const { setWallpaper } = renderBackdrop()
-    fireEvent.click(within(group(zh['aqua.wallpaperLight'])).getByRole('button', { name: zh['aqua.chooseVideo'] }))
-    await waitFor(() => expect(setWallpaper).toHaveBeenCalledWith('data:video/mp4;base64,dGVzdCB2aWRlbw==', 'light'))
+  it('has no file inputs and no delete button: both are the drawer job', () => {
+    // A second copy of the library in the card would be two places to do one
+    // thing, and the delete button could only ever remove the visible entry.
+    renderBackdrop('data:image/png;base64,dGVzdA==', 'light')
+    const light = group(zh['aqua.wallpaperLight'])
+    expect(light.querySelector('input[type="file"]')).toBeNull()
+    expect(within(light).queryByRole('button', { name: zh['aqua.deleteWallpaper'] })).toBeNull()
   })
 })
 
-describe('video picker availability', () => {
-  it('can choose a different video when the saved file is already authorized', async () => {
-    vi.mocked(loadVideoHandle).mockResolvedValueOnce({ queryPermission: async () => 'granted' } as unknown as FileSystemFileHandle)
-    const picker = vi.fn(async () => [])
-    Object.defineProperty(window, 'showOpenFilePicker', { configurable: true, value: picker })
-    renderBackdrop('fsa:old-video.mp4')
-    fireEvent.click(within(group(zh['aqua.wallpaperLight'])).getByRole('button', { name: zh['aqua.chooseVideo'] }))
-    await waitFor(() => expect(picker).toHaveBeenCalledOnce())
+describe('the library drawer', () => {
+  it('opens from the card and lists every preset', async () => {
+    renderBackdrop('', 'light')
+    openDrawer(zh['aqua.wallpaperLight'])
+    await waitFor(() => expect(screen.getByText(zh['aqua.libTitle'])).toBeTruthy())
+    for (const preset of WALLPAPER_PRESETS) {
+      expect(screen.getAllByRole('button', { name: zh[preset.label as keyof typeof zh] }).length)
+        .toBeGreaterThan(0)
+    }
   })
 
-  it('opens the file input when the native picker is unavailable for this origin', async () => {
-    Object.defineProperty(window, 'showOpenFilePicker', {
-      configurable: true, value: vi.fn(async () => { throw new DOMException('Unavailable', 'SecurityError') }),
+  it('writes a preset marker to the slot on screen and switches the backdrop on', async () => {
+    const { setWallpaper, setBackground } = renderBackdrop('', 'dark')
+    openDrawer(zh['aqua.wallpaperDark'])
+    await waitFor(() => expect(screen.getByText(zh['aqua.libTitle'])).toBeTruthy())
+    fireEvent.click(screen.getAllByRole('button', { name: zh['aqua.presetDawn'] })[0])
+    // The marker, not a URL: a data URL here would sit in localStorage and be
+    // several kilobytes of SVG per switch.
+    expect(setWallpaper).toHaveBeenCalledWith(`${PRESET_MARKER}dawn`, 'dark')
+    expect(setBackground).toHaveBeenCalledWith('wallpaper')
+  })
+
+  it('offers a per-entry delete on every imported row', async () => {
+    const { removeMedia } = renderBackdrop('', 'light', {
+      images: [entry('i1', 'sea', 'image')],
+      videos: [entry('v1', 'rain', 'video')],
     })
-    renderBackdrop()
-    const input = group(zh['aqua.wallpaperLight']).querySelector<HTMLInputElement>('input[accept^="video/"]')!
-    const openInput = vi.spyOn(input, 'click').mockImplementation(() => {})
-    fireEvent.click(within(group(zh['aqua.wallpaperLight'])).getByRole('button', { name: zh['aqua.chooseVideo'] }))
-    await waitFor(() => expect(openInput).toHaveBeenCalledOnce())
+    openDrawer(zh['aqua.wallpaperLight'])
+    await waitFor(() => expect(screen.getByText(zh['aqua.libTitle'])).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: `${zh['aqua.libRemove']} sea` }))
+    await waitFor(() => expect(removeMedia).toHaveBeenCalledWith('i1'))
+    fireEvent.click(screen.getByRole('button', { name: `${zh['aqua.libRemove']} rain` }))
+    await waitFor(() => expect(removeMedia).toHaveBeenCalledWith('v1'))
   })
 
-  it('does not reopen the file picker when the user cancels', async () => {
-    const picker = vi.fn(async () => { throw new DOMException('Cancelled', 'AbortError') })
-    Object.defineProperty(window, 'showOpenFilePicker', { configurable: true, value: picker })
-    renderBackdrop()
-    const input = group(zh['aqua.wallpaperLight']).querySelector<HTMLInputElement>('input[accept^="video/"]')!
-    const openInput = vi.spyOn(input, 'click').mockImplementation(() => {})
-    fireEvent.click(within(group(zh['aqua.wallpaperLight'])).getByRole('button', { name: zh['aqua.chooseVideo'] }))
-    await waitFor(() => expect(picker).toHaveBeenCalledOnce())
-    await Promise.resolve()
-    expect(openInput).not.toHaveBeenCalled()
+  it('adds a picture through the drawer, then selects it', async () => {
+    const { addMedia, setWallpaper } = renderBackdrop('', 'light')
+    vi.mocked(addMedia).mockResolvedValueOnce(entry('i9', 'new', 'image'))
+    openDrawer(zh['aqua.wallpaperLight'])
+    await waitFor(() => expect(screen.getByText(zh['aqua.libTitle'])).toBeTruthy())
+    const input = document.querySelector<HTMLInputElement>('input[accept="image/*"]')!
+    fireEvent.change(input, { target: { files: [new File(['x'], 'new.png', { type: 'image/png' })] } })
+    await waitFor(() => expect(addMedia).toHaveBeenCalled())
+    // Adding and not applying reads as a failure, so the new entry is selected.
+    await waitFor(() => expect(setWallpaper).toHaveBeenCalledWith('lib:i9', 'light'))
+  })
+
+  it('renders no thumbnail for a video, and a film glyph instead', async () => {
+    // Decoding a first frame per row would cost a video element each, and this
+    // list is not a player.
+    renderBackdrop('', 'light', { images: [], videos: [entry('v1', 'rain', 'video')] })
+    openDrawer(zh['aqua.wallpaperLight'])
+    await waitFor(() => expect(screen.getByText(zh['aqua.libTitle'])).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'rain' }).querySelector('img')).toBeNull()
+  })
+})
+
+describe('preset images', () => {
+  it('are generated SVG data URLs, not bundled files', () => {
+    const url = presetWallpaperUrl('dawn')
+    expect(url.startsWith('data:image/svg+xml;base64,')).toBe(true)
+    // A hundred bytes, not a photograph: the reference implementation carries
+    // 418 KB of base64 for six pictures.
+    expect(url.length).toBeLessThan(1200)
+  })
+
+  it('returns nothing for an unknown id', () => {
+    expect(presetWallpaperUrl('nope')).toBe('')
   })
 })

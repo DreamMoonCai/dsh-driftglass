@@ -24,8 +24,9 @@ import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import { RegionPane } from './region-pane.tsx'
-import { FontPage } from './font-page.tsx'
+import { MediaLibraryPane } from './media-pane.tsx'
 import { TextPage } from './text-page.tsx'
+import { ThemePage } from './theme-page.tsx'
 import { regionHintKey, regionLabelKey } from './ui-map.tsx'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
 import css from './page.module.css'
@@ -50,6 +51,8 @@ export interface AquaPageActions {
   openPressPane: () => void
   /** Open one pane of the window, chosen on the map. */
   openRegionPane: (id: PressRegion) => void
+  /** Open the backdrop library drawer. */
+  openLibrary: () => void
 }
 
 /** One page in the tab strip. */
@@ -67,10 +70,10 @@ interface PageDef {
 /** The four pages, in the order the brief listed them. */
 const PAGES: readonly PageDef[] = [
   { id: 'material', label: 'aqua.tabMaterial', subtitle: 'aqua.subMaterial', render: props => <MaterialPage {...props} /> },
-  { id: 'background', label: 'aqua.tabBackground', subtitle: 'aqua.subBackground', render: props => <BackgroundPage {...props} /> },
+  { id: 'background', label: 'aqua.tabBackground', subtitle: 'aqua.subBackground', render: (props, pageActions) => <BackgroundPage {...props} pageActions={pageActions} /> },
   { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: (props, pageActions) => <AmbientPage {...props} pageActions={pageActions} /> },
   { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: (props, pageActions) => <HoverPage {...props} pageActions={pageActions} /> },
-  { id: 'font', label: 'aqua.tabFont', subtitle: 'aqua.subFont', render: props => <FontPage {...props} /> },
+  { id: 'theme', label: 'aqua.tabTheme', subtitle: 'aqua.subTheme', render: props => <ThemePage {...props} /> },
   { id: 'text', label: 'aqua.tabText', subtitle: 'aqua.subText', render: props => <TextPage {...props} /> },
 ]
 
@@ -149,6 +152,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openSpotlightPane: () => { setPane('spotlight') },
     openPressPane: () => { setPane('press') },
     openRegionPane: (id) => { setPane(id) },
+    openLibrary: () => { setPane('library') },
   }
   const closePane = (): void => { setPane(null) }
 
@@ -268,6 +272,15 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
               hint={t(regionHintKey(id) as AquaLocaleKey)}
             />
           ))}
+          {/* The backdrop library shares the rail: it is the same kind of
+              side panel as a region's settings, and a modal would block the
+              preview it is choosing for. */}
+          <MediaLibraryPane
+            {...props}
+            open={pane === 'library'}
+            onClose={closePane}
+            scheme={props.useStore(s => s.dark) ? 'dark' : 'light'}
+          />
         </>
       )}
     </div>

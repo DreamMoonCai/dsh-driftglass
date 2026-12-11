@@ -123,12 +123,16 @@ describe('the line rhythm', () => {
 
 describe('the region weights', () => {
   it('reads 0 as follow rather than as falsy', () => {
-    expect(normaliseRegionWeight({ body: 0, heading: 0 })).toEqual({ body: 0, heading: 0 })
-    expect(normaliseRegionWeight(undefined)).toEqual({ body: 0, heading: 0 })
+    const none = { body: 0, heading: 0, ink: { light: '', dark: '' } }
+    expect(normaliseRegionWeight(undefined)).toEqual(none)
     // A stored value that is not a legal stop collapses to follow instead of
     // reaching the stylesheet as a weight the face cannot show.
-    expect(normaliseRegionWeight({ body: 437, heading: 900 })).toEqual({ body: 0, heading: 0 })
-    expect(normaliseRegionWeight({ body: 500, heading: 700 })).toEqual({ body: 500, heading: 700 })
+    expect(normaliseRegionWeight({ body: 437, heading: 900 })).toEqual(none)
+    expect(normaliseRegionWeight({ body: 500, heading: 700 })).toEqual({
+      body: 500,
+      heading: 700,
+      ink: { light: '', dark: '' },
+    })
   })
 
   it('falls back to the global pair', () => {
@@ -139,16 +143,20 @@ describe('the region weights', () => {
 
   it('expresses follow by removing the property', () => {
     // A written 0 would be an invalid weight, and the browser would drop the
-    // declaration instead of falling back to the global value.
+    // declaration instead of falling back to the global value. The same is true
+    // of an empty colour, so the ink is removed too.
     expect(layer).toMatch(/if \(value > 0\) style\.setProperty\(name, String\(value\)\)\s*\n\s*else style\.removeProperty\(name\)/)
-    expect(css).toContain('var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-wb-fallback))')
+    expect(layer).toContain("if (ink === '') style.removeProperty(inkName)")
+    expect(css).toContain('var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-weight-body, 400))')
   })
 
   it('covers every region in both the layer and the sheet', () => {
-    expect(INK_REGIONS).toEqual(['sidebar', 'header', 'chat', 'composer'])
+    // The same five panes the press map draws, in the same order: one window has
+    // one set of panes.
+    expect(INK_REGIONS).toEqual(['sidebar', 'rightbar', 'composer', 'header', 'env'])
     for (const id of INK_REGIONS) {
-      if (id === 'chat') continue
       expect(css).toContain(`[data-dsh-aqua-region='${id}']`)
+      expect(css).toContain(`var(--dsh-aqua-ink-${id}, inherit)`)
     }
   })
 })
@@ -157,7 +165,7 @@ describe('the page', () => {
   it('is the sixth tab and is remembered', () => {
     expect(panel).toContain("id: 'text'")
     expect(panel).toContain('aqua.tabText')
-    expect(state).toContain("'material', 'background', 'ambient', 'hover', 'font', 'text'")
+    expect(state).toContain("'material', 'background', 'ambient', 'hover', 'theme', 'text'")
   })
 
   it('offers a follow option on every weight column', () => {
