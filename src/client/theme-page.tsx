@@ -13,7 +13,7 @@ import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import {
-  THEME_CHANNELS,
+  THEME_CHANNEL_GROUPS,
   THEME_PRESETS,
   channelOn,
   presetOf,
@@ -26,12 +26,18 @@ import css from './page.module.css'
 /** What each channel is called. */
 const CHANNEL_COPY: Record<ThemeChannel, { label: AquaLocaleKey; hint: AquaLocaleKey }> = {
   ink: { label: 'aqua.channelInk', hint: 'aqua.channelInkHint' },
+  inkSecondary: { label: 'aqua.channelInkSecondary', hint: 'aqua.channelInkSecondaryHint' },
+  inkTertiary: { label: 'aqua.channelInkTertiary', hint: 'aqua.channelInkTertiaryHint' },
+  inkCaption: { label: 'aqua.channelInkCaption', hint: 'aqua.channelInkCaptionHint' },
+  inkLink: { label: 'aqua.channelInkLink', hint: 'aqua.channelInkLinkHint' },
+  accent: { label: 'aqua.channelAccent', hint: 'aqua.channelAccentHint' },
   glass: { label: 'aqua.channelGlass', hint: 'aqua.channelGlassHint' },
   fluid: { label: 'aqua.channelFluid', hint: 'aqua.channelFluidHint' },
   glow: { label: 'aqua.channelGlow', hint: 'aqua.channelGlowHint' },
   critters: { label: 'aqua.channelCritters', hint: 'aqua.channelCrittersHint' },
   whale: { label: 'aqua.channelWhale', hint: 'aqua.channelWhaleHint' },
   mesh: { label: 'aqua.channelMesh', hint: 'aqua.channelMeshHint' },
+  scrollbar: { label: 'aqua.channelScrollbar', hint: 'aqua.channelScrollbarHint' },
 }
 
 /**
@@ -79,39 +85,34 @@ export function ThemePage(props: AquaPageComponentProps): ReactElement {
       </section>
 
       {/* The switches are the interesting half: with no preset there is nothing to
-          switch, and showing six dead rows would be a page that lies about what it
-          can do. */}
+          switch, and showing every channel dead would be a page that lies about what
+          it can do. */}
       {chosen !== null && (
         <section className={css.section} data-dsh-theme-card>
           <div className={css.sectionTitle}>{t('aqua.themeChannels')}</div>
           <div className={css.sectionHint}>{t('aqua.themeChannelsHint')}</div>
-          {THEME_CHANNELS.map(channel => {
-            const on = channelOn(theme, channel)
+          {THEME_CHANNEL_GROUPS.map(group => {
+            const on = channelOn(theme, group.id)
             return (
-              <div key={channel} className={css.channelRow}>
-                <span className={css.channelText}>
-                  <span className={css.channelLabel}>{t(CHANNEL_COPY[channel].label)}</span>
-                  <span className={css.channelHint}>{t(CHANNEL_COPY[channel].hint)}</span>
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={t(CHANNEL_COPY[channel].label)}
-                  className={on ? `${css.switch} ${css.switchOn}` : css.switch}
-                  onClick={() => { setThemeChannel(channel, !on) }}
-                >
-                  <span className={css.switchKnob} />
-                </button>
+              <div key={group.id}>
+                {/* A master and its children, indented: the master decides whether
+                    text is themed at all, and each child then decides its own
+                    colour. One switch over five tokens is what made the whole page
+                    change shade from a single click. */}
+                {renderChannelRow(group.id, on, false)}
+                {on && group.children.map(child => (
+                  <div key={child} className={css.channelChild}>
+                    {renderChannelRow(child, channelOn(theme, child), true)}
+                  </div>
+                ))}
               </div>
             )
           })}
 
-          {/* The ink channel is one switch over six panes, and each pane can opt out
-              of it on its own — that is the switch its own pane shows. Listing those
-              opt-outs here is what makes this page the summary the reader can check
-              at a glance: a pane that is not taking the preset's ink is otherwise
-              invisible until someone opens that pane. */}
+          {/* Each pane can also opt out of the themed ink on its own — that is the
+              switch its own pane shows. Listing those here is what makes this page
+              the summary the reader can check at a glance: a pane that is not taking
+              the preset's ink is otherwise invisible until someone opens it. */}
           {channelOn(theme, 'ink') && (
             <div className={css.regionFollowList}>
               <div className={css.channelLabel}>{t('aqua.themeRegions')}</div>
@@ -143,4 +144,27 @@ export function ThemePage(props: AquaPageComponentProps): ReactElement {
 
     </>
   )
+
+  /** One channel's row: its name, its hint and its own switch. */
+  function renderChannelRow(channel: ThemeChannel, on: boolean, child: boolean): ReactElement {
+    const copy = CHANNEL_COPY[channel]
+    return (
+      <div className={child ? `${css.channelRow} ${css.channelRowChild}` : css.channelRow}>
+        <span className={css.channelText}>
+          <span className={css.channelLabel}>{t(copy.label)}</span>
+          <span className={css.channelHint}>{t(copy.hint)}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={t(copy.label)}
+          className={on ? `${css.switch} ${css.switchOn}` : css.switch}
+          onClick={() => { setThemeChannel(channel, !on) }}
+        >
+          <span className={css.switchKnob} />
+        </button>
+      </div>
+    )
+  }
 }

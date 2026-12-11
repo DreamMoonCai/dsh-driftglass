@@ -232,6 +232,10 @@ export function apply(ctx: ClientContext): void {
         layer.setHintInk(value, scheme)
         sync()
       },
+      setCaptionInk: (value, scheme) => {
+        layer.setCaptionInk(value, scheme)
+        sync()
+      },
       setRegionWeight: (id, column, value) => {
         layer.setRegionWeight(id, column, value)
         sync()

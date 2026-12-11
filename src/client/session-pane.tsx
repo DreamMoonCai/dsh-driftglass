@@ -1,19 +1,16 @@
 /**
- * The conversation's own text settings: ink, explanatory copy, leading.
+ * The conversation's own text settings: ink, the two small sizes, leading.
  *
- * These four controls are not a pane of the window the way a rail or the composer
- * is. They are the conversation as a whole — the title, the bubbles, the composer
- * and the environment card all sit inside it — so they belong on one layer behind
+ * These controls are not a pane of the window the way a rail or the composer is.
+ * They are the conversation as a whole — the title, the bubbles, the composer and
+ * the environment card all sit inside it — so they belong on one layer behind
  * those panes, and the window map is where that layer is visible.
  *
- * That is why this pane is opened by clicking the layer rather than by a card of
- * its own: the map already answers "where", and a card answering "what" for the
- * same thing twice is how the text page came to be a wall of knobs.
- *
- * The follow control here is the SAME flag as the theme page's ink channel, not a
- * second one. That is the whole point of the summary: one decision ("does the theme
- * own the ink"), reachable from both places, and the pane's own colours are what
- * that decision is made between.
+ * The rule this page follows is the theme page's rule: EVERY colour is one row with
+ * one follow button, and that button is the same flag as the matching channel on the
+ * theme page. There is no switch here that governs several colours at once — the
+ * only thing with that shape is the theme page's text master, which lives there and
+ * is not repeated here.
  */
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
@@ -21,7 +18,7 @@ import type { AquaLocaleKey } from './locales.ts'
 import { LINE_HEIGHT, clampLineHeight } from './text-tuning.ts'
 import { TEXT_FONT_PRESETS } from './typography.ts'
 import { channelOn } from './theme-preset.ts'
-import { FollowButton, Knob } from './AquaControls.tsx'
+import { ColourRow, Knob } from './AquaControls.tsx'
 import { SideSheet } from './side-sheet.tsx'
 import css from './page.module.css'
 
@@ -50,17 +47,18 @@ function CloseIcon(): ReactElement {
 export function SessionPane(props: SessionPaneProps): ReactElement {
   const {
     t, useStore, open, onClose,
-    setChatInkColour, setHintInk, setLineHeight, setHintFamily, setThemeChannel,
+    setChatInkColour, setHintInk, setCaptionInk, setLineHeight, setHintFamily,
+    setThemeChannel,
   } = props
   const text = useStore(s => s.text)
   const dark = useStore(s => s.dark)
   const theme = useStore(s => s.theme)
   const scheme = dark ? 'dark' : 'light'
-  // The theme page's ink channel IS this pane's follow decision. Reading it here
-  // rather than the pane's own flag is what makes the two views one switch: turning
-  // the ink off on the theme page lights this button's other half, and pressing this
-  // button clears or restores the same channel there.
-  const following = channelOn(theme, 'ink')
+  // The theme's text master decides whether ANY of these colours are themed. Each
+  // row below then decides its own colour through its own channel — that is the
+  // whole point of the split, and why this pane reads five flags rather than one.
+  const masterOn = channelOn(theme, 'ink')
+  const hasTheme = theme.preset !== ''
 
   return (
     <SideSheet open={open} onClose={onClose} label={t('aqua.regionSession')}>
@@ -76,60 +74,48 @@ export function SessionPane(props: SessionPaneProps): ReactElement {
 
       <div className={css.paneSection}>
         <section className={css.paneCard} data-dsh-theme-card>
-          <div className={css.rowHead}>
-            <span className={css.sectionTitle}>{t('aqua.channelInk')}</span>
-            <FollowButton
-              following={following}
-              followingLabel={t('aqua.unfollowTheme')}
-              followingOffLabel={t('aqua.followTheme')}
-              onToggle={() => { setThemeChannel('ink', !following) }}
-              available={theme.preset !== ''}
-            />
-          </div>
+          <div className={css.sectionTitle}>{t('aqua.inkChat')}</div>
           <div className={css.sectionHint}>
-            {theme.preset === ''
-              ? t('aqua.followNeedsTheme')
-              : t(following ? 'aqua.effectFromThemeHint' : 'aqua.followFreeHint')}
+            {hasTheme ? t('aqua.inkRowHint') : t('aqua.followNeedsTheme')}
           </div>
 
-          <label className={css.inkRow}>
-            <span className={css.inkLabel}>
-              {t(scheme === 'dark' ? 'aqua.inkChatDark' : 'aqua.inkChatLight')}
-            </span>
-            <input
-              type="color"
-              className={css.inkSwatch}
-              aria-label={t(scheme === 'dark' ? 'aqua.inkChatDark' : 'aqua.inkChatLight')}
-              value={scheme === 'dark' ? text.chatInkDark : text.chatInkLight}
-              disabled={following}
-              onChange={(event) => { setChatInkColour(event.target.value, scheme) }}
-            />
-          </label>
+          {/* One row per colour. The body ink, the two small sizes and the link are
+              four colours and four switches; binding them to one master is what made
+              a click on 取消跟随 take four colours away at once. */}
+          <ColourRow
+            label={t(scheme === 'dark' ? 'aqua.inkChatDark' : 'aqua.inkChatLight')}
+            value={scheme === 'dark' ? text.chatInkDark : text.chatInkLight}
+            following={channelOn(theme, 'ink')}
+            onChange={(value) => { setChatInkColour(value, scheme) }}
+            onToggleFollow={() => { setThemeChannel('ink', !channelOn(theme, 'ink')) }}
+            followable={hasTheme}
+            followingLabel={t('aqua.unfollowTheme')}
+            followingOffLabel={t('aqua.followTheme')}
+          />
 
-          <label className={css.inkRow}>
-            <span className={css.inkLabel}>{t('aqua.inkHint')}</span>
-            <input
-              type="color"
-              className={css.inkSwatch}
-              aria-label={t('aqua.inkHint')}
-              value={text.hintInk[scheme] === '' ? '#808080' : text.hintInk[scheme]}
-              disabled={following}
-              onChange={(event) => { setHintInk(event.target.value, scheme) }}
-            />
-            {/* '' is "follow the palette", and the palette is the theme's ink while
-                the channel is on. Handing it back is the follow button above, so this
-                row needs no second one. */}
-            {text.hintInk[scheme] !== '' && !following && (
-              <button
-                type="button"
-                className={css.footToggle}
-                onClick={() => { setHintInk('', scheme) }}
-              >
-                {t('aqua.resetToPalette')}
-              </button>
-            )}
-          </label>
-          <div className={css.sectionHint}>{t('aqua.inkHintHint')}</div>
+          <ColourRow
+            label={t('aqua.inkHint')}
+            value={text.hintInk[scheme] === '' ? '#808080' : text.hintInk[scheme]}
+            following={channelOn(theme, 'inkTertiary')}
+            onChange={(value) => { setHintInk(value, scheme) }}
+            onToggleFollow={() => { setThemeChannel('inkTertiary', !channelOn(theme, 'inkTertiary')) }}
+            followable={hasTheme && masterOn}
+            followingLabel={t('aqua.unfollowTheme')}
+            followingOffLabel={t('aqua.followTheme')}
+            hint={t('aqua.inkHintHint')}
+          />
+
+          <ColourRow
+            label={t('aqua.inkCaption')}
+            value={text.captionInk[scheme] === '' ? '#8A8A8A' : text.captionInk[scheme]}
+            following={channelOn(theme, 'inkCaption')}
+            onChange={(value) => { setCaptionInk(value, scheme) }}
+            onToggleFollow={() => { setThemeChannel('inkCaption', !channelOn(theme, 'inkCaption')) }}
+            followable={hasTheme && masterOn}
+            followingLabel={t('aqua.unfollowTheme')}
+            followingOffLabel={t('aqua.followTheme')}
+            hint={t('aqua.inkCaptionHint')}
+          />
 
           <label className={css.inkRow}>
             <span className={css.inkLabel}>{t('aqua.inkHintFont')}</span>

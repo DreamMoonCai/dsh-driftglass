@@ -18,7 +18,7 @@ import { REGION_WEIGHT_STOPS } from './text-tuning.ts'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
 import { channelOn } from './theme-preset.ts'
 import { SideSheet } from './side-sheet.tsx'
-import { FollowButton } from './AquaControls.tsx'
+import { ColourRow } from './AquaControls.tsx'
 import css from './page.module.css'
 
 /** What the pane needs beyond the page's own props. */
@@ -105,21 +105,6 @@ export function InkPane(props: InkPaneProps): ReactElement {
               </select>
             </label>
           ))}
-          <div className={css.rowHead}>
-            <span className={css.sectionTitle}>{t('aqua.inkRegionInk')}</span>
-            <FollowButton
-              following={following}
-              followingLabel={t('aqua.unfollowTheme')}
-              followingOffLabel={t('aqua.followTheme')}
-              // Following means "this pane takes the theme's ink", so cancelling is
-              // this pane opting out — the channel stays on for the others, which is
-              // exactly the row the theme page draws per pane.
-              onToggle={() => { setThemeRegion(id, !following) }}
-              // With no preset there is no colour to take, so the button says so
-              // rather than pretending the pane is following nothing.
-              available={theme.preset !== '' && inkChannel}
-            />
-          </div>
           <div className={css.sectionHint}>
             {theme.preset === ''
               ? t('aqua.followNeedsTheme')
@@ -128,26 +113,28 @@ export function InkPane(props: InkPaneProps): ReactElement {
                 : t('aqua.followChannelOff')}
           </div>
 
-          <label className={css.inkRow}>
-            <span className={css.inkLabel}>{t('aqua.inkRegionInkOwn')}</span>
-            <input
-              type="color"
-              className={css.inkSwatch}
-              aria-label={`${title} ${t('aqua.inkRegionInkOwn')}`}
-              value={record.ink[scheme] === '' ? '#808080' : record.ink[scheme]}
-              disabled={following}
-              onChange={(event) => { setRegionInk(id, event.target.value, scheme) }}
-            />
-            {record.ink[scheme] !== '' && !following && (
-              <button
-                type="button"
-                className={css.footToggle}
-                onClick={() => { setRegionInk(id, '', scheme) }}
-              >
-                {t('aqua.resetToPalette')}
-              </button>
-            )}
-          </label>
+          {/* One colour, one switch. The switch is this pane's own opt-out under the
+              theme page's text master, which is exactly the row that page lists by
+              pane — the two are one flag, so neither view can disagree. */}
+          <ColourRow
+            label={t('aqua.inkRegionInkOwn')}
+            value={record.ink[scheme] === '' ? '#808080' : record.ink[scheme]}
+            following={following}
+            onChange={(value) => { setRegionInk(id, value, scheme) }}
+            onToggleFollow={() => { setThemeRegion(id, !following) }}
+            followable={theme.preset !== '' && inkChannel}
+            followingLabel={t('aqua.unfollowTheme')}
+            followingOffLabel={t('aqua.followTheme')}
+          />
+          {record.ink[scheme] !== '' && !following && (
+            <button
+              type="button"
+              className={css.footToggle}
+              onClick={() => { setRegionInk(id, '', scheme) }}
+            >
+              {t('aqua.resetToPalette')}
+            </button>
+          )}
         </section>
       </div>
     </SideSheet>

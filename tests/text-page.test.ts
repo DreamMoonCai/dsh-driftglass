@@ -23,7 +23,7 @@ import {
   chatInkOf,
   clampLineHeight,
   effectiveWeight,
-  hintInkTokens,
+  inkStepTokens,
   markdownShorthands,
   normaliseRegionWeight,
 } from '../src/client/text-tuning.ts'
@@ -46,9 +46,13 @@ describe('the ink', () => {
     expect(theme).toContain('const THEME_SEEDS')
   })
 
-  it('drives the two tokens the small copy actually uses', () => {
-    expect(Object.keys(hintInkTokens({ light: '#111111', dark: '#eeeeee' })))
-      .toEqual(['--dsw-alias-label-tertiary', '--dsw-alias-label-caption'])
+  it('gives the hint and the caption one token each', () => {
+    // They used to share one picker, so changing the small copy also moved every
+    // footnote. One colour, one token, one switch is the whole rule.
+    expect(Object.keys(inkStepTokens('hint', { light: '#111111', dark: '#eeeeee' })))
+      .toEqual(['--dsw-alias-label-tertiary'])
+    expect(Object.keys(inkStepTokens('caption', { light: '#111111', dark: '#eeeeee' })))
+      .toEqual(['--dsw-alias-label-caption'])
   })
 })
 

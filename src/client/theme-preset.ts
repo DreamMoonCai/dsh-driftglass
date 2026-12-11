@@ -20,25 +20,77 @@ import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
 /** A channel a preset can drive. */
 export type ThemeChannel =
   | 'ink'
+  | 'inkSecondary'
+  | 'inkTertiary'
+  | 'inkCaption'
+  | 'inkLink'
+  | 'accent'
   | 'glass'
   | 'fluid'
   | 'glow'
   | 'critters'
   | 'whale'
   | 'mesh'
+  | 'scrollbar'
 
 /**
- * Every channel, in the order the theme page lists them.
+ * The ink channels that the master switch governs.
  *
- * This list is the SUMMARY of every follow decision in the app: each entry is one
- * control that also exists in the pane owning that thing, and both write the same
- * flag. So a channel missing here is a follow button with nowhere to be seen, and
- * the one that was missing was the whale — its ink was a two-option picker of its
- * own, the only colour in the app that could not follow a theme.
+ * `ink` is the master: the body colour. Everything else in the app that is "text"
+ * is a step away from it, and a master that also owned all four steps at once is
+ * exactly what made one switch recolour five tokens. The master stays a switch of
+ * its own — the body ink — and each step gets its own, so a reader who wants the
+ * theme's headings but their own grey captions can say so.
  */
-export const THEME_CHANNELS: readonly ThemeChannel[] = [
-  'ink', 'glass', 'fluid', 'glow', 'critters', 'whale', 'mesh',
+export const INK_CHILD_CHANNELS = ['inkSecondary', 'inkTertiary', 'inkCaption', 'inkLink'] as const
+
+/** One switch on the theme page, with the children its master governs. */
+export interface ThemeChannelGroup {
+  /** The switch itself. */
+  id: ThemeChannel
+  /** Children, each its own switch, shown indented under the master. */
+  children: readonly ThemeChannel[]
+}
+
+/**
+ * Every channel, grouped, in the order the theme page lists them.
+ *
+ * This is the SUMMARY of every follow decision in the app: each child is one
+ * control that also exists beside the colour it paints, and both write the same
+ * flag. A channel missing here is a follow button with nowhere to be seen.
+ */
+export const THEME_CHANNEL_GROUPS: readonly ThemeChannelGroup[] = [
+  {
+    id: 'ink',
+    children: ['inkSecondary', 'inkTertiary', 'inkCaption', 'inkLink'],
+  },
+  { id: 'accent', children: [] },
+  { id: 'glass', children: [] },
+  { id: 'fluid', children: [] },
+  { id: 'glow', children: [] },
+  { id: 'critters', children: [] },
+  { id: 'whale', children: [] },
+  { id: 'mesh', children: [] },
+  { id: 'scrollbar', children: [] },
 ]
+
+/** Every channel id, master first then its children, in page order. */
+export const THEME_CHANNELS: readonly ThemeChannel[] = THEME_CHANNEL_GROUPS.flatMap(
+  group => [group.id, ...group.children],
+)
+
+/**
+ * Whether a channel is a child of another.
+ * @param channel - which channel.
+ * @returns its master, or null when it is one.
+ */
+export function masterOf(channel: ThemeChannel): ThemeChannel | null {
+  for (const group of THEME_CHANNEL_GROUPS) {
+    if (group.children.includes(channel)) return group.id
+  }
+  return null
+}
+
 
 /** A colour in both schemes. */
 export type Pair = Record<EffectScheme, string>
@@ -149,8 +201,11 @@ function build(seed: ThemeSeed): ThemePreset {
   const glassLight = hsl(h, 0.18, 0.975)
   const glassDark = hsl(h, 0.14, 0.075)
   // The glow is a specular highlight, so it is a pale version of the accent rather
-  // than the accent: a fully saturated glow reads as a lamp, not as light.
-  const glowLight = '#FFFFFF'
+  // than the accent: a fully saturated glow reads as a lamp, not as light. It was
+  // white on the light board for every theme, which is why the light half of the
+  // glow looked identical across all fourteen — a white light has no hue to follow.
+  // The tint is shallow on purpose: light, but the theme's light.
+  const glowLight = hsl(h, 0.3, 0.92)
   const glowDark = hsl(h, 0.7, 0.94)
   const fishLight = hsl(h, 0.42, 0.55)
   const fishDark = hsl(h, 0.72, 0.76)
@@ -162,15 +217,32 @@ function build(seed: ThemeSeed): ThemePreset {
   const fishAccentDark = hsl(h, 0.45, 0.5)
   const meshLight = hsl(h, 0.45, 0.4)
   const meshDark = hsl(h, 0.72, 0.76)
+  // The four text steps are mixed off the body ink towards the accent, which is
+  // what keeps an explanatory line in the same family as the prose instead of
+  // turning it grey. Each is a channel of its own so a reader can take the theme's
+  // headings and keep their own captions.
+  const step = (share: number): Pair => ({
+    light: hsl(h, 0.16 + (1 - share) * 0.2, 0.2 + (1 - share) * 0.34),
+    dark: hsl(h, 0.2 + (1 - share) * 0.22, 0.95 - (1 - share) * 0.3),
+  })
+  const secondary = step(0.82)
+  const tertiary = step(0.66)
+  const caption = step(0.58)
+  // The scrollbar is surface, not ink: a low-alpha version of the accent reads as
+  // the glass being thicker there rather than as a control laid on top.
+  const barLight = hsl(h, 0.34, 0.32)
+  const barDark = hsl(h, 0.5, 0.78)
   return {
     id: seed.id,
     label: seed.label,
     swatch: { light: seed.accentLight, dark: seed.accentDark },
     channels: {
-      ink: {
-        primary: { light: seed.inkLight, dark: seed.inkDark },
-        accent: { light: seed.accentLight, dark: seed.accentDark },
-      },
+      ink: { primary: { light: seed.inkLight, dark: seed.inkDark } },
+      inkSecondary: { primary: secondary },
+      inkTertiary: { primary: tertiary },
+      inkCaption: { primary: caption },
+      inkLink: { primary: { light: seed.accentLight, dark: seed.accentDark } },
+      accent: { primary: { light: seed.accentLight, dark: seed.accentDark } },
       glass: { primary: { light: glassLight, dark: glassDark } },
       fluid: {
         primary: { light: waterLight, dark: waterDark },
@@ -183,6 +255,7 @@ function build(seed: ThemeSeed): ThemePreset {
       },
       whale: { primary: { light: whaleLight, dark: whaleDark } },
       mesh: { primary: { light: meshLight, dark: meshDark } },
+      scrollbar: { primary: { light: barLight, dark: barDark } },
     },
   }
 }
@@ -194,12 +267,18 @@ export const THEME_PRESETS: readonly ThemePreset[] = THEME_SEEDS.map(build)
  *  reads as a broken theme. */
 export const THEME_CHANNEL_DEFAULTS: Record<ThemeChannel, boolean> = {
   ink: true,
+  inkSecondary: true,
+  inkTertiary: true,
+  inkCaption: true,
+  inkLink: true,
+  accent: true,
   glass: true,
   fluid: true,
   glow: true,
   critters: true,
   whale: true,
   mesh: true,
+  scrollbar: true,
 }
 
 /** Which channels the preset drives, and which panes take its ink. */
@@ -266,12 +345,21 @@ export function normaliseTheme(stored: unknown): ThemeSettings {
 
 /**
  * Whether a channel is currently painted by the preset.
+ *
+ * A child channel needs its master too: the master is "the theme owns text
+ * colour", and a step switched on under a master that is off would be a colour
+ * nothing reads. That relationship is the only place a switch governs more than
+ * its own colour, and it governs only the question of whether text is themed at
+ * all — never which colour a step takes.
  * @param settings - the stored theme settings.
  * @param channel - which channel.
  * @returns true when the preset drives it.
  */
 export function channelOn(settings: ThemeSettings, channel: ThemeChannel): boolean {
-  return settings.preset !== '' && settings.channels[channel] !== false
+  if (settings.preset === '') return false
+  if (settings.channels[channel] === false) return false
+  const master = masterOf(channel)
+  return master === null ? true : settings.channels[master] !== false
 }
 
 /**
@@ -318,31 +406,111 @@ export function regionInkOf(
 /**
  * The token overrides one theme's ink produces.
  *
- * Primary and secondary take the body ink; tertiary and caption are mixed a step
- * towards the accent, which is what keeps the explanatory lines in the same family
- * as the prose instead of turning them grey; the link token takes the accent
- * outright. The brand token is deliberately absent — a brand fill that went orange
- * would recolour every primary button on the page.
+ * One token per channel, and each is its own switch: primary takes the body ink,
+ * secondary / tertiary / caption take their own step, and the link takes the
+ * accent. That is the whole reason the steps are channels — a single "ink" switch
+ * that wrote all five tokens is what made one control recolour the entire page.
+ * The brand token is deliberately absent: a brand fill that went orange would
+ * recolour every primary button.
  * @param settings - the stored theme settings.
- * @returns the override table, empty when the ink channel is off.
+ * @returns the override table, empty when no ink channel is on.
  */
 export function inkTokens(settings: ThemeSettings): Record<string, Pair> {
-  if (!channelOn(settings, 'ink')) return {}
+  const out: Record<string, Pair> = {}
   const preset = presetOf(settings.preset)
-  if (preset === null) return {}
-  const body = preset.channels.ink.primary
-  const accent = preset.channels.ink.accent ?? preset.channels.ink.primary
-  const mix = (share: number): Pair => ({
-    light: `color-mix(in srgb, ${body.light} ${share}%, ${accent.light})`,
-    dark: `color-mix(in srgb, ${body.dark} ${share}%, ${accent.dark})`,
-  })
+  if (preset === null) return out
+  /** Add the tokens one channel paints, when that channel is on. */
+  const put = (channel: ThemeChannel, tokens: readonly string[]): void => {
+    if (!channelOn(settings, channel)) return
+    const pair = preset.channels[channel].primary
+    for (const token of tokens) out[token] = pair
+  }
+  put('ink', ['--dsw-alias-label-primary', '--dsw-alias-label-primary-bluish', '--dsw-alias-label-primary-dimmed'])
+  put('inkSecondary', ['--dsw-alias-label-secondary'])
+  put('inkTertiary', ['--dsw-alias-label-tertiary'])
+  put('inkCaption', ['--dsw-alias-label-caption'])
+  // The link token has its own switch so a reader can keep the theme's prose and
+  // their own link blue.
+  put('inkLink', ['--dsw-alias-link'])
+  return out
+}
+
+/**
+ * The accent family: every fill the eye reads as "the app's colour".
+ *
+ * This is the group the reader sees first and the one a theme most needs to own.
+ * The host builds all of it from one static blue — `--dsw-static-deepseek-500` and
+ * its `-blue-*` neighbours — and this skin had overridden only four of the
+ * seventeen tokens that read it, so a crimson theme still had blue file icons, a
+ * blue running-status line, a blue selection underlay, a blue toast action and a
+ * blue trajectory accent. Listing the whole family here is what makes the switch
+ * mean what it says.
+ *
+ * It is one switch, not seventeen, because these ARE one colour: a send button in a
+ * different blue from the primary action beside it would be a bug, not a
+ * preference. The tints are the same colour at a low alpha, which is how the host
+ * derives them too.
+ * @param settings - the stored theme settings.
+ * @returns the override table, empty when the accent channel is off.
+ */
+export function accentTokens(settings: ThemeSettings): Record<string, Pair> {
+  const preset = presetOf(settings.preset)
+  if (preset === null || !channelOn(settings, 'accent')) return {}
+  const accent = preset.channels.accent.primary
+  /** The same colour one step lighter — the skin's own hover relationship. */
+  const lift = (hex: string): string => `color-mix(in srgb, ${hex} 82%, rgb(255 255 255))`
+  /** The same colour as a wash, for a fill that carries something else on top. */
+  const wash = (hex: string, share: number): string => `color-mix(in srgb, ${hex} ${share}%, transparent)`
+  const pair = (make: (value: string) => string): Pair => ({ light: make(accent.light), dark: make(accent.dark) })
+  const both = (value: Pair): Pair => ({ light: value.light, dark: value.dark })
   return {
-    '--dsw-alias-label-primary': body,
-    '--dsw-alias-label-primary-bluish': body,
-    '--dsw-alias-label-primary-dimmed': body,
-    '--dsw-alias-label-secondary': mix(82),
-    '--dsw-alias-label-tertiary': mix(66),
-    '--dsw-alias-label-caption': mix(58),
-    '--dsw-alias-link': accent,
+    '--dsw-alias-state-business-primary': both(accent),
+    '--dsw-alias-brand-primary-new-colorprimary-new-color': both(accent),
+    '--dsw-alias-button-primary-fill': both(accent),
+    '--dsw-alias-button-info-fill': both(accent),
+    '--dsw-alias-button-primary-hover': pair(lift),
+    '--dsw-alias-button-info-hover': pair(lift),
+    // The running-status ink. The host paints 「深度求索中」 with the deep-diving
+    // alias and its shimmer with the 30% variant of the same mix, so both were the
+    // one blue in the app a theme could not reach. The status line is the app
+    // speaking in its own colour, so it has to be the theme's.
+    '--dsw-alias-label-deep-diving': both(accent),
+    '--dsw-alias-label-deep-diving-shimmer': pair(lift),
+    // The accent's other placements: the selected chip's tick, the trajectory bar,
+    // the toast action, the file-type glyph, the text-selection underlay and the
+    // message-count bar on a chart. Each was pinned to the static blue directly, so
+    // a theme that recoloured the buttons left all six behind.
+    '--dsw-alias-state-business-tertiary': pair(value => wash(value, 14)),
+    '--dsw-specific-sidebar-nav-item-active-accent': pair(value => wash(value, 16)),
+    '--dsw-alias-trajectory-accent': both(accent),
+    '--dsw-alias-toast-action': pair(lift),
+    '--dsh-file-type-default-color': both(accent),
+    '--dsw-alias-bg-document-selection': pair(value => wash(value, 40)),
+    '--dsw-alias-chart-messages': pair(value => wash(value, 62)),
+  }
+}
+
+/**
+ * The scrollbar's ink.
+ *
+ * The host renders its own bar from `--dsh-scrollbar-thumb` and
+ * `--dsh-scrollbar-thumb-hover`, which the host derives from the `-l1`/`-l2`
+ * aliases. Writing all four keeps the window bar, the pane bars and the plugin's
+ * own bars in one colour — the alternative was the window following the theme while
+ * the plugin's pages kept the shipped ink.
+ * @param settings - the stored theme settings.
+ * @param scheme - which scheme is painting.
+ * @returns the four values, empty when the channel is off.
+ */
+export function scrollbarTokens(settings: ThemeSettings, scheme: EffectScheme): Record<string, string> {
+  const ink = channelColour(settings, 'scrollbar', scheme)
+  if (ink === '') return {}
+  // A theme states one colour; the four tokens are that colour at two opacities,
+  // which is what keeps the thumb reading as thickness rather than as a chip.
+  return {
+    '--dsw-alias-scrollbar-bg-l1': `color-mix(in srgb, ${ink} 26%, transparent)`,
+    '--dsw-alias-scrollbar-hover-l1': `color-mix(in srgb, ${ink} 46%, transparent)`,
+    '--dsw-alias-scrollbar-bg-l2': `color-mix(in srgb, ${ink} 32%, transparent)`,
+    '--dsw-alias-scrollbar-hover-l2': `color-mix(in srgb, ${ink} 54%, transparent)`,
   }
 }

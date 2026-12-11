@@ -3080,22 +3080,27 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 /* ---------- Scrollbars: a pane of the glass, not a control laid on top.
 
-   The host already skins them — a 5px lane, a transparent track, a pill-shaped
-   thumb reading `--dsh-scrollbar-thumb` — but this skin had pinned those four
-   tokens to the brand blue (`rgba(63, 118, 216, …)`), so every bar read as a
-   blue control floating over the glass. The tokens are neutral ink now (see
-   `theme-layer.ts`); this block gives the thumb the material the rest of the
-   skin uses.
+   Two layers here, and they do different jobs.
 
-   The lane width is deliberately left at the host's 5px. Several surfaces
-   derive their padding from `--dsh-scrollbar-width` and from a 2px reserved
-   border lane, so widening the bar would shift the transcript and the composer
-   off their grid.
+   The GEOMETRY is the host's. The host ships one scrollbar sheet for the whole app
+   — a lane reading `--dsh-scrollbar-width`, a transparent track carrying
+   `-track-margin`, and a pill thumb inset by `-thumb-border` — and several
+   surfaces derive their padding from those numbers, so the lane and the inset are
+   left exactly as the host sets them. Widening the bar would shift the transcript
+   and the composer off their grid.
 
-   On the thumb: a specular gradient down its length, so it catches light the
-   way every other surface here does, and a hover that deepens the ink rather
-   than changing hue. Chromium is the only engine this runs in, so the WebKit
-   path is the whole story — the host's standard path stays for other engines. */
+   The MATERIAL is this skin's: a specular sweep down the thumb, so it catches the
+   light the way every other surface here does, and a groove that appears only under
+   the pointer, so at rest the bar is a lone pill. That is the effect this theme adds
+   on top of the host's bar, and it stays.
+
+   The COLOUR follows the theme. The four aliases the host's sheet reads are written
+   by the scrollbar channel (see `scrollbarTokens` in theme-preset.ts), so one switch
+   moves the window bar, the transcript bar and this plugin's own pages together. The
+   settings page is the one place that takes the host's bar verbatim (see
+   page.module.css): it sits beside the conversation, and two different bars on one
+   screen read as two materials. Chromium is the only engine this runs in, so the
+   WebKit path is the whole story. */
 [data-dsh-aqua] ::-webkit-scrollbar-thumb {
   background-color: var(--dsh-scrollbar-thumb);
   background-image: linear-gradient(
@@ -3123,11 +3128,11 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   background: color-mix(in srgb, rgb(226 236 250) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
-/* Styling any `::-webkit-scrollbar-*` part switches Chromium from the native
-   overlay bar to a custom one, and a custom bar is drawn WITH the up and down
-   arrow buttons. Those never appear in the native bar, so they read as a foreign
-   control bolted onto the glass. Suppressing them keeps a bar to the one thing
-   this skin wants there: the pill. */
+/* Styling any `::-webkit-scrollbar-*` part switches Chromium from the native overlay
+   bar to a custom one, and a custom bar is drawn WITH the up and down arrow
+   buttons. Those never appear in the native bar, so they read as a foreign control
+   bolted onto the glass. Suppressing them keeps a bar to the one thing this skin
+   wants there: the pill. */
 [data-dsh-aqua] ::-webkit-scrollbar-button {
   display: none;
   width: 0;
@@ -5156,5 +5161,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-float] [data-inspect-scope] [class*='_dot'],
 [data-dsh-float] [data-terminal-banner] [class*='_dot'] {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
+  /* No halo: the dot already carries the error colour, and a ring around a 6px
+     dot reads as a badge with a border rather than as the status itself. */
+  box-shadow: none;
 }

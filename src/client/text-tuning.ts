@@ -175,6 +175,8 @@ export interface TextSettings {
   chatInkDark: string
   /** The small copy's own ink, per scheme; '' follows the palette. */
   hintInk: Record<EffectScheme, string>
+  /** The note and footnote ink, per scheme; '' follows the palette. */
+  captionInk: Record<EffectScheme, string>
   /** Region weight overrides; 0 follows the global pair. */
   regions: Record<InkRegion, RegionWeight>
   /** Line rhythm, as a multiple of the host's own 1.5. */
@@ -194,6 +196,7 @@ export const TEXT_DEFAULTS: TextSettings = {
   chatInkLight: '#13243E',
   chatInkDark: '#EAF2FC',
   hintInk: { light: '', dark: '' },
+  captionInk: { light: '', dark: '' },
   regions: {
     sidebar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
     rightbar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
@@ -225,4 +228,23 @@ export function clampLineHeight(value: number): number {
 export function chatInkOf(settings: TextSettings, scheme: EffectScheme): string {
   if (settings.chatInk !== 'custom') return ''
   return scheme === 'dark' ? settings.chatInkDark : settings.chatInkLight
+}
+
+/**
+ * The tokens one hand-picked text colour paints.
+ *
+ * One colour, one token: the hint and the caption are separate settings because
+ * they are separate sizes of text, and bundling them under one picker is what made
+ * a change to the small copy also move every footnote.
+ * @param role - which step.
+ * @param ink - the pair the reader picked.
+ * @returns the override table.
+ */
+export function inkStepTokens(
+  role: 'hint' | 'caption',
+  ink: Record<EffectScheme, string>,
+): Record<string, Record<EffectScheme, string>> {
+  return role === 'hint'
+    ? { '--dsw-alias-label-tertiary': ink }
+    : { '--dsw-alias-label-caption': ink }
 }

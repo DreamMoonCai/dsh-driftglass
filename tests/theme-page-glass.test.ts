@@ -262,7 +262,12 @@ describe('the slider is poured glass, not a native bar', () => {
     // soft vertical falloff plus a broad highlight where light enters.
     const water = bodyOf('.sliderWater')
     expect(water).toContain('radial-gradient')
-    expect(water).toContain('linear-gradient(180deg')
+    expect(water).toMatch(/linear-gradient\(\s*180deg/)
+    // And the three stops are the theme's, with the shipped blue as the fallback:
+    // the water was a literal blue, so every theme kept a blue slider while the
+    // buttons beside it were the theme's colour.
+    expect(water).toContain('var(--dsh-aqua-slider-head')
+    expect(water).toContain('var(--dsh-aqua-slider-body')
     // No horizontal colour run: that is what made it look like a printed bar.
     expect(water).not.toContain('linear-gradient(90deg, #')
     // …and a meniscus at the leading face.

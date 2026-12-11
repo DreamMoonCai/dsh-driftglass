@@ -12,11 +12,11 @@
  */
 import type { ReactElement } from 'react'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
-import { channelOn } from './theme-preset.ts'
+import { channelColour, channelOn } from './theme-preset.ts'
 import type { ThemeChannel } from './theme-preset.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
 import { SideSheet } from './side-sheet.tsx'
-import { FollowButton, Knob } from './AquaControls.tsx'
+import { ColourRow, Knob } from './AquaControls.tsx'
 import type { SampleTuning } from './live-samples.tsx'
 import css from './page.module.css'
 
@@ -120,11 +120,22 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
   // a row for the other board is a row whose effect cannot be seen.
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   const colour = tuning.colour[scheme]
+  // What the theme paints for this channel, or '' when it does not drive it. The
+  // swatch needs it: a locked picker showing the stored hand-picked colour said the
+  // theme's colour was that, and the two were different.
+  const themedColour = channel === null ? '' : channelColour(theme, channel, scheme)
   // What the sample draws with: the live values, not the stored ones, so a knob
   // moves the picture on the same frame it moves the page.
-  const shown: SampleTuning = tuning.mode === 'custom'
-    ? { scale: tuning.scale[scheme], density: tuning.density[scheme], colour }
-    : { scale: 1, density: 1, colour: null }
+  //
+  // The theme comes first, and it is the reported bug's other half: a themed channel
+  // paints the preset's colour whatever mode the effect is in, so a sample built from
+  // the mode alone showed a colour the page was not painting — the pane's preview and
+  // the pane's own swatch disagreed with each other and with the app.
+  const shown: SampleTuning = themed && themedColour !== ''
+    ? { scale: tuning.scale[scheme], density: tuning.density[scheme], colour: themedColour }
+    : tuning.mode === 'custom'
+      ? { scale: tuning.scale[scheme], density: tuning.density[scheme], colour }
+      : { scale: 1, density: 1, colour: null }
 
   return (
     <SideSheet open={open} onClose={onClose} label={title}>
@@ -178,37 +189,22 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
         {tuning.mode === 'custom' && (
           <section className={css.paneCard} data-dsh-theme-card aria-label={title}>
             {showColour && (
-              <div className={css.inkRow}>
-                <span className={css.inkLabel}>
-                  {t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
-                </span>
-                <input
-                  type="color"
-                  className={css.inkSwatch}
-                  aria-label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
-                  value={colour}
-                  // A themed channel owns the colour, so the picker is read-only while
-                  // the theme drives it: an edit there would be overwritten on the next
-                  // apply and read as a broken control.
-                  disabled={themed}
-                  onChange={(e) => { setEffectColour(id, e.target.value, scheme) }}
-                />
-                {/* The theme page's channel switch, in the place the colour is, said as
-                    one sentence: 取消跟随 hands the colour back to this pane, 跟随主题
-                    takes it from the theme. Two places to reach one switch, so the two
-                    can never disagree. */}
-                {showThemeSwitch && (
-                  <FollowButton
-                    following={themed}
-                    followingLabel={t('aqua.unfollowTheme')}
-                    followingOffLabel={t('aqua.followTheme')}
-                    onToggle={() => { setThemeChannel(channel, !themed) }}
-                  />
-                )}
-              </div>
-            )}
-            {showThemeSwitch && (
-              <div className={css.sectionHint}>{t('aqua.effectFromThemeHint')}</div>
+              <ColourRow
+                label={t(scheme === 'dark' ? 'aqua.effectColourDark' : 'aqua.effectColourLight')}
+                // While the theme owns the colour the picker shows what the theme is
+                // painting, not what the reader picked by hand years ago. Showing the
+                // stored colour next to a locked picker read as "the theme colour is
+                // that", which it was not — the two swatches in the reported bug were
+                // supposed to differ and did not.
+                value={themed ? themedColour || colour : colour}
+                following={themed}
+                onChange={(value) => { setEffectColour(id, value, scheme) }}
+                onToggleFollow={() => { if (channel !== null) setThemeChannel(channel, !themed) }}
+                followable={channel !== null && theme.preset !== ''}
+                followingLabel={t('aqua.unfollowTheme')}
+                followingOffLabel={t('aqua.followTheme')}
+                hint={showThemeSwitch ? t('aqua.effectFromThemeHint') : undefined}
+              />
             )}
             <Knob
               label={scaleLabel}

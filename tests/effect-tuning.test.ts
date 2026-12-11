@@ -61,7 +61,7 @@ describe('one pane, four effects', () => {
     // `scheme` is resolved from the store, and only that slot is read or written.
     expect(pane).toContain('const scheme: EffectScheme = dark ? \'dark\' : \'light\'')
     expect(pane).toContain('tuning.colour[scheme]')
-    expect(pane).toContain("setEffectColour(id, e.target.value, scheme)")
+    expect(pane).toContain('setEffectColour(id, value, scheme)')
   })
 
   it('hides the colour row outside custom mode', () => {
@@ -124,9 +124,13 @@ describe('the knobs reach the component, not just the page', () => {
     // Passing the colour unconditionally would paint a custom ink onto a card in
     // 跟随样式 mode, which is the opposite of what the mode says.
     // 跟随样式 is the built-in look: the sample shows 1x and the theme's own colour.
-    expect(sections).toContain('tuningOf(tuning, \'critters\', dark)')
-    expect(sections).toContain('tuningOf(tuning, \'mesh\', dark)')
-    expect(sections).toContain('tuningOf(tuning, \'spotlight\', dark)')
+    // The theme is the fourth argument: a channel that is on paints the preset's
+    // colour whatever mode the effect is in, so a sample without it showed a
+    // colour the page was not painting.
+    expect(sections).toContain("tuningOf(tuning, 'critters', dark, theme)")
+    expect(sections).toContain("tuningOf(tuning, 'mesh', dark, theme)")
+    expect(sections).toContain("tuningOf(tuning, 'spotlight', dark, theme)")
+    expect(sections).toContain("channelColour(theme, channel, scheme)")
   })
 })
 
@@ -145,7 +149,9 @@ describe('跟随样式 is the built-in look, not a saved custom value', () => {
     // it look editable when it is not.
     const body = pane.slice(pane.indexOf("tuning.mode === 'custom' && ("))
     expect(body).toContain('<Knob')
-    expect(body).toContain('css.inkRow')
+    // The colour row is the shared one now, so the pane names the component
+    // instead of hand-rolling the picker markup.
+    expect(body).toContain('<ColourRow')
   })
 })
 
@@ -183,11 +189,11 @@ describe('the pane is the card, so its settings sit on it', () => {
     // that read as one block rather than a list that lost its heading.
     expect(pane).toContain('css.paneSection')
     expect(pane).toContain('css.paneCard')
-    // The whale pane follows the same split: ink source on the pane, the two
-    // colour rows on a card.
+    // The whale pane follows the same split: its ink row and the fallback picker
+    // sit on the pane, exactly as the effects''' rows do.
     const whale = readFileSync(resolve(process.cwd(), 'src/client/whale-pane.tsx'), 'utf8')
     expect(whale).toContain('css.paneSection')
-    expect(whale).toContain('css.paneCard')
+    expect(whale).toContain('<ColourRow')
   })
 })
 

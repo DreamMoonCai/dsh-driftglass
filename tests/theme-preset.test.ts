@@ -22,7 +22,9 @@ import {
   THEME_PRESETS,
   channelColour,
   channelOn,
+  accentTokens,
   inkTokens,
+  masterOf,
   normaliseTheme,
   presetOf,
   regionInkOf,
@@ -68,18 +70,30 @@ describe('the presets', () => {
     expect(THEME_PRESETS).toHaveLength(14)
   })
 
-  it('gives the ink channel a companion colour and the glass none', () => {
-    // Only the ink has a second colour with a job (links, emphasis).
+  it('gives the link and the accent a colour and the glass none', () => {
+    // Only the two ink-end families have a second colour with a job (links and the
+    // accent fill); everything else states one colour and nothing more.
     for (const preset of THEME_PRESETS) {
-      expect(preset.channels.ink.accent).toBeTruthy()
+      expect(preset.channels.inkLink.primary.light).toMatch(/^#[0-9A-Fa-f]{6}$/)
+      expect(preset.channels.accent.primary.light).toMatch(/^#[0-9A-Fa-f]{6}$/)
       expect(preset.channels.glass.accent).toBeUndefined()
     }
   })
 
-  it('has no press channel', () => {
+  it('lists one channel per colour, and the text steps under the master', () => {
+    // One switch over five tokens is what made a single click recolour the whole
+    // page. The master decides whether text is themed at all; each step decides its
+    // own colour, so the four children exist and hang off `ink`.
+    expect(THEME_CHANNELS).toEqual([
+      'ink', 'inkSecondary', 'inkTertiary', 'inkCaption', 'inkLink',
+      'accent', 'glass', 'fluid', 'glow', 'critters', 'whale', 'mesh', 'scrollbar',
+    ])
+    expect(masterOf('inkSecondary')).toBe('ink')
+    expect(masterOf('inkLink')).toBe('ink')
+    expect(masterOf('accent')).toBeNull()
     // The press has no colour of its own, so a channel for it would be a switch
     // that changes nothing.
-    expect(THEME_CHANNELS).toEqual(['ink', 'glass', 'fluid', 'glow', 'critters', 'whale', 'mesh'])
+    expect(THEME_CHANNELS).not.toContain('press')
   })
 
   it('gives the whale a colour in every preset', () => {
@@ -167,26 +181,65 @@ describe('per-pane ink', () => {
 })
 
 describe('the ink tokens', () => {
-  it('writes nothing while the ink channel is off', () => {
-    expect(inkTokens({ preset: 'navy', channels: { ...allOn('navy'), ink: false }, regions: THEME_DEFAULTS.regions })).toEqual({})
+  it('writes nothing while the text master is off', () => {
+    // One master, four steps: with the master off no step paints, even one left on,
+    // because a step on under a master that is off would be a colour nothing reads.
+    const off = inkTokens({
+      preset: 'navy', channels: { ...allOn('navy'), ink: false }, regions: THEME_DEFAULTS.regions,
+    })
+    expect(off).toEqual({})
     expect(inkTokens(THEME_DEFAULTS)).toEqual({})
   })
 
-  it('takes the body ink for primary and mixes the small copy towards the accent', () => {
-    const tokens = inkTokens(normaliseTheme({ preset: 'navy', channels: { ink: true } }))
+  it('writes one token per step, each from its own channel', () => {
+    const tokens = inkTokens(normaliseTheme({ preset: 'navy', channels: { ink: true, inkTertiary: false } }))
     const preset = presetOf('navy')!
     expect(tokens['--dsw-alias-label-primary'].light).toBe(preset.channels.ink.primary.light)
-    // The explanatory lines stay in the same family as the prose instead of
-    // turning grey, which is what a plain opacity would do.
-    expect(tokens['--dsw-alias-label-tertiary'].light).toContain('color-mix')
-    expect(tokens['--dsw-alias-link'].light).toBe(preset.channels.ink.accent!.light)
+    expect(tokens['--dsw-alias-label-secondary'].light).toBe(preset.channels.inkSecondary.primary.light)
+    expect(tokens['--dsw-alias-link'].light).toBe(preset.channels.inkLink.primary.light)
+    // A step left off is not written, so the skin's own value survives and a reader
+    // can take the theme's prose while keeping their own hint ink.
+    expect(tokens['--dsw-alias-label-tertiary']).toBeUndefined()
   })
 
-  it('leaves the brand token alone', () => {
-    // A brand fill that went orange would recolour every primary button.
+  it('leaves the brand token to the accent channel', () => {
+    // Text ink must not carry a button fill: that would recolour every primary
+    // action from a switch about prose.
     const tokens = inkTokens(normaliseTheme({ preset: 'crimson', channels: { ink: true } }))
     expect(Object.keys(tokens)).not.toContain('--dsw-alias-brand-primary')
     expect(Object.keys(tokens)).not.toContain('--dsw-alias-button-primary-fill')
+  })
+
+  it('gives the accent family its own switch', () => {
+    const on = accentTokens(normaliseTheme({ preset: 'crimson', channels: { accent: true } }))
+    const accent = presetOf('crimson')!.channels.accent.primary
+    expect(on['--dsw-alias-button-primary-fill']).toEqual(accent)
+    // Off means off: the shipped blue stays, which is what a reader who wants a
+    // crimson page with the app's own button colour is asking for.
+    const off = accentTokens(normaliseTheme({ preset: 'crimson', channels: { accent: false } }))
+    expect(off).toEqual({})
+  })
+
+  it('covers every alias the host builds from its one static blue', () => {
+    // The reported bug: a theme changed the buttons and left the running-status
+    // line blue. The host derives seventeen tokens from `--dsw-static-deepseek-500`
+    // and its neighbours, and the skin had overridden four.
+    const on = accentTokens(normaliseTheme({ preset: 'crimson', channels: { accent: true } }))
+    for (const token of [
+      '--dsw-alias-label-deep-diving',
+      '--dsw-alias-label-deep-diving-shimmer',
+      '--dsw-alias-state-business-tertiary',
+      '--dsw-specific-sidebar-nav-item-active-accent',
+      '--dsw-alias-trajectory-accent',
+      '--dsw-alias-toast-action',
+      '--dsh-file-type-default-color',
+      '--dsw-alias-bg-document-selection',
+      '--dsw-alias-chart-messages',
+    ]) {
+      expect(on[token], token).toBeDefined()
+    }
+    // The status line is the accent itself, not a washed version: it is text.
+    expect(on['--dsw-alias-label-deep-diving']).toEqual(presetOf('crimson')!.channels.accent.primary)
   })
 
   it('is registered as a token layer, above the skin and below the hand-picked palette', () => {

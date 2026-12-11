@@ -82,6 +82,7 @@ function renderPage(enabled: boolean) {
       chatInkLight: '#13243E',
       chatInkDark: '#EAF2FC',
       hintInk: { light: '', dark: '' },
+    captionInk: { light: '', dark: '' },
       hintFamily: '',
       regions: {
         sidebar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
@@ -164,17 +165,15 @@ describe('the page fills and scrolls the main column', () => {
     expect(bodyOf('.pageScroll')).toMatch(/overflow-x: clip/)
   })
 
-  it('hides its scrollbar until the pointer is on the column', () => {
-    // A native grey strip laid over a glass card. The thumb is invisible at rest
-    // and fades in on hover, with a transparent track so no stripe appears.
-    expect(bodyOf('.pageScroll::-webkit-scrollbar')).toMatch(/width: 10px/)
-    expect(bodyOf('.pageScroll::-webkit-scrollbar-track')).toMatch(/background: transparent/)
-    expect(bodyOf('.pageScroll::-webkit-scrollbar-thumb')).toMatch(/background-color: transparent/)
-    expect(bodyOf('.pageScroll:hover::-webkit-scrollbar-thumb')).toMatch(/background-color: rgba/)
-    // Firefox path, and only there: `scrollbar-color` switches Chromium to the
-    // standard scrollbar, where every ::-webkit rule above is ignored — that is
-    // what left the light scheme with no visible bar at all while dark had one.
-    expect(css).toMatch(/@supports not selector\(::-webkit-scrollbar\)/)
+  it('takes the host bar rather than the skin effect', () => {
+    // The skin paints a specular sweep and a hover groove on every scrollbar; this
+    // page sits beside the conversation, so two different bars on one screen would
+    // read as two materials. Only the paint is put back — the lane width and the
+    // thumb inset stay the host's, because surfaces derive their padding from them.
+    expect(css).toMatch(/\.pageScroll::-webkit-scrollbar-thumb/)
+    expect(css).toMatch(/background-image: none/)
+    expect(css).not.toMatch(/::-webkit-scrollbar \{/)
+    expect(css).not.toMatch(/scrollbar-width:/)
     expect(bodyOf('.pageScroll')).not.toMatch(/scrollbar-color/)
   })
 

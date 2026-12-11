@@ -60,12 +60,14 @@ import {
 import { ensureImportedFontFaces } from './font-store.ts'
 import {
   THEME_DEFAULTS,
+  accentTokens,
   channelColour,
   channelOn,
   inkTokens,
   normaliseTheme,
   presetOf,
   regionInkOf,
+  scrollbarTokens,
   type ThemeChannel,
   type ThemeSettings,
 } from './theme-preset.ts'
@@ -77,6 +79,7 @@ import {
   chatInkOf,
   clampLineHeight,
   hintInkTokens,
+  inkStepTokens,
   markdownShorthands,
   normaliseRegionWeight,
   type InkChoice,
@@ -626,6 +629,7 @@ function readText(): TextSettings {
   const ink = (value: unknown, fallback: string): string =>
     typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback
   const hint = (stored.hintInk ?? {}) as Partial<Record<EffectScheme, string>>
+  const caption = (stored.captionInk ?? {}) as Partial<Record<EffectScheme, string>>
   const regions = (stored.regions ?? {}) as Partial<Record<InkRegion, unknown>>
   return {
     chatInk: stored.chatInk === 'custom' ? 'custom' : 'follow',
@@ -636,6 +640,10 @@ function readText(): TextSettings {
     hintInk: {
       light: typeof hint.light === 'string' ? hint.light : '',
       dark: typeof hint.dark === 'string' ? hint.dark : '',
+    },
+    captionInk: {
+      light: typeof caption.light === 'string' ? caption.light : '',
+      dark: typeof caption.dark === 'string' ? caption.dark : '',
     },
     regions: {
       sidebar: normaliseRegionWeight(regions.sidebar),
@@ -1729,6 +1737,25 @@ export class AquaLayer {
   }
 
   /**
+   * Give the notes and footnotes their own ink, or hand it back to the palette.
+   *
+   * A colour of its own rather than a share of the hint's: they are two sizes of
+   * small text, and bundling them is what made one picker move both.
+   * @param value - a #rrggbb colour, or '' to follow.
+   * @param scheme - whose slot to write.
+   */
+  setCaptionInk(value: string, scheme: EffectScheme): void {
+    if (this.settings.text.captionInk[scheme] === value) return
+    const text: TextSettings = {
+      ...this.settings.text,
+      captionInk: { ...this.settings.text.captionInk, [scheme]: value },
+    }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyTokens()
+  }
+
+  /**
    * Set one region's own weight column, or 0 to follow the global one.
    * @param id - which region.
    * @param column - which column.
@@ -1959,7 +1986,24 @@ export class AquaLayer {
   private applyThemeColours(): void {
     const style = document.documentElement.style
     const scheme = this.scheme()
-    // 0. Fluid: the board's three stops. The hue and depth knobs are inert while a
+    // 0. Slider water. The knobs are ordinary inputs, but the filled column beside
+    //    them is this skin's own illustration — three stops plus a tail glow — and it
+    //    was pinned to a literal blue, so every theme kept a blue slider. The accent
+    //    channel drives it, because the water is the same app-colour as the buttons
+    //    beside it.
+    const slider = channelColour(this.settings.theme, 'accent', scheme)
+    if (slider === '') {
+      for (const name of ['--dsh-aqua-slider-head', '--dsh-aqua-slider-mid', '--dsh-aqua-slider-body', '--dsh-aqua-slider-tail']) {
+        style.removeProperty(name)
+      }
+    } else {
+      const at = (share: number, alpha: number): string => `color-mix(in srgb, color-mix(in srgb, ${slider} ${share}%, rgb(255 255 255)) ${alpha}%, transparent)`
+      style.setProperty('--dsh-aqua-slider-head', at(22, 90))
+      style.setProperty('--dsh-aqua-slider-mid', at(58, 86))
+      style.setProperty('--dsh-aqua-slider-body', at(76, 92))
+      style.setProperty('--dsh-aqua-slider-tail', at(56, 55))
+    }
+    // 1. Fluid: the board's three stops. The hue and depth knobs are inert while a
     //    preset drives the water, because the preset states the colours directly.
     const fluid = channelColour(this.settings.theme, 'fluid', scheme)
     if (fluid === '') {
@@ -2353,6 +2397,15 @@ export class AquaLayer {
     // the ink list now, so a colour somebody picked by hand is a theme they chose.
     const ink = inkTokens(theme)
     if (Object.keys(ink).length > 0) layers.push(ink)
+    // The accent family is its own switch, on its own layer: a crimson page with the
+    // app's own blue button is a real choice, and the ink layer must not carry it.
+    const accent = accentTokens(theme)
+    if (Object.keys(accent).length > 0) layers.push(accent)
+    // The scrollbar is a surface colour the host reads from four aliases. Written as
+    // a layer rather than as inline properties so it ranks with the rest of the
+    // theme instead of against it.
+    const bars = this.scrollbarTokenPairs()
+    if (Object.keys(bars).length > 0) layers.push(bars)
     const hintLight = text.hintInk.light
     const hintDark = text.hintInk.dark
     if (hintLight !== '' || hintDark !== '') {
@@ -2360,13 +2413,45 @@ export class AquaLayer {
       // the pair is completed from it rather than from a guess.
       const base = inkTokens(this.settings.theme)
       const fallback = base['--dsw-alias-label-tertiary']
-      layers.push(hintInkTokens({
+      layers.push(inkStepTokens('hint', {
         light: hintLight !== '' ? hintLight : (fallback?.light ?? '#5D7696'),
         dark: hintDark !== '' ? hintDark : (fallback?.dark ?? '#8399B5'),
       }))
     }
+    // The caption is its own colour, not a share of the hint's: they are two sizes
+    // of small text and a reader tuning one does not expect the other to move.
+    const captionLight = text.captionInk.light
+    const captionDark = text.captionInk.dark
+    if (captionLight !== '' || captionDark !== '') {
+      const base = inkTokens(this.settings.theme)
+      const fallback = base['--dsw-alias-label-caption']
+      layers.push(inkStepTokens('caption', {
+        light: captionLight !== '' ? captionLight : (fallback?.light ?? '#7E93AC'),
+        dark: captionDark !== '' ? captionDark : (fallback?.dark ?? '#6B829F'),
+      }))
+    }
     this.tokenDisposers = layers.map((layer, index) =>
       this.ctx.theme.overrideTokens(`${OVERRIDE_SOURCE}-${index}`, layer))
+  }
+
+  /**
+   * The scrollbar's four aliases, resolved for the scheme on screen.
+   *
+   * The host's own sheet reads `--dsw-alias-scrollbar-bg-l1` / `-l2` and their
+   * hover pair, so writing these four is what makes the window bar, the transcript
+   * bar and the plugin's own bars one colour. `scrollbarTokens` states the theme's
+   * colour at two opacities; a theme off leaves the skin's neutral ink in place.
+   * @returns the token table, empty when the channel is off.
+   */
+  private scrollbarTokenPairs(): ThemeTokenOverrides {
+    const inline = scrollbarTokens(this.settings.theme, this.scheme())
+    const out: ThemeTokenOverrides = {}
+    for (const [name, value] of Object.entries(inline)) {
+      // The theme states ONE colour, which is the same on both boards; only its
+      // opacity differs, and that is already inside the value.
+      out[name] = { light: value, dark: value }
+    }
+    return out
   }
 
   /**

@@ -89,6 +89,7 @@ function renderBackdrop(
       chatInkLight: '#13243E',
       chatInkDark: '#EAF2FC',
       hintInk: { light: '', dark: '' },
+    captionInk: { light: '', dark: '' },
       hintFamily: '',
       regions: {
         sidebar: { body: 0, heading: 0, ink: { light: '', dark: '' } },

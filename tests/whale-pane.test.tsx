@@ -109,6 +109,7 @@ function state() {
       chatInkLight: '#13243E',
       chatInkDark: '#EAF2FC',
       hintInk: { light: '', dark: '' },
+    captionInk: { light: '', dark: '' },
       hintFamily: '',
       regions: {
         sidebar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
@@ -233,11 +234,13 @@ describe('the pane holds the whale customizations', () => {
     expect(setWhaleInk).toHaveBeenCalledWith('custom')
   })
 
-  it('shows no colour row until custom is chosen', () => {
-    // A row for a mode that is not active is a row whose effect cannot be seen.
+  it('keeps the colour row on screen, because every colour has a follow button', () => {
+    // The row used to appear only in custom mode, which left the one thing a theme
+    // overrides with no switch beside it. It stays put now: the button sits next to
+    // the colour it decides, and the picker locks while the theme owns the ink.
     renderPage()
     openPane()
-    expect(screen.queryByLabelText(zh['aqua.whaleInkLight'])).toBeNull()
+    expect(screen.queryByLabelText(zh['aqua.whaleInkLight'])).not.toBeNull()
   })
 
   it('edits the colour of the scheme on screen, one row only', () => {
@@ -261,7 +264,9 @@ describe('the pane behaves like the host right sidebar', () => {
     const body = bodyOf('.pageBody')
     expect(bodyOf('.pageScroll')).toMatch(/align-self: stretch/)
     expect(bodyOf('.pageScroll')).toMatch(/overflow-y: auto/)
-    expect(body).toMatch(/padding: 4px 24px 56px/)
+    // The bottom gap matches the side gap: 56px left a band of empty glass under
+    // the last card that read as the page having run out of content.
+    expect(body).toMatch(/padding: 4px 24px 24px/)
     // …and it is not on the page box, which would lift the sheet lane with it.
     expect(bodyOf('.page')).not.toMatch(/padding-bottom/)
   })

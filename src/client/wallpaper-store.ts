@@ -27,12 +27,31 @@ declare global {
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
+    let settled = false
+    // A blocked open never settles: another window holds an older version, or the
+    // origin's storage is unavailable and the request simply queues. Without this the
+    // caller awaited forever, so the import button stayed disabled and pressing it
+    // did nothing visible — the failure read as "adding a picture does not work" with
+    // no error anywhere. Failing here is what hands the caller its fallback.
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      reject(new Error('indexedDB open timed out'))
+    }, 4000)
+    /** Settle exactly once, whichever event arrives first. */
+    const done = (fn: () => void): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      fn()
+    }
     request.onupgradeneeded = () => {
       const db = request.result
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE)
     }
-    request.onsuccess = () => { resolve(request.result) }
-    request.onerror = () => { reject(request.error ?? new Error('indexedDB open failed')) }
+    request.onsuccess = () => { done(() => { resolve(request.result) }) }
+    request.onerror = () => { done(() => { reject(request.error ?? new Error('indexedDB open failed')) }) }
+    request.onblocked = () => { done(() => { reject(new Error('indexedDB open blocked')) }) }
   })
 }
 

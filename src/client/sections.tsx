@@ -12,7 +12,8 @@ import { FollowButton, Knob, fileToDataUrl, readFileAsDataUrl } from './AquaCont
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, SubmenuSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
 import { drawableKind, MediaThumb } from './media-thumb.tsx'
-import { channelOn } from './theme-preset.ts'
+import { channelColour, channelOn } from './theme-preset.ts'
+import type { ThemeSettings } from './theme-preset.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
@@ -331,14 +332,31 @@ const APPEARANCE = [
  * the pane writes, and the custom colour only when custom mode is on: passing
  * the colour unconditionally would paint a custom ink onto a card in
  * 跟随样式 mode, which is the opposite of what the mode says.
+ *
+ * The theme outranks both. A channel that is on paints the preset's colour no
+ * matter what mode the effect is in or what colour was picked by hand — that is
+ * exactly what the effect panes show — so a preview that ignored it showed a
+ * colour the page was not painting.
  * @param tuning - the whole tuning record from the store.
  * @param id - which effect.
  * @param dark - the resolved scheme.
+ * @param theme - the stored theme, or null for a page with no theme to consult.
  * @returns the values the sample should draw with.
  */
-function tuningOf(tuning: Record<EffectId, EffectTuning>, id: EffectId, dark: boolean): SampleTuning {
+function tuningOf(
+  tuning: Record<EffectId, EffectTuning>,
+  id: EffectId,
+  dark: boolean,
+  theme: ThemeSettings | null = null,
+): SampleTuning {
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   const effect = tuning[id]
+  // The channel each effect's ink feeds, where the theme has one. The press has no
+  // ink at all, and the glow's channel is separate from its zoom, so the mapping is
+  // explicit rather than derived from the id — the same map the pane uses.
+  const channel = id === 'critters' ? 'critters' : id === 'mesh' ? 'mesh' : id === 'spotlight' ? 'glow' : null
+  const themed = theme !== null && channel !== null ? channelColour(theme, channel, scheme) : ''
+  if (themed !== '') return { scale: effect.scale[scheme], density: effect.density[scheme], colour: themed }
   // 跟随样式 is the built-in look: the sample shows 1x and the theme's own colour,
   // which is what the page renders in that mode.
   if (effect.mode !== 'custom') return { scale: 1, density: 1, colour: null }
@@ -359,6 +377,11 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
   const inkLight = useStore(s => s.whaleInkLight)
   const inkDark = useStore(s => s.whaleInkDark)
   const tuning = useStore(s => s.tuning)
+  const theme = useStore(s => s.theme)
+  // The whale's ink follows its channel like every other colour, so the card's
+  // sample paints the preset's colour while the theme owns it. Without this the
+  // preview kept the shipped blue and read as a setting that did not work.
+  const themeWhale = channelColour(theme, 'whale', dark ? 'dark' : 'light')
 
   return (
     <>
@@ -367,7 +390,14 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         desc={t('aqua.whaleDesc')}
         on={whale}
         onChange={setWhale}
-        sample={<WhaleSample dark={dark} ink={whaleInk} inkLight={inkLight} inkDark={inkDark} />}
+        sample={(
+          <WhaleSample
+            dark={dark}
+            ink={themeWhale === '' ? whaleInk : 'custom'}
+            inkLight={themeWhale === '' ? inkLight : themeWhale}
+            inkDark={themeWhale === '' ? inkDark : themeWhale}
+          />
+        )}
         action={(
           <OpenPaneButton
             label={t('aqua.whalePaneOpen')}
@@ -380,7 +410,7 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         desc={t('aqua.crittersDesc')}
         on={critters}
         onChange={setCritters}
-        sample={<CrittersSample tuning={tuningOf(tuning, 'critters', dark)} />}
+        sample={<CrittersSample tuning={tuningOf(tuning, 'critters', dark, theme)} />}
         action={(
           <OpenPaneButton
             label={t('aqua.crittersPaneOpen')}
@@ -393,7 +423,7 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
         desc={t('aqua.meshDesc')}
         on={mesh}
         onChange={setMesh}
-        sample={<MeshSample dark={dark} tuning={tuningOf(tuning, 'mesh', dark)} />}
+        sample={<MeshSample dark={dark} tuning={tuningOf(tuning, 'mesh', dark, theme)} />}
         action={(
           <OpenPaneButton
             label={t('aqua.meshPaneOpen')}
@@ -420,6 +450,7 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
   const dark = useStore(s => s.dark)
   const tuning = useStore(s => s.tuning)
   const regions = useStore(s => s.regions)
+  const theme = useStore(s => s.theme)
   // The map draws a switched-off pane hatched rather than dropping it: the pane is
   // still there in the window, and a map missing it would stop matching the window.
   // `=== false` rather than a plain `!`: a record stored before this flag existed
@@ -433,7 +464,7 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
         desc={t('aqua.spotlightDesc')}
         on={spotlight}
         onChange={setSpotlight}
-        sample={<SpotlightSample tuning={tuningOf(tuning, 'spotlight', dark)} />}
+        sample={<SpotlightSample tuning={tuningOf(tuning, 'spotlight', dark, theme)} />}
         action={(
           <OpenPaneButton
             label={t('aqua.spotlightPaneOpen')}

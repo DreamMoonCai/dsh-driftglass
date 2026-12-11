@@ -91,6 +91,8 @@ export interface AquaPageInjected {
   setChatInkColour: (value: string, scheme: EffectScheme) => void
   /** Give the small copy its own ink ('' follows the palette). */
   setHintInk: (value: string, scheme: EffectScheme) => void
+  /** Set the note and footnote ink, or '' to follow the palette. */
+  setCaptionInk: (value: string, scheme: EffectScheme) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
   /** Give one region its own ink ('' follows the palette). */

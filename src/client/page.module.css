@@ -77,62 +77,41 @@
   /* The gap at the end of the scroll belongs to this column. It used to be on
      the page box, which lifted the sheet lane with it — the pane stopped short
      of the bottom edge. */
-  padding: 4px 24px 56px;
+  /* The bottom gap matches the side gap, which is what the host's own panes do:
+     56px here left a band of empty glass under the last card that read as the
+     page having run out of content rather than as a margin. */
+  padding: 4px 24px 24px;
   transition: opacity 0.2s ease;
 }
 
-/* WebKit: a 10px lane holding an 8px thumb inset by 2px, so the visible bar is
-   6px — narrow enough to read as an overlay, wide enough to grab. The track is
-   transparent (a tinted track over glass looks like a stripe); the thumb is
-   invisible at rest and only appears while the page is hovered. */
-.pageScroll::-webkit-scrollbar {
-  width: 10px;
-  height: 0;
-}
+/* The settings page takes the host's bar verbatim.
 
-.pageScroll::-webkit-scrollbar-track {
+   The skin paints a specular sweep and a hover groove on every scrollbar (see the
+   scrollbar section in aqua.module.css), and that effect is the app's. This page is
+   the one surface that opts out: it sits BESIDE the conversation, and two different
+   bars on one screen read as two materials. So the sweep, the pill radius and the
+   content-box inset are all put back to what the host's own sheet declares, and the
+   track stays the host's transparent one.
+
+   The lane width is not touched at all here — it is the host's `--dsh-scrollbar-width`
+   either way, and several surfaces derive their padding from it.
+
+   The root attribute is part of each selector, and it is load-bearing. The skin's
+   rule is `[data-dsh-aqua] ::-webkit-scrollbar-thumb` — one attribute plus the
+   pseudo-element — which ties a bare `.pageScroll::-webkit-scrollbar-thumb`. The
+   two sheets are emitted in different places, so a tie would be decided by module
+   order rather than by intent. One extra compound wins outright. */
+:global([data-dsh-aqua]) .pageScroll::-webkit-scrollbar-track,
+:global([data-dsh-aqua]) .sideSheetBody::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.pageScroll::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 5px;
-  background-color: transparent;
-  background-clip: padding-box;
-  transition: background-color 0.2s ease;
+:global([data-dsh-aqua]) .pageScroll::-webkit-scrollbar-thumb,
+:global([data-dsh-aqua]) .sideSheetBody::-webkit-scrollbar-thumb {
+  background-image: none;
+  background-clip: border-box;
+  border-radius: 999px;
 }
-
-.pageScroll:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(19, 45, 83, 0.22);
-}
-
-.pageScroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(19, 45, 83, 0.38);
-}
-
-:global(body[data-ds-dark-theme]) .pageScroll::-webkit-scrollbar-thumb {
-  background-color: rgba(174, 202, 235, 0.24);
-}
-
-:global(body[data-ds-dark-theme]) .pageScroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(174, 202, 235, 0.42);
-}
-
-/* Firefox only: it has no ::-webkit-scrollbar, so it needs the standard pair.
-   Kept out of the default path because Chromium takes `scrollbar-color` as a
-   switch to the standard scrollbar and then IGNORES every ::-webkit rule above
-   — which is what left the light scheme with no bar at all. */
-@supports not selector(::-webkit-scrollbar) {
-  .pageScroll {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
-  }
-
-  :global(body[data-ds-dark-theme]) .pageScroll {
-    scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
-  }
-}
-
 
 /* Narrow window with the pane open: the content column gives way, exactly as
    the host hides its conversation when the workbench needs the room. The pane
@@ -187,38 +166,10 @@
   overscroll-behavior: contain;
 }
 
-/* Firefox only, for the same reason as the page viewport: Chromium treats
-   `scrollbar-color` as a switch to the standard bar and then ignores the 8px
-   ::-webkit lane below, so the bar changed width on hover. */
-@supports not selector(::-webkit-scrollbar) {
-  .sideSheetBody {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(19, 45, 83, 0.28) transparent;
-  }
-
-  :global(body[data-ds-dark-theme]) .sideSheetBody {
-    scrollbar-color: rgba(174, 202, 235, 0.3) transparent;
-  }
-}
-
-.sideSheetBody::-webkit-scrollbar {
-  width: 8px;
-}
-
-.sideSheetBody::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sideSheetBody::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 4px;
-  background-color: transparent;
-  background-clip: padding-box;
-}
-
-.sideSheetBody:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(19, 45, 83, 0.24);
-}
+/* The pane's own bar takes the host's material by the same rules as the page
+   viewport above: the skin's specular sweep and hover groove are put back to the
+   host's plain pill, so the settings pane and the conversation beside it read as one
+   material. Both selectors are grouped there so the two boxes cannot drift. */
 
 /* The resize column on the pane's left edge: a 14px strip, invisible at rest
    and lit on hover, exactly like the host's workbench handle. It also sits
@@ -455,8 +406,19 @@
 }
 
 .inkSwatch:disabled {
-  opacity: 0.4;
+  /* Greyed, not merely dimmed. A locked picker at full saturation reads as a live
+     control that ignores the pointer; taking the colour out of it says "the theme
+     owns this" in the one way a colour control can. */
+  opacity: 0.5;
+  filter: grayscale(0.75);
   cursor: default;
+}
+
+/* One colour: its picker and its own follow button, with room for a note. */
+.colourBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 :global(body[data-ds-dark-theme]) .inkSwatch {
@@ -1132,6 +1094,12 @@
  * already carries one, and a filtered ancestor turns into a backdrop root, so
  * the water would only ever sample the trough's own fill. The liquid reads from
  * the washes and the meniscus instead. */
+/* The water column. Its three stops come from `--dsh-aqua-slider-*`, which the
+   theme fills from its accent; the literals are the shipped blue and stand in when
+   no theme is on. The stop list is the same either way: a specular wash at the head,
+   a glow at the tail, and the body between — a flat fill loses the depth.
+   Those properties are written in theme-layer.ts rather than computed here, because
+   they come from the active preset and a stylesheet cannot read one. */
 .sliderWater {
   position: relative;
   display: block;
@@ -1139,13 +1107,18 @@
   border-radius: 9px;
   background:
     radial-gradient(140% 220% at 8% 0%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0) 52%),
-    radial-gradient(120% 200% at 92% 100%, rgba(96, 160, 236, 0.55), rgba(96, 160, 236, 0) 60%),
-    linear-gradient(180deg, rgba(206, 230, 255, 0.9), rgba(126, 176, 236, 0.86) 48%, rgba(84, 140, 214, 0.92));
+    radial-gradient(120% 200% at 92% 100%, var(--dsh-aqua-slider-tail, rgba(96, 160, 236, 0.55)), transparent 60%),
+    linear-gradient(
+      180deg,
+      var(--dsh-aqua-slider-head, rgba(206, 230, 255, 0.9)),
+      var(--dsh-aqua-slider-mid, rgba(126, 176, 236, 0.86)) 48%,
+      var(--dsh-aqua-slider-body, rgba(84, 140, 214, 0.92))
+    );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     inset 0 -1px 0 rgba(30, 74, 132, 0.28);
   /* Faster than a hover transition: the water has to track the grip, and a
-    280ms lag read as "the colour column responds slowly". It still eases, so a
+     280ms lag read as "the colour column responds slowly". It still eases, so a
      click-to-jump lands smoothly rather than teleporting. */
   transition: width 0.09s cubic-bezier(0.33, 0.9, 0.24, 1);
 }
@@ -1828,7 +1801,7 @@
 
 .uiMapBlockOn {
   border-color: var(--dsw-alias-state-business-primary, #4a7fd0);
-  background: color-mix(in srgb, rgb(120 170 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(120 170 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .uiMapBlock {
@@ -1844,7 +1817,7 @@
 
 :global(body[data-ds-dark-theme]) .uiMapBlockOn {
   border-color: rgba(150, 196, 255, 0.7);
-  background: color-mix(in srgb, rgb(96 148 224) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(96 148 224)) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* A pane whose press is off: still drawn, so the map keeps matching the window,
@@ -2750,6 +2723,24 @@
   border-top: 1px solid rgba(19, 45, 83, 0.1);
 }
 
+/* A channel that hangs under a master. The indent is the whole point: it says the
+   master decides whether text is themed at all, and this row then decides its own
+   colour — one switch per colour, never one switch for five. */
+.channelChild {
+  padding-left: 14px;
+  border-left: 1px solid rgba(19, 45, 83, 0.12);
+  margin-left: 2px;
+}
+
+.channelRowChild {
+  min-height: 30px;
+  border-top: 0;
+}
+
+:global(body[data-ds-dark-theme]) .channelChild {
+  border-left-color: rgba(148, 180, 220, 0.16);
+}
+
 :global(body[data-ds-dark-theme]) .themeCard {
   border-color: rgba(148, 180, 220, 0.24);
   background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
@@ -2782,6 +2773,22 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--dsw-alias-label-tertiary);
+}
+
+/* A group title owns the gap under it and the gap above it. The flex `gap` only
+   spaces SIBLINGS, so the first title in a pane had the pane head welded to it while
+   every later one had air. A margin on the grid is the one form that spaces it the
+   same way whether it follows a title, a card, or nothing at all. */
+.paneSection:has(> .libGroupTitle:first-child) {
+  padding-top: 2px;
+}
+
+.libGroupTitle + .libGridWide {
+  margin-top: 10px;
+}
+
+.libGroupTitle:not(:first-child) {
+  margin-top: 4px;
 }
 
 .libGrid {

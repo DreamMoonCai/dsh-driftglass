@@ -219,6 +219,69 @@ export function FollowButton({
   )
 }
 
+/**
+ * One colour, its picker, and its own follow button.
+ *
+ * Every colour in the app is one row of this shape, which is the rule the theme
+ * page exists to enforce: one switch, one colour. A picker without a follow button
+ * beside it is a colour that can only be changed by hand, and a follow button that
+ * drives several pickers is one switch over several colours — both are what made
+ * the old page impossible to reason about.
+ *
+ * While following, the picker is disabled AND visibly so: it keeps the colour it
+ * will fall back to (so the row still says what the theme overrode) but loses its
+ * saturation, which is the difference between "locked" and "broken".
+ */
+export interface ColourRowProps {
+  /** What the row is called. */
+  label: string
+  /** The colour the picker currently shows. */
+  value: string
+  /** Whether the theme owns this colour right now. */
+  following: boolean
+  /** Written when the picker moves; not called while following. */
+  onChange: (value: string) => void
+  /** Flip the follow decision. */
+  onToggleFollow: () => void
+  /** False when there is nothing to follow (no theme, or the master is off). */
+  followable?: boolean
+  /** Copy for the two states of the button. */
+  followingLabel: string
+  followingOffLabel: string
+  /** A note under the row, when it has one. */
+  hint?: string
+}
+
+/** Render one colour row. */
+export function ColourRow({
+  label, value, following, onChange, onToggleFollow, followable = true,
+  followingLabel, followingOffLabel, hint,
+}: ColourRowProps) {
+  return (
+    <div className={css.colourBlock}>
+      <div className={css.inkRow}>
+        <span className={css.inkLabel}>{label}</span>
+        <input
+          type="color"
+          className={css.inkSwatch}
+          aria-label={label}
+          value={value}
+          disabled={following}
+          onChange={(event) => { onChange(event.target.value) }}
+        />
+        <FollowButton
+          following={following}
+          followingLabel={followingLabel}
+          followingOffLabel={followingOffLabel}
+          onToggle={onToggleFollow}
+          available={followable}
+        />
+      </div>
+      {hint !== undefined && <div className={css.sectionHint}>{hint}</div>}
+    </div>
+  )
+}
+
 /** Tick mark inside a switch pill. */
 export function CheckIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
