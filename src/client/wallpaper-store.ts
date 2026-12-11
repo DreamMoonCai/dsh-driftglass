@@ -7,7 +7,6 @@
 
 const DB_NAME = 'dsh-aqua-media'
 const STORE = 'wallpaper'
-const DB_VERSION = 1
 
 /** Key prefix for the File System Access handles (the browser's remembered
  *  file authorization — the closest the web allows to "remember the path").
@@ -26,7 +25,17 @@ declare global {
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
+    // No version at all: open whatever version the origin already has.
+    //
+    // This database is named `dsh-aqua-media`, which is the same name the
+    // community fork of this plugin uses, and that fork opens it at version 2 to add
+    // an `images` store. Asking for version 1 on a v2 database throws VersionError
+    // immediately — every write failed and every read returned null, so imports did
+    // nothing and the pictures already there went black. An unversioned open takes
+    // the current version, whatever it is, and only upgrades when the store is
+    // missing, which is the one case that needs it.
+    const probe = indexedDB.open(DB_NAME)
+    const request = probe
     let settled = false
     // A blocked open never settles: another window holds an older version, or the
     // origin's storage is unavailable and the request simply queues. Without this the
@@ -49,7 +58,25 @@ function openDb(): Promise<IDBDatabase> {
       const db = request.result
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE)
     }
-    request.onsuccess = () => { done(() => { resolve(request.result) }) }
+    request.onsuccess = () => {
+      done(() => {
+        const db = request.result
+        // An existing database at a later version never fires `upgradeneeded`, so a
+        // store this module needs but that version does not have would be missing.
+        // Bumping the version is the only way to add one; the other stores are left
+        // alone, so whoever created them keeps working.
+        if (db.objectStoreNames.contains(STORE)) { resolve(db); return }
+        const next = db.version + 1
+        db.close()
+        const bump = indexedDB.open(DB_NAME, next)
+        bump.onupgradeneeded = () => {
+          const opened = bump.result
+          if (!opened.objectStoreNames.contains(STORE)) opened.createObjectStore(STORE)
+        }
+        bump.onsuccess = () => { resolve(bump.result) }
+        bump.onerror = () => { reject(bump.error ?? new Error('indexedDB store missing')) }
+      })
+    }
     request.onerror = () => { done(() => { reject(request.error ?? new Error('indexedDB open failed')) }) }
     request.onblocked = () => { done(() => { reject(new Error('indexedDB open blocked')) }) }
   })

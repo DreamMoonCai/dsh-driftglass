@@ -3052,6 +3052,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* The inset belongs to the frame, not to the row inside it. A preset puts its
+     picture straight into the button while an imported row nests it one level
+     deeper, so a padding on the inner row left the presets flush against the
+     border and the imported pictures inset. */
+  padding: 5px;
   border: 1px solid rgba(19, 45, 83, 0.18);
   border-radius: 10px;
   background: color-mix(in srgb, rgb(255 255 255) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
@@ -3066,6 +3071,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  padding: 5px;
   border: 1px solid var(--dsw-alias-state-business-primary);
   border-radius: 10px;
   background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
@@ -3079,7 +3085,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 5px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--dsw-alias-label-secondary);

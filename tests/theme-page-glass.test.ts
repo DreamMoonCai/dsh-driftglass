@@ -397,3 +397,14 @@ describe('the appearance cards carry glyphs', () => {
     expect(bodyOf('.appearanceGlyph')).toContain('inset 0 1px 0 rgba(255, 255, 255, 0.6)')
   })
 })
+
+describe('a library tile insets its picture the same way in both groups', () => {
+  // A preset puts the picture straight into the button; an imported row nests it
+  // one level deeper. The inset used to be padding on the inner row, so the presets
+  // sat flush against the frame's border while the imported pictures were pushed in.
+  it('keeps the inset on the frame rather than on the inner row', () => {
+    expect(bodyOf('.libTile')).toContain('padding: 5px')
+    expect(bodyOf('.libTileOn')).toContain('padding: 5px')
+    expect(bodyOf('.libTilePick')).toContain('padding: 0')
+  })
+})
