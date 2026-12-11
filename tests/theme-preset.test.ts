@@ -79,7 +79,18 @@ describe('the presets', () => {
   it('has no press channel', () => {
     // The press has no colour of its own, so a channel for it would be a switch
     // that changes nothing.
-    expect(THEME_CHANNELS).toEqual(['ink', 'glass', 'fluid', 'glow', 'critters', 'mesh'])
+    expect(THEME_CHANNELS).toEqual(['ink', 'glass', 'fluid', 'glow', 'critters', 'whale', 'mesh'])
+  })
+
+  it('gives the whale a colour in every preset', () => {
+    // The whale is a canvas ink rather than a CSS property, so it needs a channel of
+    // its own to follow a theme at all. Without one it kept the shipped blue and the
+    // theme page had no switch to offer.
+    for (const preset of THEME_PRESETS) {
+      for (const scheme of ['light', 'dark'] as const) {
+        expect(preset.channels.whale.primary[scheme]).toMatch(/^#[0-9A-Fa-f]{6}$/)
+      }
+    }
   })
 
   it('reuses the old ink-palette ids, so a remembered name still means the same ink', () => {

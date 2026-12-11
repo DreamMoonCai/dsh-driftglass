@@ -14,13 +14,22 @@ export interface KnobProps {
   step: number
   unit: string
   onChange: (value: number) => void
+  /**
+   * Lock the control while something else owns the value.
+   *
+   * A knob that stays live under a followed theme moves a number nothing reads,
+   * which reads as a broken slider rather than as a setting that is outranked. The
+   * row keeps its place so the reader can still see what the follow decision is
+   * between.
+   */
+  disabled?: boolean
 }
 
 /** The grip's width, shared with the stylesheet. */
 const GRIP_WIDTH = 12
 
 /** Render one knob row. */
-export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps) {
+export function Knob({ label, value, min, max, step, unit, onChange, disabled = false }: KnobProps) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? n : min))
   // The filled part of the track is painted by us rather than by the native
   // `accent-color`, which only ever draws a flat bar.
@@ -48,6 +57,7 @@ export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps
           max={max}
           step={step}
           value={value}
+          disabled={disabled}
           onChange={(e) => { onChange(clamp(Number(e.target.value))) }}
         />
       </span>
@@ -60,6 +70,7 @@ export function Knob({ label, value, min, max, step, unit, onChange }: KnobProps
           max={max}
           step={step}
           value={value}
+          disabled={disabled}
           onChange={(e) => { onChange(clamp(Number(e.target.value))) }}
         />
         <span className={css.unit}>{unit}</span>

@@ -122,6 +122,43 @@ describe('the attachment tiles take the glass', () => {
   })
 })
 
+describe('a picture tile has the glass while it is still loading', () => {
+  it('paints the frame, which is all there is until the bytes arrive', () => {
+    // `MessageImage` renders a spinner inside the frame and no <img> at all while
+    // the picture loads, so the frame's own fill IS the loading state. The host
+    // paints it with `--dsw-alias-interactive-bg-hover`, an 8% blue wash, which on
+    // the glass read as a flat grey chip.
+    expect(code).toContain("[data-dsh-float] [data-message-attachments] [class*='frame']")
+    const body = blockOf("[data-dsh-float] [data-message-attachments] [class*='frame']")
+    expect(body).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toContain('backdrop-filter')
+  })
+
+  it('takes the failed state with it', () => {
+    // A refused upload swaps the frame for `.error`; leaving that one flat would
+    // make a failed picture look like a different kind of thing.
+    expect(code).toContain("[data-dsh-float] [data-message-attachments] [class*='error']")
+  })
+})
+
+describe('the first-run eyebrow badge', () => {
+  it('is a capsule of the glass, not a solid chip', () => {
+    // HeroShell prints it beside the greeting with
+    // `--dsw-alias-state-business-tertiary`, an opaque pale blue: the one 12px pill
+    // in the app that was still a flat fill.
+    const body = blockOf("[data-dsh-float] [data-phase='hero'] [class*='previewBadge']")
+    expect(body).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toContain('backdrop-filter')
+    // Its geometry is the host's: 20px tall, 999px radius, 12px/18px type.
+    expect(body).not.toMatch(/(^|[\s;])border-radius\s*:/)
+    expect(body).not.toMatch(/(^|[\s;])font-size\s*:/)
+  })
+
+  it('is scoped to the hero, so a same-named class elsewhere is untouched', () => {
+    expect(code).toContain("[data-phase='hero'] [class*='previewBadge']")
+  })
+})
+
 describe('the surfaces leave the stock reset alone where they should', () => {
   it('does not paint every bare button in the app', () => {
     // Three bodies, one wrapper each. A global `[data-dsh-float] button` rule

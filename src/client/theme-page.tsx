@@ -19,6 +19,8 @@ import {
   presetOf,
 } from './theme-preset.ts'
 import type { ThemeChannel } from './theme-preset.ts'
+import { INK_REGIONS } from './text-tuning.ts'
+import { regionLabelKey } from './ui-map.tsx'
 import css from './page.module.css'
 
 /** What each channel is called. */
@@ -28,6 +30,7 @@ const CHANNEL_COPY: Record<ThemeChannel, { label: AquaLocaleKey; hint: AquaLocal
   fluid: { label: 'aqua.channelFluid', hint: 'aqua.channelFluidHint' },
   glow: { label: 'aqua.channelGlow', hint: 'aqua.channelGlowHint' },
   critters: { label: 'aqua.channelCritters', hint: 'aqua.channelCrittersHint' },
+  whale: { label: 'aqua.channelWhale', hint: 'aqua.channelWhaleHint' },
   mesh: { label: 'aqua.channelMesh', hint: 'aqua.channelMeshHint' },
 }
 
@@ -37,7 +40,7 @@ const CHANNEL_COPY: Record<ThemeChannel, { label: AquaLocaleKey; hint: AquaLocal
  * @returns the page.
  */
 export function ThemePage(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setThemePreset, setThemeChannel } = props
+  const { t, useStore, setThemePreset, setThemeChannel, setThemeRegion } = props
   const theme = useStore(s => s.theme)
   const dark = useStore(s => s.dark)
   const scheme = dark ? 'dark' : 'light'
@@ -103,6 +106,38 @@ export function ThemePage(props: AquaPageComponentProps): ReactElement {
               </div>
             )
           })}
+
+          {/* The ink channel is one switch over six panes, and each pane can opt out
+              of it on its own — that is the switch its own pane shows. Listing those
+              opt-outs here is what makes this page the summary the reader can check
+              at a glance: a pane that is not taking the preset's ink is otherwise
+              invisible until someone opens that pane. */}
+          {channelOn(theme, 'ink') && (
+            <div className={css.regionFollowList}>
+              <div className={css.channelLabel}>{t('aqua.themeRegions')}</div>
+              <div className={css.channelHint}>{t('aqua.themeRegionsHint')}</div>
+              {INK_REGIONS.map(id => {
+                const on = theme.regions[id] !== false
+                return (
+                  <div key={id} className={css.channelRow}>
+                    <span className={css.channelText}>
+                      <span className={css.channelLabel}>{t(regionLabelKey(id) as AquaLocaleKey)}</span>
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={t(regionLabelKey(id) as AquaLocaleKey)}
+                      className={on ? `${css.switch} ${css.switchOn}` : css.switch}
+                      onClick={() => { setThemeRegion(id, !on) }}
+                    >
+                      <span className={css.switchKnob} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </section>
       )}
 

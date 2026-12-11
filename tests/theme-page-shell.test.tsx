@@ -118,6 +118,31 @@ function renderPage(enabled: boolean) {
 
 afterEach(cleanup)
 
+describe('switching the theme mid-page does not tear the tree down', () => {
+  it('reads the store at the top, never in a branch', () => {
+    // The drawer's `scheme` and `mode` were read with `props.useStore(...)`
+    // inline in its props, and the drawer only renders while `enabled` is true. So
+    // switching the theme off inside its own page removed two hook calls from the
+    // same component; React refuses a changed hook count and the page went blank
+    // until a relaunch. Every store read has to be above the branches.
+    const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
+    const calls = [...page.matchAll(/^(\s*)(const \w+ = )?useStore\(/gm)]
+    expect(calls.length).toBeGreaterThan(0)
+    for (const call of calls) {
+      // Indented one level: a hook read inside JSX sits much deeper.
+      expect(call[1]).toHaveLength(2)
+    }
+    expect(page).not.toContain('props.useStore(')
+  })
+
+  it('renders both states without throwing', () => {
+    // The render is the assertion: a changed hook count throws here too.
+    expect(() => { renderPage(true) }).not.toThrow()
+    cleanup()
+    expect(() => { renderPage(false) }).not.toThrow()
+  })
+})
+
 describe('the page fills and scrolls the main column', () => {
   it('scrolls a full-width viewport, not the centred column', () => {
     // The column is capped at 760px and centred, so it leaves a wide gutter on

@@ -1946,6 +1946,9 @@ export class AquaLayer {
     this.applyTokens()
     this.applyText()
     this.applyThemeColours()
+    // The whale is not a CSS property: it is a canvas ink, so the channel has to be
+    // pushed through the handle rather than written as a variable.
+    this.applyWhaleInk()
     // The effect properties are written by ONE function, and this is what makes the
     // theme's colours reach them: a second writer here is how a themed glow ended up
     // overridden by the effect pane's own "not custom, so remove it" pass.
@@ -2487,6 +2490,15 @@ export class AquaLayer {
    */
   private applyWhaleInk(): void {
     if (this.whaleHandle === undefined) return
+    // The theme beats the picker, the same order every other colour uses. The whale
+    // used to be the one thing that could not follow a theme: its ink was a
+    // two-option picker with no channel behind it, so a crimson theme left a blue
+    // fish swimming in it.
+    const themed = channelColour(this.settings.theme, 'whale', this.scheme())
+    if (themed !== '') {
+      this.whaleHandle.setInk(themed, themed)
+      return
+    }
     if (this.settings.whaleInk === 'custom') {
       this.whaleHandle.setInk(this.settings.whaleInkLight, this.settings.whaleInkDark)
     } else {

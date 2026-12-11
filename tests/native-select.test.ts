@@ -76,10 +76,25 @@ function parseRules(): Rule[] {
 
 const rules = parseRules()
 
+/**
+ * Collapse the deliberately doubled root attribute.
+ *
+ * The picker rules are written `[data-dsh-aqua][data-dsh-aqua] select` so they
+ * outrank a plugin's own `select[data-ticket-select]{appearance:auto}`, which ties
+ * on (0,1,1) and wins on injection order. The doubling is a specificity device and
+ * says nothing about which element is meant, so the assertions below read the
+ * selector with it folded away.
+ * @param selector - selector text as authored.
+ * @returns the same selector with one copy of the root attribute.
+ */
+function flattenRoot(selector: string): string {
+  return selector.replace(/\[data-dsh-aqua\]\[data-dsh-aqua\]/g, '[data-dsh-aqua]')
+}
+
 /** Every rule whose selector list contains `selector` as one whole item. */
 function rulesFor(selector: string): Rule[] {
   const wanted = selector.replace(/\s+/g, ' ').trim()
-  return rules.filter(rule => rule.selector.split(',').some(item => item.replace(/\s+/g, ' ').trim() === wanted))
+  return rules.filter(rule => rule.selector.split(',').some(item => flattenRoot(item).replace(/\s+/g, ' ').trim() === wanted))
 }
 
 /** Declarations of the first rule carrying `selector`. */
@@ -118,6 +133,17 @@ describe('native selects render their picker in the page', () => {
     const guarded = rulesFor('[data-dsh-aqua] select::picker(select)')
     expect(guarded.length).toBeGreaterThan(0)
     expect(guarded.every(rule => rule.guards.some(guard => guard.includes('appearance: base-select')))).toBe(true)
+  })
+
+  it('outranks another plugin\'s own select stylesheet', () => {
+    // A plugin that ships its own select stylesheet writes
+    // `select[data-dsh-ticket-select]{appearance:auto}` — attribute plus type,
+    // (0,1,1). That ties `[data-dsh-aqua] select` and wins, because a plugin's
+    // style element is injected after this sheet. The doubled root attribute is
+    // what tips every picker rule above it, and the option fill cannot rely on
+    // specificity at all (the other sheet reaches (0,2,2) too), so it says so.
+    expect(aquaCss).toContain('[data-dsh-aqua][data-dsh-aqua] select,')
+    expect(declarationsOf('[data-dsh-aqua] select option')).toMatch(/background:\s*transparent\s*!important/)
   })
 })
 

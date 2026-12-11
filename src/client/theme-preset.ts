@@ -24,11 +24,20 @@ export type ThemeChannel =
   | 'fluid'
   | 'glow'
   | 'critters'
+  | 'whale'
   | 'mesh'
 
-/** Every channel, in the order the page lists them. */
+/**
+ * Every channel, in the order the theme page lists them.
+ *
+ * This list is the SUMMARY of every follow decision in the app: each entry is one
+ * control that also exists in the pane owning that thing, and both write the same
+ * flag. So a channel missing here is a follow button with nowhere to be seen, and
+ * the one that was missing was the whale — its ink was a two-option picker of its
+ * own, the only colour in the app that could not follow a theme.
+ */
 export const THEME_CHANNELS: readonly ThemeChannel[] = [
-  'ink', 'glass', 'fluid', 'glow', 'critters', 'mesh',
+  'ink', 'glass', 'fluid', 'glow', 'critters', 'whale', 'mesh',
 ]
 
 /** A colour in both schemes. */
@@ -145,6 +154,10 @@ function build(seed: ThemeSeed): ThemePreset {
   const glowDark = hsl(h, 0.7, 0.94)
   const fishLight = hsl(h, 0.42, 0.55)
   const fishDark = hsl(h, 0.72, 0.76)
+  // The whale is a pale wash of the same hue, one step darker than the fish on the
+  // light board so a large silhouette still reads as a shape and not as a stain.
+  const whaleLight = hsl(h, 0.34, 0.46)
+  const whaleDark = hsl(h, 0.6, 0.86)
   const fishAccentLight = hsl(h, 0.4, 0.88)
   const fishAccentDark = hsl(h, 0.45, 0.5)
   const meshLight = hsl(h, 0.45, 0.4)
@@ -168,6 +181,7 @@ function build(seed: ThemeSeed): ThemePreset {
         primary: { light: fishLight, dark: fishDark },
         accent: { light: fishAccentLight, dark: fishAccentDark },
       },
+      whale: { primary: { light: whaleLight, dark: whaleDark } },
       mesh: { primary: { light: meshLight, dark: meshDark } },
     },
   }
@@ -184,6 +198,7 @@ export const THEME_CHANNEL_DEFAULTS: Record<ThemeChannel, boolean> = {
   fluid: true,
   glow: true,
   critters: true,
+  whale: true,
   mesh: true,
 }
 

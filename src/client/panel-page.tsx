@@ -138,6 +138,13 @@ export type AquaPanelPageInjected = AquaPageComponentProps
 export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
   const { t, setEnabled, useStore } = props
   const enabled = useStore(s => s.enabled)
+  // Both are read HERE, not at the drawer's props below. They used to be called
+  // inline inside the `{enabled && …}` block, so switching the theme off removed
+  // two hook calls from the same component — React refuses to render a tree whose
+  // hook count changed, and the whole page went blank until a relaunch. A hook
+  // read at the top cannot be inside a branch.
+  const dark = useStore(s => s.dark)
+  const background = useStore(s => s.background)
   // The tab and the pane are restored, not reset: leaving the page and coming
   // back used to drop the user on 材质 with the pane closed, which reads as a
   // broken page rather than a fresh visit.
@@ -304,8 +311,8 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             {...props}
             open={pane === 'library'}
             onClose={closePane}
-            scheme={props.useStore(s => s.dark) ? 'dark' : 'light'}
-            mode={props.useStore(s => s.background) === 'video' ? 'video' : 'image'}
+            scheme={dark ? 'dark' : 'light'}
+            mode={background === 'video' ? 'video' : 'image'}
           />
         </>
       )}

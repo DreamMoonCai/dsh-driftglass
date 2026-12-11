@@ -8,10 +8,11 @@
  */
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
-import { Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
+import { FollowButton, Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, SubmenuSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
-import { syncWallpaperUrl } from './media-library.ts'
+import { drawableKind, MediaThumb } from './media-thumb.tsx'
+import { channelOn } from './theme-preset.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
@@ -126,7 +127,7 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
   const {
     t, setBackground, setFluidHue, setFluidDepth, setBgBrightness, setPreference,
     setWallpaperBlur, setWallpaperFrost, setVideoBlur, setVideoBrightness,
-    setEdgeFade, useStore, pageActions,
+    setEdgeFade, setThemeChannel, useStore, pageActions,
   } = props
   const fluidHue = useStore(s => s.fluidHue)
   const fluidDepth = useStore(s => s.fluidDepth)
@@ -136,6 +137,12 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
   const brightness = useStore(s => s.bgBrightness)
   const wallpapers = useStore(s => s.wallpapers)
   const edgeFade = useStore(s => s.edgeFade)
+  const theme = useStore(s => s.theme)
+  // The theme page's fluid channel is this card's follow decision, not a second
+  // switch: turning the water off here clears the same flag the summary lists, and
+  // turning it back on restores the water. Two independent flags would let the two
+  // pages disagree about whether the board is painted by the theme.
+  const fluidFollowed = channelOn(theme, 'fluid')
   // The scheme whose slot currently paints the page. With `system` this is
   // whichever the OS resolved to, which is exactly the one the user sees.
   const activeScheme: AquaScheme = dark ? 'dark' : 'light'
@@ -198,10 +205,27 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
 
       {background === 'fluid' && (
         <section className={css.section} data-dsh-theme-card>
-          <div className={css.sectionTitle}>
-            {t(activeScheme === 'light' ? 'aqua.backgroundFluidLight' : 'aqua.backgroundFluidDark')}
+          <div className={css.rowHead}>
+            <span className={css.sectionTitle}>
+              {t(activeScheme === 'light' ? 'aqua.backgroundFluidLight' : 'aqua.backgroundFluidDark')}
+            </span>
+            <FollowButton
+              following={fluidFollowed}
+              followingLabel={t('aqua.unfollowTheme')}
+              followingOffLabel={t('aqua.followTheme')}
+              onToggle={() => { setThemeChannel('fluid', !fluidFollowed) }}
+              available={theme.preset !== ''}
+            />
           </div>
-          <div className={css.sectionHint}>{t('aqua.fluidHint')}</div>
+          <div className={css.sectionHint}>
+            {theme.preset === ''
+              ? t('aqua.followNeedsTheme')
+              : t(fluidFollowed ? 'aqua.effectFromThemeHint' : 'aqua.followFreeHint')}
+          </div>
+          {/* The two knobs stay on screen, greyed out: the numbers are what the
+              follow decision is made between, so hiding them would leave the button
+              with nothing to explain. Pressing 取消跟随 hands the water back to
+              them. */}
           <Knob
             label={t('aqua.fluidHue')}
             value={fluidHue[activeScheme]}
@@ -210,6 +234,7 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
             step={1}
             unit="°"
             onChange={(next) => { setFluidHue(next, activeScheme) }}
+            disabled={fluidFollowed}
           />
           <Knob
             label={t('aqua.fluidDepth')}
@@ -219,6 +244,7 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
             step={1}
             unit="%"
             onChange={(next) => { setFluidDepth(next, activeScheme) }}
+            disabled={fluidFollowed}
           />
         </section>
       )}
@@ -566,12 +592,6 @@ function WallpaperSlot(props: WallpaperSlotProps) {
     scheme, value, hint, t, openLibrary, mode,
     brightness, brightnessMin, brightnessMax, setBgBrightness,
   } = props
-  // Videos are library entries, \`idb:\` blobs, \`fsa:\` remembered handles or the
-  // legacy \`data:video/\` URLs. The library marker carries a \`v\` after \`lib:\`, which
-  // is what tells a film from a picture without reading its bytes.
-  // What the slot IS, from the marker: a preset or a picture, or a film.
-  const isVideo = value.image.startsWith('data:video/') || value.image.startsWith('idb:')
-    || value.image.startsWith('fsa:') || value.image.startsWith('lib:v')
   // What the reader is editing, from the source they chose. The copy and the knobs read
   // this one, not the marker: in film mode with an empty slot every word was still
   // about a wallpaper and the card offered blur and frost for a film that is not
@@ -604,22 +624,16 @@ function WallpaperSlot(props: WallpaperSlotProps) {
           <div className={css.slotEmpty}>{empty}</div>
         ) : (
           <div className={css.slotPreview}>
-            {isVideo ? (() => {
-              // A library film is a blob in IndexedDB; the page behind this card is
-              // already painting it, so the plate stands in rather than a <video>
-              // with no src.
-              const src = value.image.startsWith('data:') ? value.image : ''
-              return src === ''
-                ? <span className={css.slotPlate} data-kind="video" />
-                : <video className={css.slotMedia} src={src} muted playsInline />
-            })() : (() => {
-              // A preset IS a data URL, so it can be resolved here. A library entry
-              // is a blob, whose bytes the page is already painting.
-              const preview = syncWallpaperUrl(value.image) || (value.image.startsWith('data:') ? value.image : '')
-              return preview === ''
-                ? <span className={css.slotPlate} />
-                : <img className={css.slotMedia} src={preview} alt="" />
-            })()}
+            {/* The same resolution the page behind this card uses: a preset is a
+                generated data URL, a library entry is a blob read out of IndexedDB.
+                The plate stands in only for the markers this component cannot read
+                itself, which is why picking a picture now shows the picture. */}
+            <MediaThumb
+              marker={value.image}
+              kind={drawableKind(value.image)}
+              className={css.slotMedia}
+              plateClassName={css.slotPlate}
+            />
             <span className={css.slotVeil} style={{ opacity: value.frost / 100 }} />
           </div>
         )}

@@ -1246,6 +1246,31 @@
     0 0 0 0.5px rgba(0, 0, 0, 0.35);
 }
 
+/* A locked knob keeps its numbers readable and its controls inert: the follow
+   button beside it is what turns the value live again, and a slider that still
+   moved under a followed theme would be a number nothing reads. */
+.slider:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.slider:disabled::-webkit-slider-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: none;
+  box-shadow: 0 0 0 0.5px rgba(19, 45, 83, 0.12);
+}
+
+.slider:disabled::-moz-range-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: none;
+  box-shadow: 0 0 0 0.5px rgba(19, 45, 83, 0.12);
+}
+
+.number:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .slider:focus-visible {
   outline: none;
 }
@@ -2713,6 +2738,16 @@
   font-size: 11px;
   line-height: 15px;
   color: var(--dsw-alias-label-tertiary);
+}
+
+/* The per-pane opt-outs under the channel list. They are a second group of the
+   same kind of row, so they get a rule rather than a card: the theme page is
+   already a stack of cards, and nesting one inside would read as a different
+   level of decision. */
+.regionFollowList {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(19, 45, 83, 0.1);
 }
 
 :global(body[data-ds-dark-theme]) .themeCard {

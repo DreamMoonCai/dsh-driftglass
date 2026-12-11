@@ -3375,6 +3375,35 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   background: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
+/* The picture tiles on a user message.
+
+   `MessageImage` draws its box with `--dsw-alias-interactive-bg-hover` (an 8%
+   blue wash) and a 0.1-alpha hairline, and until the bytes arrive that box is all
+   there is: the loading branch renders a spinner inside it and no <img> at all. So
+   the one state a just-sent picture passes through is exactly the state the plate
+   recipe does not cover, and it read as a flat blue-grey chip on the glass. The
+   frame, the failed state and the compact tile all take the fill the file cards
+   below use, so a row of attachments is one material whether each piece has loaded
+   or not. */
+[data-dsh-float] [data-message-attachments] [class*='frame'],
+[data-dsh-float] [data-message-attachments] [class*='error'] {
+  border-color: rgba(19, 45, 83, 0.12);
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-message-attachments] [class*='frame'],
+[data-dsh-float] body[data-ds-dark-theme] [data-message-attachments] [class*='error'] {
+  border-color: rgba(148, 180, 220, 0.14);
+  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
 [data-dsh-float] [data-message-attachments] [class*='fileCard'] {
   border-color: rgba(19, 45, 83, 0.12);
   background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
@@ -3391,6 +3420,32 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     inset 0 0 0 1px rgba(255, 255, 255, 0.03);
 }
+/* ---------- The eyebrow badge beside the first-run headline.
+
+   HeroShell prints a small "preview" capsule next to the greeting, painted with
+   `--dsw-alias-state-business-tertiary`: an opaque pale blue in light mode and a
+   deep navy in dark. On the glass board that read as a solid chip, which is the one
+   thing the rest of this skin does not do with a 12px pill. It takes the capsule
+   recipe instead: the frost fill, a top highline and a hairline, with the blur at
+   half strength because the pill is only 20px tall.
+
+   Scoped through the hero phase and not the class alone: the class stem is the
+   host's, so a second `previewBadge` elsewhere would otherwise inherit this paint.
+   ---------- */
+[data-dsh-float] [data-phase='hero'] [class*='previewBadge'] {
+  border-color: rgba(19, 45, 83, 0.16);
+  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-label-primary-bluish);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-phase='hero'] [class*='previewBadge'] {
+  border-color: rgba(148, 180, 220, 0.22);
+  background: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
 
 /* ---------- The 查看 pill inside a tool call.
 
@@ -4579,12 +4634,18 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 @supports (appearance: base-select) {
-  [data-dsh-aqua] select,
-  [data-dsh-aqua] select::picker(select) {
+  /* The doubled attribute is load-bearing. A plugin that ships its own select
+     stylesheet writes `select[data-dsh-ticket-select]` with `appearance: auto` —
+     an attribute plus a type, (0,1,1), which ties with `[data-dsh-aqua] select` and
+     wins on document order because a plugin's style element is injected after this
+     sheet. One extra attribute tips every rule in this block to (0,2,1), so the
+     picker stays in-page no matter which plugin owns the select. */
+  [data-dsh-aqua][data-dsh-aqua] select,
+  [data-dsh-aqua][data-dsh-aqua] select::picker(select) {
     appearance: base-select;
   }
 
-  [data-dsh-aqua] select {
+  [data-dsh-aqua][data-dsh-aqua] select {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -4597,12 +4658,12 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
     cursor: pointer;
   }
 
-  [data-dsh-aqua] select::picker-icon {
+  [data-dsh-aqua][data-dsh-aqua] select::picker-icon {
     color: var(--dsh-aqua-select-chevron);
     transition: rotate 0.2s ease;
   }
 
-  [data-dsh-aqua] select:open::picker-icon {
+  [data-dsh-aqua][data-dsh-aqua] select:open::picker-icon {
     rotate: 180deg;
   }
 
@@ -4615,7 +4676,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      nothing to drive here. The plate rises from 0.96 on open (`@starting-style`
      supplies the entry frame) and its shadow tightens under the pointer — the
      same shadow-press the session panel uses. */
-  [data-dsh-aqua] select::picker(select) {
+  [data-dsh-aqua][data-dsh-aqua] select::picker(select) {
     margin-block: 6px 0;
     padding: 6px;
     border: 1px solid var(--dsh-aqua-select-hairline);
@@ -4635,41 +4696,49 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   }
 
   @starting-style {
-    [data-dsh-aqua] select::picker(select) {
+    [data-dsh-aqua][data-dsh-aqua] select::picker(select) {
       scale: 0.96;
       opacity: 0;
     }
   }
 
-  [data-dsh-aqua] select::backdrop {
+  [data-dsh-aqua][data-dsh-aqua] select::backdrop {
     background: transparent;
   }
 
   /* The rows are the only part of the picker the pointer lands on, so they
      carry the press: the highlighted row sinks a hair. */
-  [data-dsh-aqua] select option {
+  [data-dsh-aqua][data-dsh-aqua] select option {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 7px 10px;
     border-radius: 9px;
+    /* `!important` for the fill alone. A plugin that owns a select also writes
+       `select[data-dsh-ticket-select] option{background:var(--dsw-alias-bg-layer-1)}`
+       — attribute plus two types, (0,2,2), which TIES this rule and wins on
+       injection order, because a plugin's style element lands after this sheet.
+       The trigger above is fixed by specificity; a row has nothing left to add
+       that the other sheet cannot also add, so the fill is declared outright. */
+    background: transparent !important;
+    color: inherit !important;
     transition:
       background-color 0.2s ease-out,
       scale 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  [data-dsh-aqua] select option:hover {
-    background: var(--dsh-aqua-select-option-hover);
+  [data-dsh-aqua][data-dsh-aqua] select option:hover {
+    background: var(--dsh-aqua-select-option-hover) !important;
     scale: 0.985;
   }
 
-  [data-dsh-aqua] select option:checked {
-    background: var(--dsh-aqua-select-option-checked);
+  [data-dsh-aqua][data-dsh-aqua] select option:checked {
+    background: var(--dsh-aqua-select-option-checked) !important;
   }
 
   /* The tick is the picker's own marker; pull it to the right edge so the
      label keeps the left rail like every other row in the skin. */
-  [data-dsh-aqua] select option::checkmark {
+  [data-dsh-aqua][data-dsh-aqua] select option::checkmark {
     order: 1;
     margin-inline-start: auto;
   }
