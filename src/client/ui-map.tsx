@@ -84,7 +84,7 @@ const BLOCKS: readonly RegionBlock[] = [
   },
   {
     id: 'composer',
-    box: { left: 22, top: 79, width: 55, height: 9.5 },
+    box: { left: 22, top: 85.5, width: 55, height: 12.1 },
     inside: (
       <>
         <span className={css.uiMapComposer}>

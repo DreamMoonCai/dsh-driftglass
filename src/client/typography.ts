@@ -115,8 +115,6 @@ export type WeightRole = 'body' | 'heading' | 'hint'
 export interface WeightSpec {
   /** Custom property the skin reads. */
   variable: string
-  /** Host tokens this channel writes; empty means the skin handles it. */
-  tokens: readonly string[]
   min: number
   max: number
   step: number
@@ -124,37 +122,19 @@ export interface WeightSpec {
 }
 
 /**
- * The three weight channels, and the host tokens each one drives.
+ * The three weight channels.
  *
- * These are the host's own font tokens rather than properties of this skin: the
- * transcript and its headings are painted by the host's stylesheet, and a token
- * override is the only way to reach them without naming a class that moves every
- * release. The hint channel has no host token (its lines are label-tertiary
- * text), so it drives the skin's own hint rules.
+ * The custom property here is what the skin reads. The transcript and its headings
+ * are painted by the host's markdown sheet, which carries its weight INSIDE a
+ * `font:` shorthand — so those two channels reach it through
+ * `markdownShorthands` in `text-tuning.ts`, not through a token of their own.
  */
 export const WEIGHT_SPECS: Record<WeightRole, WeightSpec> = {
-  body: {
-    variable: '--dsh-aqua-weight-body',
-    tokens: ['--dsw-font-markdown-base-font-weight', '--dsw-font-s-14-font-weight', '--dsw-font-xs-13-font-weight'],
-    min: 300,
-    max: 800,
-    step: 100,
-    default: 400,
-  },
-  heading: {
-    variable: '--dsh-aqua-weight-heading',
-    tokens: [
-      '--dsw-font-markdown-h1-font-weight',
-      '--dsw-font-markdown-h2-font-weight',
-      '--dsw-font-markdown-h3-font-weight',
-      '--dsw-font-markdown-h4-font-weight',
-    ],
-    min: 400,
-    max: 800,
-    step: 100,
-    default: 600,
-  },
-  hint: { variable: '--dsh-aqua-weight-hint', tokens: [], min: 300, max: 800, step: 100, default: 400 },
+  body: { variable: '--dsh-aqua-weight-body', min: 300, max: 800, step: 100, default: 400 },
+  heading: { variable: '--dsh-aqua-weight-heading', min: 400, max: 800, step: 100, default: 600 },
+  // The small copy is label-tertiary text painted by the skin's own rules, so
+  // this channel is a plain declaration and needs no second mechanism.
+  hint: { variable: '--dsh-aqua-weight-hint', min: 300, max: 800, step: 100, default: 400 },
 }
 
 /** Every weight channel, in the order the panel lists them. */

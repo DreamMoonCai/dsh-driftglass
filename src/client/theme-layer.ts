@@ -46,6 +46,24 @@ import {
   type WeightRole,
 } from './typography.ts'
 import { ensureImportedFontFaces } from './font-store.ts'
+import { startSubmenuHold } from './submenu-hold.ts'
+import {
+  INK_REGIONS,
+  LINE_HEIGHT,
+  TEXT_DEFAULTS,
+  TEXT_PALETTES,
+  TEXT_SCHEME_FOLLOW,
+  chatInkOf,
+  clampLineHeight,
+  hintInkTokens,
+  markdownShorthands,
+  normaliseRegionWeight,
+  paletteTokens,
+  type InkChoice,
+  type InkRegion,
+  type RegionWeight,
+  type TextSettings,
+} from './text-tuning.ts'
 import { startSpotlight, SPOTLIGHT_ATTRIBUTE, PRESS_ATTRIBUTE } from './spotlight.ts'
 import { startTitleTips } from './title-tips.ts'
 
@@ -344,6 +362,10 @@ export interface AquaSettings {
   /** Weights and the explanatory-text channel, per scheme. None of it has a host
    * equivalent, so it lands as custom properties the skin reads. */
   typography: TypographyTuning
+  /** The ink palettes, the per-region weights and the line rhythm. */
+  text: TextSettings
+  /** Hold a hover-opened submenu open when it is clicked. */
+  submenuHold: boolean
 }
 
 /** First-run wallpaper slot: no media, neutral knobs. */
@@ -386,6 +408,8 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   },
   fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
   typography: { weight: { body: { light: 400, dark: 400 }, heading: { light: 600, dark: 600 }, hint: { light: 400, dark: 400 } }, hintOpacity: { light: 100, dark: 100 } },
+  text: TEXT_DEFAULTS,
+  submenuHold: true,
   fluidHue: { light: 320, dark: 320 },
   fluidDepth: { light: 25, dark: 25 },
 }
@@ -466,6 +490,8 @@ function regionKey(id: PressRegion): string {
 
 const FONTS_KEY = 'dsh.ui-aqua.fonts'
 const TYPOGRAPHY_KEY = 'dsh.ui-aqua.typography'
+const TEXT_KEY = 'dsh.ui-aqua.text'
+const SUBMENU_HOLD_KEY = 'dsh.ui-aqua.submenuHold'
 
 /**
  * The CSS stack one pick stands for.
@@ -550,6 +576,71 @@ function readTypography(): TypographyTuning {
 function writeTypography(value: TypographyTuning): void {
   try {
     localStorage.setItem(TYPOGRAPHY_KEY, JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
+/** Read the ink palettes, the region weights and the line rhythm. */
+function readText(): TextSettings {
+  let stored: Partial<TextSettings> = {}
+  try {
+    const raw = localStorage.getItem(TEXT_KEY)
+    if (raw !== null) stored = JSON.parse(raw) as Partial<TextSettings>
+  } catch {
+    /* a corrupt blob falls back to the shipped values */
+  }
+  const palette = typeof stored.palette === 'string' && TEXT_PALETTES.some(entry => entry.id === stored.palette)
+    ? stored.palette
+    : TEXT_SCHEME_FOLLOW
+  const ink = (value: unknown, fallback: string): string =>
+    typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback
+  const hint = (stored.hintInk ?? {}) as Partial<Record<EffectScheme, string>>
+  const regions = (stored.regions ?? {}) as Partial<Record<InkRegion, unknown>>
+  return {
+    palette,
+    chatInk: stored.chatInk === 'custom' ? 'custom' : 'follow',
+    chatInkLight: ink(stored.chatInkLight, TEXT_DEFAULTS.chatInkLight),
+    chatInkDark: ink(stored.chatInkDark, TEXT_DEFAULTS.chatInkDark),
+    // An empty string is meaningful here: it means "follow the palette", and a
+    // colour token cannot express that, so the absence is the value.
+    hintInk: {
+      light: typeof hint.light === 'string' ? hint.light : '',
+      dark: typeof hint.dark === 'string' ? hint.dark : '',
+    },
+    regions: {
+      sidebar: normaliseRegionWeight(regions.sidebar),
+      header: normaliseRegionWeight(regions.header),
+      chat: normaliseRegionWeight(regions.chat),
+      composer: normaliseRegionWeight(regions.composer),
+    },
+    lineHeight: clampLineHeight(Number(stored.lineHeight ?? LINE_HEIGHT.default)),
+  }
+}
+
+/** Store the ink palettes, the region weights and the line rhythm. */
+function writeText(value: TextSettings): void {
+  try {
+    localStorage.setItem(TEXT_KEY, JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
+/** Read the submenu-hold flag (absent means on). */
+function readSubmenuHold(): boolean {
+  try {
+    const raw = localStorage.getItem(SUBMENU_HOLD_KEY)
+    return raw === null ? true : raw === 'true'
+  } catch {
+    return true
+  }
+}
+
+/** Persist the submenu-hold flag. */
+function writeSubmenuHold(value: boolean): void {
+  try {
+    localStorage.setItem(SUBMENU_HOLD_KEY, String(value))
   } catch {
     /* in-memory state still applies */
   }
@@ -986,13 +1077,14 @@ export class AquaLayer {
   private settings: AquaSettings = { ...SETTINGS_DEFAULTS }
   /** Resolved palette scheme: dark = the brightness knob darkens, light = it brightens. */
   private dark = false
-  private tokenDisposer: (() => void) | undefined
+  private tokenDisposers: Array<() => void> = []
   private mainFluid: FluidShaderHandle | undefined
   private interactionDisposer: (() => void) | undefined
   private themeListener: (() => void) | undefined
   private seamDisposer: (() => void) | undefined
   private spotlightDisposer: (() => void) | undefined
   private titleTipDisposer: (() => void) | undefined
+  private submenuHoldDisposer: (() => void) | undefined
   private whaleHandle: WhaleHandle | undefined
   private meshHandle: MeshHandle | undefined
   /** Object URL of the current large-video wallpaper (revoked on replace). */
@@ -1027,7 +1119,7 @@ export class AquaLayer {
           || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
-          || key === EDGE_FADE_KEY
+          || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY
         if (settingsChanged) {
           this.reloadSettings()
           if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.syncWhale(); this.syncMesh() }
@@ -1045,6 +1137,10 @@ export class AquaLayer {
         if (this.enabled) {
           this.applySettings()
           this.applyFluidPalettes()
+          // The weights are stored per scheme, so flipping Appearance has to
+          // rewrite the shorthands or the transcript keeps the old pair.
+          this.applyTypography()
+          this.applyText()
         }
       })
       return () => {
@@ -1186,6 +1282,8 @@ export class AquaLayer {
       },
       fonts: readFonts(),
       typography: readTypography(),
+      text: readText(),
+      submenuHold: readSubmenuHold(),
     }
   }
 
@@ -1482,6 +1580,101 @@ export class AquaLayer {
     this.settings = { ...this.settings, typography }
     writeTypography(typography)
     this.applyTypography()
+  }
+
+  /**
+   * Pick the ink palette the page paints its text with.
+   * @param id - a palette id, or {@link TEXT_SCHEME_FOLLOW} for the shipped ink.
+   */
+  setPalette(id: string): void {
+    if (this.settings.text.palette === id) return
+    this.settings = { ...this.settings, text: { ...this.settings.text, palette: id } }
+    writeText(this.settings.text)
+    // The palette is a token layer, so it has to be re-registered rather than
+    // written as a property: the override stack is what ranks it against the
+    // layer's own alias table.
+    if (this.enabled) this.applyTokens()
+  }
+
+  /**
+   * Give the conversation its own ink, or hand it back to the palette.
+   * @param mode - 'custom' to use the two colours, 'follow' to drop the override.
+   */
+  setChatInk(mode: InkChoice): void {
+    if (this.settings.text.chatInk === mode) return
+    this.settings = { ...this.settings, text: { ...this.settings.text, chatInk: mode } }
+    writeText(this.settings.text)
+    if (this.enabled) this.applyText()
+  }
+
+  /**
+   * Set the conversation ink for one scheme.
+   * @param value - a #rrggbb colour.
+   * @param scheme - whose slot to write.
+   */
+  setChatInkColour(value: string, scheme: EffectScheme): void {
+    const key = scheme === 'dark' ? 'chatInkDark' : 'chatInkLight'
+    if (this.settings.text[key] === value) return
+    const text: TextSettings = { ...this.settings.text, [key]: value, chatInk: 'custom' }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyText()
+  }
+
+  /**
+   * Give the small copy its own ink, or hand it back to the palette.
+   * @param value - a #rrggbb colour, or '' to follow.
+   * @param scheme - whose slot to write.
+   */
+  setHintInk(value: string, scheme: EffectScheme): void {
+    if (this.settings.text.hintInk[scheme] === value) return
+    const text: TextSettings = {
+      ...this.settings.text,
+      hintInk: { ...this.settings.text.hintInk, [scheme]: value },
+    }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyTokens()
+  }
+
+  /**
+   * Set one region's own weight column, or 0 to follow the global one.
+   * @param id - which region.
+   * @param column - which column.
+   * @param value - a weight stop, or 0.
+   */
+  setRegionWeight(id: InkRegion, column: keyof RegionWeight, value: number): void {
+    const current = this.settings.text.regions[id]
+    if (current[column] === value) return
+    const regions = { ...this.settings.text.regions, [id]: { ...current, [column]: value } }
+    const text: TextSettings = { ...this.settings.text, regions }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyText()
+  }
+
+  /**
+   * Set the line rhythm.
+   * @param value - a multiple of the host's own 1.5.
+   */
+  setLineHeight(value: number): void {
+    const next = clampLineHeight(value)
+    if (this.settings.text.lineHeight === next) return
+    const text: TextSettings = { ...this.settings.text, lineHeight: next }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyTypography()
+  }
+
+  /**
+   * Hold a hover-opened submenu open when it is clicked.
+   * @param value - whether the hold is on.
+   */
+  setSubmenuHold(value: boolean): void {
+    if (this.settings.submenuHold === value) return
+    this.settings = { ...this.settings, submenuHold: value }
+    writeSubmenuHold(value)
+    if (this.enabled) this.syncSubmenuHold()
   }
 
   /**
@@ -1782,10 +1975,75 @@ export class AquaLayer {
     return true
   }
 
-  /** Apply the palette token layer. */
+  /**
+   * Apply the token layers.
+   *
+   * Three of them, because they must rank against each other in a fixed order:
+   * the skin's own palette first, then the chosen ink palette, then the small
+   * copy's ink. A later layer on the same token wins, so the region an author
+   * set last is the one that paints even when it lands on the same property as an
+   * earlier layer.
+   */
   private applyTokens(): void {
-    this.tokenDisposer?.()
-    this.tokenDisposer = this.ctx.theme.overrideTokens(OVERRIDE_SOURCE, AQUA_TOKEN_OVERRIDES)
+    for (const dispose of this.tokenDisposers) dispose()
+    this.tokenDisposers = []
+    const text = this.settings.text
+    const layers: ThemeTokenOverrides[] = [AQUA_TOKEN_OVERRIDES]
+    const palette = paletteTokens(text.palette)
+    if (Object.keys(palette).length > 0) layers.push(palette)
+    const hintLight = text.hintInk.light
+    const hintDark = text.hintInk.dark
+    if (hintLight !== '' || hintDark !== '') {
+      // A missing half means that scheme keeps the palette's own hint ink, so
+      // the pair is completed from it rather than from a guess.
+      const base = paletteTokens(text.palette)
+      const fallback = base['--dsw-alias-label-tertiary']
+      layers.push(hintInkTokens({
+        light: hintLight !== '' ? hintLight : (fallback?.light ?? '#5D7696'),
+        dark: hintDark !== '' ? hintDark : (fallback?.dark ?? '#8399B5'),
+      }))
+    }
+    this.tokenDisposers = layers.map((layer, index) =>
+      this.ctx.theme.overrideTokens(`${OVERRIDE_SOURCE}-${index}`, layer))
+  }
+
+  /**
+   * Apply the ink the token layers cannot express.
+   *
+   * The conversation's own colour is a scoped override: it must not reach the
+   * sidebar or a dialog, so it is a custom property the stylesheet reads behind an
+   * attribute rather than a document-wide token.
+   */
+  private applyText(): void {
+    const style = document.documentElement.style
+    const text = this.settings.text
+    document.documentElement.toggleAttribute('data-dsh-aqua-chat-ink', text.chatInk === 'custom')
+    for (const scheme of ['light', 'dark'] as const) {
+      const ink = chatInkOf(text, scheme)
+      if (ink === '') style.removeProperty(`--dsh-aqua-chat-ink-${scheme}`)
+      else style.setProperty(`--dsh-aqua-chat-ink-${scheme}`, ink)
+    }
+    // One custom property per region and column; 0 means "follow", which is
+    // expressed by REMOVING the property so the stylesheet's fallback (the global
+    // custom property) takes over. Writing 0px would be a real, invalid weight.
+    for (const id of INK_REGIONS) {
+      const record = text.regions[id]
+      for (const [column, value] of [['body', record.body], ['heading', record.heading]] as const) {
+        const name = `--dsh-aqua-w${column === 'body' ? 'b' : 'h'}-${id}`
+        if (value > 0) style.setProperty(name, String(value))
+        else style.removeProperty(name)
+      }
+    }
+  }
+
+  /** Mount or drop the submenu hold to match the flag. */
+  private syncSubmenuHold(): void {
+    if (this.enabled && this.settings.submenuHold) {
+      this.submenuHoldDisposer ??= startSubmenuHold()
+      return
+    }
+    this.submenuHoldDisposer?.()
+    this.submenuHoldDisposer = undefined
   }
 
   private mount(): void {
@@ -1794,6 +2052,8 @@ export class AquaLayer {
     this.syncEdgeFade()
     this.applySettings()
     this.applyTokens()
+    this.applyText()
+    this.syncSubmenuHold()
     this.mountFluid()
     this.startSeamStamper()
     this.startSpotlightFeed()
@@ -1901,17 +2161,41 @@ export class AquaLayer {
     this.applyTypography()
   }
 
+  /**
+   * Write the weights and the line rhythm.
+   *
+   * The host publishes its markdown style as `font:` SHORTHANDS
+   * (`--dsw-font-markdown-base: 14px / 24px …`), and the per-part tokens beside
+   * them — `…-font-weight`, `…-line-height` — are defined but never read. So a
+   * weight or a line rhythm only lands if the shorthand itself is rewritten, which
+   * is what `markdownShorthands` composes.
+   *
+   * The properties go on `document.body`, not on the root element: the host defines
+   * them on `body`, and a value written on `<html>` is shadowed by that more
+   * specific declaration. Writing them on the body leaves the host's own stylesheet
+   * untouched (they are the same properties, re-declared inline).
+   */
   private applyTypography(): void {
     if (!this.enabled) return
     const scheme = this.scheme()
-    const style = document.documentElement.style
+    const root = document.documentElement.style
     const tuning = this.settings.typography
     for (const role of WEIGHT_ROLES) {
-      const value = String(tuning.weight[role][scheme])
-      style.setProperty(WEIGHT_SPECS[role].variable, value)
-      for (const token of WEIGHT_SPECS[role].tokens) style.setProperty(token, value)
+      root.setProperty(WEIGHT_SPECS[role].variable, String(tuning.weight[role][scheme]))
     }
-    style.setProperty('--dsh-aqua-hint-opacity', String(tuning.hintOpacity[scheme] / 100))
+    root.setProperty('--dsh-aqua-hint-opacity', String(tuning.hintOpacity[scheme] / 100))
+
+    const text = this.settings.text
+    // The global pair is what a region without an override falls back to; the
+    // rhythm multiplies both. One shorthand set for the whole document is enough —
+    // the per-region columns are plain `font-weight` declarations in the sheet,
+    // because a shorthand would also reset size and family.
+    const body = tuning.weight.body[scheme]
+    const heading = tuning.weight.heading[scheme]
+    const shorthands = markdownShorthands({ body, heading, lineHeight: text.lineHeight })
+    for (const [name, value] of Object.entries(shorthands)) {
+      document.body.style.setProperty(name, value)
+    }
   }
 
   private applyEffectTuning(): void {
@@ -2021,8 +2305,8 @@ export class AquaLayer {
     this.whaleHandle = undefined
     this.meshHandle?.dispose()
     this.meshHandle = undefined
-    this.tokenDisposer?.()
-    this.tokenDisposer = undefined
+    for (const dispose of this.tokenDisposers) dispose()
+    this.tokenDisposers = []
     if (this.videoObjectUrl !== undefined) {
       URL.revokeObjectURL(this.videoObjectUrl)
       this.videoObjectUrl = undefined
@@ -2033,6 +2317,9 @@ export class AquaLayer {
     removePageFades()
     this.seamDisposer?.()
     this.seamDisposer = undefined
+    this.submenuHoldDisposer?.()
+    this.submenuHoldDisposer = undefined
+    document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')
     this.titleTipDisposer?.()
     this.titleTipDisposer = undefined
   }

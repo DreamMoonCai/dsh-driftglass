@@ -101,13 +101,15 @@ describe('the weights', () => {
     expect(HINT_OPACITY.default).toBe(100)
   })
 
-  it('drives host tokens rather than only the skin', () => {
+  it('reaches the transcript through the shorthands, not the per-part tokens', () => {
+    // The host publishes its markdown style as `font: 700 21px / 30px …` and
+    // defines the per-part tokens beside it WITHOUT reading them, so a weight
+    // written to `…-font-weight` changed nothing. The shorthands are the hook.
     for (const role of WEIGHT_ROLES) {
-      expect(WEIGHT_SPECS[role]).toHaveProperty('tokens')
+      expect(WEIGHT_SPECS[role]).not.toHaveProperty('tokens')
     }
-    expect(WEIGHT_SPECS.body.tokens).toContain('--dsw-font-markdown-base-font-weight')
-    expect(WEIGHT_SPECS.heading.tokens).toContain('--dsw-font-markdown-h1-font-weight')
-    expect(layer).toContain('for (const token of WEIGHT_SPECS[role].tokens) style.setProperty(token, value)')
+    expect(layer).toContain('markdownShorthands({ body, heading, lineHeight: text.lineHeight })')
+    expect(layer).toContain('document.body.style.setProperty(name, value)')
   })
 })
 

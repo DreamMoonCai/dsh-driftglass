@@ -4881,3 +4881,83 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
     opacity: 0;
   }
 }
+
+/* ---------- Per-region text weights, and the conversation's own ink.
+
+   The layer writes one custom property per region and column
+   (--dsh-aqua-wb-<region>, --dsh-aqua-wh-<region>) and REMOVES it when the region
+   follows the global pair, so the fallback in the var() below is what "follow"
+   means. Writing 0 would be a real, invalid weight and the browser would drop the
+   declaration instead of falling back.
+
+   The declaration is plain `font-weight`, not a `font:` shorthand: a shorthand
+   would reset the size and the family to their initial values on every element it
+   touched. The global pair reaches the transcript through the host's own markdown
+   shorthands (see applyTypography), so these rules only have to fix the panes the
+   shorthands do not cover.
+
+   The region hooks are the same attributes the press uses, so a pane cannot be one
+   region for its tilt and another for its text. ---------- */
+[data-dsh-aqua] :is(
+  [data-dsh-aqua-region='sidebar'],
+  [data-dsh-aqua-region='header'],
+  [data-dsh-aqua-region='composer'],
+  [data-dsh-aqua-region='env']
+) {
+  --dsh-aqua-wb-fallback: var(--dsh-aqua-weight-body, 400);
+  --dsh-aqua-wh-fallback: var(--dsh-aqua-weight-heading, 600);
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] {
+  font-weight: var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-wb-fallback));
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='header'] {
+  font-weight: var(--dsh-aqua-wb-header, var(--dsh-aqua-wb-fallback));
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='composer'] {
+  font-weight: var(--dsh-aqua-wb-composer, var(--dsh-aqua-wb-fallback));
+}
+
+/* Headings inside a pane carry their own column. The element list is short on
+   purpose: every extra element is another place a `font-weight` could fight the
+   primitive's own rule. */
+[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, strong, b),
+[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b),
+[data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-fallback);
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-sidebar, var(--dsh-aqua-wh-fallback));
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-header, var(--dsh-aqua-wh-fallback));
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-composer, var(--dsh-aqua-wh-fallback));
+}
+
+/* The conversation is the one pane painted by the host's markdown sheet, so its
+   weights ride the same two properties the shorthands read — there is nothing
+   here to override. Its INK is different: the palette is a document-wide token
+   override, and a per-conversation colour must not leak into the rails, so it
+   arrives as a scoped property behind an attribute the layer owns. */
+[data-dsh-aqua][data-dsh-aqua-chat-ink] {
+  --dsh-aqua-chat-ink: var(--dsh-aqua-chat-ink-light, inherit);
+}
+
+[data-dsh-aqua][data-dsh-aqua-chat-ink] body[data-ds-dark-theme] {
+  --dsh-aqua-chat-ink: var(--dsh-aqua-chat-ink-dark, inherit);
+}
+
+[data-dsh-aqua][data-dsh-aqua-chat-ink] [data-conversation-scroll] {
+  color: var(--dsh-aqua-chat-ink, inherit);
+}
+
+[data-dsh-aqua][data-dsh-aqua-chat-ink] [data-conversation-scroll] :is(p, li, blockquote, td, th, h1, h2, h3, h4, h5, h6) {
+  color: var(--dsh-aqua-chat-ink, inherit);
+}

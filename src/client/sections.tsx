@@ -381,9 +381,10 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
  * @returns the hover page.
  */
 export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
-  const { t, setSpotlight, setPress, pageActions, useStore } = props
+  const { t, setSpotlight, setPress, setSubmenuHold, pageActions, useStore } = props
   const spotlight = useStore(s => s.spotlight)
   const press = useStore(s => s.press)
+  const submenuHold = useStore(s => s.submenuHold)
   const dark = useStore(s => s.dark)
   const tuning = useStore(s => s.tuning)
   const regions = useStore(s => s.regions)
@@ -430,6 +431,26 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
           />
         )}
       />
+      {/* A behaviour, not an appearance: there is nothing to preview, so the card
+          is a titled row with the switch and no sample frame. */}
+      <section className={css.section} data-dsh-theme-card aria-label={t('aqua.submenuHold')}>
+        <div className={css.rowHead}>
+          <span className={css.rowText}>
+            <span className={css.sectionTitle}>{t('aqua.submenuHold')}</span>
+            <span className={css.sectionHint}>{t('aqua.submenuHoldHint')}</span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={submenuHold}
+            aria-label={t('aqua.submenuHold')}
+            className={submenuHold ? `${css.switch} ${css.switchOn}` : css.switch}
+            onClick={() => { setSubmenuHold(!submenuHold) }}
+          >
+            <span className={css.switchKnob} />
+          </button>
+        </div>
+      </section>
     </>
   )
 }

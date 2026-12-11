@@ -54,6 +54,21 @@ function state(overrides: Record<string, unknown> = {}) {
       },
       hintOpacity: { light: 80, dark: 80 },
     },
+    text: {
+      palette: 'theme',
+      chatInk: 'follow',
+      chatInkLight: '#13243E',
+      chatInkDark: '#EAF2FC',
+      hintInk: { light: '', dark: '' },
+      regions: {
+        sidebar: { body: 0, heading: 0 },
+        header: { body: 0, heading: 0 },
+        chat: { body: 0, heading: 0 },
+        composer: { body: 0, heading: 0 },
+      },
+      lineHeight: 1.5,
+    },
+    submenuHold: true,
     regions: {
       sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
       rightbar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
@@ -124,9 +139,9 @@ describe('paging', () => {
     expect(screen.queryByText(zh['aqua.materialSampleText'])).toBeNull()
   })
 
-  it('renders five tabs', () => {
+  it('renders six tabs', () => {
     renderPage()
-    expect(screen.getAllByRole('tab')).toHaveLength(5)
+    expect(screen.getAllByRole('tab')).toHaveLength(6)
   })
 
   it('hides the page body while the theme is off', () => {
@@ -289,11 +304,12 @@ describe('the hover page', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
     expect(screen.queryByRole('switch', { name: zh['aqua.edgeFade'] })).toBeNull()
-    // Two cards. The map is not a third: it only mounts while the press card's
-    // toggle is open, so a page that has never been touched is two cards.
-    expect(screen.getAllByRole('region')).toHaveLength(2)
+    // Three cards: the glow, the press, and the submenu hold. The map is not a
+    // fourth: it only mounts while the press card's toggle is open, so a page that
+    // has never been touched is three cards.
+    expect(screen.getAllByRole('region')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: zh['aqua.mapTitle'] }))
-    expect(screen.getAllByRole('region')).toHaveLength(2)
+    expect(screen.getAllByRole('region')).toHaveLength(3)
     expect(screen.getByRole('group')).toBeTruthy()
 
     cleanup()

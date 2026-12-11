@@ -13,6 +13,7 @@ import type { AquaScheme } from './theme-layer.ts'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { PressRegion, RegionMode } from './region-tuning.ts'
 import type { FontRole, ImportedFont, WeightRole } from './typography.ts'
+import type { InkRegion, RegionWeight, TextSettings } from './text-tuning.ts'
 
 /** Injected business face for the master switch and every knob. */
 export interface AquaPageInjected {
@@ -82,6 +83,20 @@ export interface AquaPageInjected {
   setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
+  /** Pick the ink palette the page paints its text with. */
+  setPalette: (id: string) => void
+  /** Give the conversation its own ink, or hand it back to the palette. */
+  setChatInk: (mode: TextSettings['chatInk']) => void
+  /** Set the conversation ink for one scheme. */
+  setChatInkColour: (value: string, scheme: EffectScheme) => void
+  /** Give the small copy its own ink ('' follows the palette). */
+  setHintInk: (value: string, scheme: EffectScheme) => void
+  /** Set one region's weight column (0 follows the global pair). */
+  setRegionWeight: (id: InkRegion, column: keyof RegionWeight, value: number) => void
+  /** Set the line rhythm, a multiple of the host's own 1.5. */
+  setLineHeight: (value: number) => void
+  /** Hold a hover-opened submenu open when it is clicked. */
+  setSubmenuHold: (value: boolean) => void
 }
 
 /** Full component props: runtime share + store share + locale seat + injected face. */

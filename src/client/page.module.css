@@ -2267,3 +2267,150 @@
   font-weight: var(--dsh-aqua-weight-hint, 400);
   opacity: var(--dsh-aqua-hint-opacity, 1);
 }
+
+/* ---- the text page ----------------------------------------------------- */
+
+/* The palette swatches: a grid of small cards, each showing its own ink pair, so
+   the choice is made by looking rather than by reading eight colour names. */
+.swatchGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.swatch:hover {
+  border-color: rgba(19, 45, 83, 0.34);
+}
+
+.swatchOn {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, rgb(255 255 255) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* Half ink, half accent: the two colours are the whole palette, so showing one
+   would be showing half the answer. The colours come from the palette table
+   through the attribute, which keeps this stylesheet free of sixteen literals. */
+.swatchInk {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, currentColor 0 50%, transparent 50% 100%);
+  border: 1px solid rgba(19, 45, 83, 0.24);
+}
+
+.swatchInk[data-palette='theme'] {
+  background: linear-gradient(135deg, #13243E 0 50%, #C2410C 50% 100%);
+}
+
+.swatchInk[data-palette='ink'] { background: linear-gradient(135deg, #1B1B1F 0 50%, #C2410C 50% 100%); }
+.swatchInk[data-palette='navy'] { background: linear-gradient(135deg, #13243E 0 50%, #B45309 50% 100%); }
+.swatchInk[data-palette='forest'] { background: linear-gradient(135deg, #16302A 0 50%, #15803D 50% 100%); }
+.swatchInk[data-palette='sepia'] { background: linear-gradient(135deg, #33261A 0 50%, #9A3412 50% 100%); }
+.swatchInk[data-palette='violet'] { background: linear-gradient(135deg, #2A2140 0 50%, #6D28D9 50% 100%); }
+.swatchInk[data-palette='rose'] { background: linear-gradient(135deg, #3A1F2B 0 50%, #BE123C 50% 100%); }
+.swatchInk[data-palette='celadon'] { background: linear-gradient(135deg, #1D3330 0 50%, #0F766E 50% 100%); }
+.swatchInk[data-palette='graphite'] { background: linear-gradient(135deg, #26282B 0 50%, #475569 50% 100%); }
+
+.swatchInk[data-scheme='dark'][data-palette='theme'] {
+  background: linear-gradient(135deg, #EAF2FC 0 50%, #FB923C 50% 100%);
+}
+
+.swatchInk[data-scheme='dark'][data-palette='ink'] { background: linear-gradient(135deg, #F2F2F5 0 50%, #FB923C 50% 100%); }
+.swatchInk[data-scheme='dark'][data-palette='navy'] { background: linear-gradient(135deg, #EAF2FC 0 50%, #FBBF24 50% 100%); }
+.swatchInk[data-scheme='dark'][data-palette='forest'] { background: linear-gradient(135deg, #E4F5EE 0 50%, #4ADE80 50% 100%); }
+.swatchInk[data-scheme='dark'][data-palette='sepia'] { background: linear-gradient(135deg, #F5EBDD 0 50%, #FDBA74 50% 100%); }
+.swatchInk[data-scheme='dark'][data-palette='violet'] { background: linear-gradient(135deg, #EFE9FB 0 50%, #C4B5FD 50% 100%); }
+.swatchInk[data-scheme='dark'][data-palette='rose'] { background: linear-gradient(135deg, #FCE8EF 0 50%, #FDA4AF 50% 100%); }
+.swatchInk[data-scheme='dark'][data-palette='celadon'] { background: linear-gradient(135deg, #E3F2EF 0 50%, #5EEAD4 50% 100%); }
+.swatchInk[data-scheme='dark'][data-palette='graphite'] { background: linear-gradient(135deg, #E8EAED 0 50%, #94A3B8 50% 100%); }
+
+.swatchLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One ink row: label, control, and the "follow" escape on the right. */
+.inkRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.inkLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.inkSwatch {
+  flex: none;
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(19, 45, 83, 0.24);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.inkRegionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(19, 45, 83, 0.12);
+}
+
+.inkRegionBlock:first-of-type {
+  border-top: 0;
+}
+
+.inkRegionName {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+:global(body[data-ds-dark-theme]) .swatch,
+:global(body[data-ds-dark-theme]) .swatchOn {
+  border-color: rgba(148, 180, 220, 0.24);
+  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .swatchOn {
+  border-color: var(--dsw-alias-state-business-primary);
+}
+
+:global(body[data-ds-dark-theme]) .swatchInk,
+:global(body[data-ds-dark-theme]) .inkSwatch {
+  border-color: rgba(148, 180, 220, 0.3);
+}
+
+:global(body[data-ds-dark-theme]) .inkRegionBlock {
+  border-top-color: rgba(148, 180, 220, 0.16);
+}

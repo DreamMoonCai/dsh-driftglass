@@ -61,6 +61,21 @@ function renderBackdrop(wallpaper = '', scheme: 'light' | 'dark' = 'light') {
       },
       hintOpacity: { light: 80, dark: 80 },
     },
+    text: {
+      palette: 'theme',
+      chatInk: 'follow',
+      chatInkLight: '#13243E',
+      chatInkDark: '#EAF2FC',
+      hintInk: { light: '', dark: '' },
+      regions: {
+        sidebar: { body: 0, heading: 0 },
+        header: { body: 0, heading: 0 },
+        chat: { body: 0, heading: 0 },
+        composer: { body: 0, heading: 0 },
+      },
+      lineHeight: 1.5,
+    },
+    submenuHold: true,
     regions: {
       sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
       rightbar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },

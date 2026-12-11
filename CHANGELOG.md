@@ -1,6 +1,34 @@
 # Changelog
 
 ## Unreleased
+- Text gets a page of its own: the ink palette, per-pane weights and the line rhythm.
+  - A palette is two colours — body ink and one accent. The small copy takes a shade
+    between them, so hints stay in the same family as the prose instead of turning
+    grey. The brand token is deliberately untouched: a brand fill that went orange
+    would repaint every primary button on the page.
+  - The conversation can carry its own ink. It arrives as a scoped property behind
+    an attribute, because the palette is a document-wide token override and a
+    per-conversation colour must not reach the rails or a dialog.
+  - Each pane sets its own body and heading weight. "Follow global" is the ABSENCE
+    of the custom property: a written 0 would be an invalid weight and the browser
+    would drop the declaration instead of falling back.
+  - The line rhythm is a multiple of the host's own leading, not a px value: the
+    host's leading is `24px + font delta`, so a fixed number would break the moment
+    the size knob moved. 1.5 is both the host's ratio and the value that changes
+    nothing.
+  - The weights and the rhythm reach the transcript through the host's markdown
+    `font:` SHORTHANDS. The per-part tokens beside them (`…-font-weight`,
+    `…-line-height`) are defined by the host and never read, so overriding them
+    looked right in a diff and changed nothing on screen. They are written on
+    `document.body` for the same reason: the host declares them there, and a value
+    on `<html>` is shadowed.
+- A submenu opened by hover stays open when it is clicked. The host opens submenus
+  on hover and toggles them on click, so the click aimed at the panel closed it. The
+  hold swallows exactly that one click — armed by a hover on a row still marked
+  collapsed, disarmed on leave or on use — and never touches a handler. The hook is
+  the ARIA contract (`[aria-haspopup][aria-expanded]`), not a class name.
+- The window map's composer block reaches the bottom of the frame, and its height
+  matches the two rows of controls plus the stats line it stands for.
 - Fonts get a page of their own: family, size and weight for the conversation, the
   code blocks and the sidebar terminal.
   - Sizes are the host's own. 设置 → 外观 edits the same two values, so this page

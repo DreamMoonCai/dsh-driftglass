@@ -9,6 +9,7 @@ import { REGION_DEFAULTS } from './region-tuning.ts'
 import type { PressRegion, RegionTuning } from './region-tuning.ts'
 import type { FontRole, TypographyTuning } from './typography.ts'
 import { TYPOGRAPHY_DEFAULTS } from './typography.ts'
+import { TEXT_DEFAULTS, type TextSettings } from './text-tuning.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts'
 
@@ -68,6 +69,10 @@ export interface AquaRowState {
   typography: TypographyTuning
   /** The host's live font sizes, role by role; it owns these. */
   fontSizes: Record<FontRole, number>
+  /** The ink palettes, the per-region weights and the line rhythm. */
+  text: TextSettings
+  /** Hold a hover-opened submenu open when it is clicked. */
+  submenuHold: boolean
   /** Monotonic revision; -1 until first sync so revision 0 lands as a change. */
   revision: number
 }
@@ -102,6 +107,10 @@ export interface AquaSettingsPayload {
   typography: TypographyTuning
   /** The host's live font sizes, role by role; it owns these. */
   fontSizes: Record<FontRole, number>
+  /** The ink palettes, the per-region weights and the line rhythm. */
+  text: TextSettings
+  /** Hold a hover-opened submenu open when it is clicked. */
+  submenuHold: boolean
 }
 
 /** Declared action shape giving the exported factory a stable return type. */
@@ -137,6 +146,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       edgeFade: true,
       fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
       fontSizes: { text: 14, code: 11, terminal: 13 },
+      text: TEXT_DEFAULTS,
+      submenuHold: true,
       typography: {
         weight: {
           body: { ...TYPOGRAPHY_DEFAULTS.weight.body },
@@ -190,6 +201,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.fonts = next.fonts
         d.typography = next.typography
         d.fontSizes = next.fontSizes
+        d.text = next.text
+        d.submenuHold = next.submenuHold
         d.revision = revision
       },
     },

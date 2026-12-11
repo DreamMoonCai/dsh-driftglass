@@ -68,6 +68,8 @@ export function apply(ctx: ClientContext): void {
       fonts: s.fonts,
       fontSizes: layer.getFontSizes(),
       typography: s.typography,
+      text: s.text,
+      submenuHold: s.submenuHold,
     }
   }
   const sync = (): void => {
@@ -214,6 +216,34 @@ export function apply(ctx: ClientContext): void {
       },
       setHintOpacity: (value, scheme) => {
         layer.setHintOpacity(value, scheme)
+        sync()
+      },
+      setPalette: (id) => {
+        layer.setPalette(id)
+        sync()
+      },
+      setChatInk: (mode) => {
+        layer.setChatInk(mode)
+        sync()
+      },
+      setChatInkColour: (value, scheme) => {
+        layer.setChatInkColour(value, scheme)
+        sync()
+      },
+      setHintInk: (value, scheme) => {
+        layer.setHintInk(value, scheme)
+        sync()
+      },
+      setRegionWeight: (id, column, value) => {
+        layer.setRegionWeight(id, column, value)
+        sync()
+      },
+      setLineHeight: (value) => {
+        layer.setLineHeight(value)
+        sync()
+      },
+      setSubmenuHold: (value) => {
+        layer.setSubmenuHold(value)
         sync()
       },
     }
