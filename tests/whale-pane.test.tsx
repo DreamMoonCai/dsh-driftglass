@@ -109,6 +109,7 @@ function state() {
       chatInkLight: '#13243E',
       chatInkDark: '#EAF2FC',
       hintInk: { light: '', dark: '' },
+      hintFamily: '',
       regions: {
         sidebar: { body: 0, heading: 0 },
         header: { body: 0, heading: 0 },

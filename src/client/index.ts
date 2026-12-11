@@ -242,6 +242,10 @@ export function apply(ctx: ClientContext): void {
         layer.setLineHeight(value)
         sync()
       },
+      setHintFamily: (value) => {
+        layer.setHintFamily(value)
+        sync()
+      },
       setSubmenuHold: (value) => {
         layer.setSubmenuHold(value)
         sync()

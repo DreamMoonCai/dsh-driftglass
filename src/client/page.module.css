@@ -2264,6 +2264,7 @@
    The opacity rides a property rather than a filter so it composes with the
    token colour instead of flattening it. */
 .sectionHint {
+  font-family: var(--dsh-aqua-hint-family, inherit);
   font-weight: var(--dsh-aqua-weight-hint, 400);
   opacity: var(--dsh-aqua-hint-opacity, 1);
 }

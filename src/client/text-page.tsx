@@ -17,6 +17,7 @@ import {
   TEXT_SCHEME_FOLLOW,
   clampLineHeight,
 } from './text-tuning.ts'
+import { TEXT_FONT_PRESETS } from './typography.ts'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
 import { Knob } from './AquaControls.tsx'
 import css from './page.module.css'
@@ -43,7 +44,7 @@ const COLUMN_COPY: Record<keyof RegionWeight, AquaLocaleKey> = {
 export function TextPage(props: AquaPageComponentProps): ReactElement {
   const {
     t, useStore, setPalette, setChatInk, setChatInkColour, setHintInk,
-    setRegionWeight, setLineHeight,
+    setRegionWeight, setLineHeight, setHintFamily,
   } = props
   const text = useStore(s => s.text)
   const dark = useStore(s => s.dark)
@@ -123,6 +124,23 @@ export function TextPage(props: AquaPageComponentProps): ReactElement {
           </button>
         </label>
         <div className={css.sectionHint}>{t('aqua.inkHintHint')}</div>
+        <label className={css.inkRow}>
+          <span className={css.inkLabel}>{t('aqua.inkHintFont')}</span>
+          <select
+            className={css.fontSelect}
+            aria-label={t('aqua.inkHintFont')}
+            value={text.hintFamily}
+            onChange={(event) => { setHintFamily(event.target.value) }}
+          >
+            {/* '' is "follow the body", and it is the reason this list starts with a
+                value no preset can carry: a family named "follow" would be a face. */}
+            <option value="">{t('aqua.inkHintFontFollow')}</option>
+            {TEXT_FONT_PRESETS.filter(preset => preset.stack !== '').map(preset => (
+              <option key={preset.id} value={preset.stack}>{preset.label}</option>
+            ))}
+          </select>
+        </label>
+        <div className={css.sectionHint}>{t('aqua.inkHintFontHint')}</div>
       </section>
 
       <section className={css.section} data-dsh-theme-card>

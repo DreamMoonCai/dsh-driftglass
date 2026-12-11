@@ -95,6 +95,8 @@ export interface AquaPageInjected {
   setRegionWeight: (id: InkRegion, column: keyof RegionWeight, value: number) => void
   /** Set the line rhythm, a multiple of the host's own 1.5. */
   setLineHeight: (value: number) => void
+  /** Give the small copy its own family ('' follows the body). */
+  setHintFamily: (value: string) => void
   /** Hold a hover-opened submenu open when it is clicked. */
   setSubmenuHold: (value: boolean) => void
 }

@@ -615,6 +615,7 @@ function readText(): TextSettings {
       composer: normaliseRegionWeight(regions.composer),
     },
     lineHeight: clampLineHeight(Number(stored.lineHeight ?? LINE_HEIGHT.default)),
+    hintFamily: typeof stored.hintFamily === 'string' ? stored.hintFamily : '',
   }
 }
 
@@ -1654,6 +1655,18 @@ export class AquaLayer {
   }
 
   /**
+   * Give the small copy its own family, or hand it back to the body.
+   * @param value - a font-family stack, or '' to follow the body.
+   */
+  setHintFamily(value: string): void {
+    if (this.settings.text.hintFamily === value) return
+    const text: TextSettings = { ...this.settings.text, hintFamily: value }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyText()
+  }
+
+  /**
    * Set the line rhythm.
    * @param value - a multiple of the host's own 1.5.
    */
@@ -2017,6 +2030,11 @@ export class AquaLayer {
   private applyText(): void {
     const style = document.documentElement.style
     const text = this.settings.text
+    // One property, and gone when it follows the body: `inherit` in the sheet's
+    // fallback is what "follow" means, and an empty stack would be an invalid
+    // family that the browser drops.
+    if (text.hintFamily === '') style.removeProperty('--dsh-aqua-hint-family')
+    else style.setProperty('--dsh-aqua-hint-family', text.hintFamily)
     document.documentElement.toggleAttribute('data-dsh-aqua-chat-ink', text.chatInk === 'custom')
     for (const scheme of ['light', 'dark'] as const) {
       const ink = chatInkOf(text, scheme)

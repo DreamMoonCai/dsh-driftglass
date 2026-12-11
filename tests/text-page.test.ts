@@ -34,6 +34,9 @@ import {
 const page = readFileSync(resolve(process.cwd(), 'src/client/text-page.tsx'), 'utf8')
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
+// The panel's own copy lives in a second sheet, because its classes are hashed per
+// file: a rule naming a page class from the skin's sheet never matches.
+const pageCss = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
 const panel = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
 const state = readFileSync(resolve(process.cwd(), 'src/client/page-state.ts'), 'utf8')
 
@@ -163,8 +166,16 @@ describe('the page', () => {
   })
 
   it('sends every control through its injected setter', () => {
-    for (const setter of ['setPalette', 'setChatInk', 'setChatInkColour', 'setHintInk', 'setRegionWeight', 'setLineHeight']) {
+    for (const setter of ['setPalette', 'setChatInk', 'setChatInkColour', 'setHintInk', 'setRegionWeight', 'setLineHeight', 'setHintFamily']) {
       expect(page).toContain(setter)
     }
+  })
+
+  it('lets the small copy follow the body', () => {
+    // An empty value, not a preset id: the follow state has to be expressible and
+    // a family literally named "follow" would be a face nobody has.
+    expect(TEXT_DEFAULTS.hintFamily).toBe('')
+    expect(page).toContain('value=""')
+    expect(pageCss).toContain('font-family: var(--dsh-aqua-hint-family, inherit)')
   })
 })

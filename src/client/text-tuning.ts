@@ -269,6 +269,13 @@ export interface TextSettings {
   regions: Record<InkRegion, RegionWeight>
   /** Line rhythm, as a multiple of the host's own 1.5. */
   lineHeight: number
+  /**
+   * The small copy's own family, or '' to follow the body.
+   *
+   * A STACK, not a role id: the point of this knob is a face the body is not,
+   * and the font page's role presets are what the body already offers.
+   */
+  hintFamily: string
 }
 
 /** The shipped text settings: every knob at the value that changes nothing. */
@@ -285,6 +292,7 @@ export const TEXT_DEFAULTS: TextSettings = {
     composer: { ...REGION_WEIGHT_DEFAULTS },
   },
   lineHeight: LINE_HEIGHT.default,
+  hintFamily: '',
 }
 
 /**
