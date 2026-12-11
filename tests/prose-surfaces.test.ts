@@ -95,10 +95,13 @@ describe('the 查看 pill is a pane of the glass too', () => {
     for (const rule of pills) {
       expect(rule.selector, rule.selector).toContain('[data-dsh-float]')
     }
-    // The hashes move; the stem does not. The rule must key off the stem alone —
-    // pinning a hash would break on the next host build.
-    for (const match of flat.matchAll(/\[class\*='([^']+)'\]/g)) {
-      if (match[1].includes('inspect')) expect(match[1]).toBe('inspectButton')
+    // The hashes move; the stem does not. A rule that MATCHES off a class must key
+    // off the stem alone — pinning a hash would break on the next host build. A
+    // `:not(...)` is an exclusion rather than a hook: the icon-only sibling is
+    // named to keep the plate off it, so it is allowed to spell its own stem.
+    for (const match of flat.matchAll(/(:not\()?\[class\*='([^']+)'\]/g)) {
+      if (!match[2].includes('inspect')) continue
+      if (match[1] === undefined) expect(match[2]).toBe('inspectButton')
     }
   })
 

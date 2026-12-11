@@ -40,6 +40,18 @@ describe('the inspect pill', () => {
     expect(skin).toContain("[data-dsh-float] [data-inspect-scope] [class*='bodyWrap'] > button")
   })
 
+  it('is found by its glyph where the placement gives nothing away', () => {
+    // 0.2.3-alpha.4 put the same pill inside a failed-request disclosure header,
+    // where neither the class stem nor the body wrapper is in scope. The icon id
+    // comes from the host's icon table (`dsw-icon-<glyph>-<weight>`), so it is the
+    // one hook that does not move with a CSS hash. The icon-only variant is
+    // excluded: it is a bare 24px glyph with no border, and a plate there would be
+    // a change of shape rather than of material.
+    expect(skin).toContain(
+      "button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect'])",
+    )
+  })
+
   it('keeps the stem selector as a hedge', () => {
     // A release that brings the stem back keeps working through it.
     expect(skin).toContain("[data-dsh-float] button[class*='inspectButton']")
@@ -68,6 +80,21 @@ describe('the exit-code capsule', () => {
     const plate = ruleOf(skin, "[data-dsh-float] [data-inspect-scope] [class*='_badge']")
     expect(plate).toContain('background')
     expect(plate).toContain('border')
+  })
+
+  it('covers the shared Pill the terminal banner renders', () => {
+    // `ExitCodeBadge` now renders the shared `Pill` primitive as a direct child of
+    // the terminal banner, whose fill is `--dsw-alias-bg-layer-2` — opaque white on
+    // the light board, so the capsule read as a chip of paper.
+    expect(skin).toContain("[data-dsh-float] [data-terminal-banner] [class*='pill']")
+    expect(skin).toContain("[data-dsh-float] body[data-ds-dark-theme] [data-terminal-banner] [class*='pill']")
+  })
+
+  it('leaves the capsule its own ink', () => {
+    // The terminal's `.status` rule paints the label with the error token; the plate
+    // must not repaint it, or a failed command stops reading as failed.
+    const plate = ruleOf(skin, "[data-dsh-float] [data-terminal-banner] [class*='pill']")
+    expect(plate).not.toContain('color:')
   })
 
   it('only reshapes the capsule that carries a dot', () => {

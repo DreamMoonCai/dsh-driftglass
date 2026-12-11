@@ -3471,11 +3471,20 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    text-styled link, so a plate on either would be a change of shape rather than
    of material. ---------- */
 [data-dsh-float] button[class*='inspectButton'],
-/* 0.2.3-alpha.4 moved the pill into a shared primitive with ONE hashed class
-   (`RQHPAa_button`) and no stem to key off, so the plate is addressed by
-   its position instead: the pill is the only button that is a direct child of a
-   row body wrapper. The stem selector stays as the hedge, so a release that
-   brings the stem back keeps working through it. */
+/* The shared primitive, addressed by what it IS rather than where it sits.
+   0.2.3-alpha.4 turned the pill into one component with a single hashed class
+   (`RQHPAa_button`) and no stem to key off, and the placements then diverged: a
+   plain tool row keeps it under the body, a row with a details body floats it over
+   the output, and a failed-request row puts it inside the disclosure header. Only
+   the first two were covered before, so the third kept the host's opaque
+   `--dsw-alias-bg-base` plate.
+
+   The glyph is the stable hook: every inspect affordance renders
+   `<svg data-icon='dsw-icon-inspect-outline-regular'>`, and that name comes from the
+   icon table, not from a CSS hash. `:not([class*='inspect'])` keeps the icon-only
+   variant (`M4PAiq_inspect`, a bare 24px glyph with no border) out — a plate there
+   would be a change of shape, not of material. */
+[data-dsh-float] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']),
 [data-dsh-float] [data-inspect-scope] [class*='bodyWrap'] > button {
   background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.14);
@@ -3485,6 +3494,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] button[class*='inspectButton']:hover,
+[data-dsh-float] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']):hover,
 [data-dsh-float] [data-inspect-scope] [class*='bodyWrap'] > button:hover {
   background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
@@ -3493,6 +3503,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton'],
+[data-dsh-float] body[data-ds-dark-theme] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']),
 [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='bodyWrap'] > button {
   background: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.16);
@@ -3500,6 +3511,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton']:hover,
+[data-dsh-float] body[data-ds-dark-theme] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']):hover,
 [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='bodyWrap'] > button:hover {
   background: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
@@ -5113,28 +5125,36 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 /* ---------- The exit-code capsule.
 
-   `ExitCodeBadge` is the shared `Tag` at `tone='neutral'`, which paints
-   `--dsw-alias-bg-module-platform`: this skin resolves that alias to a 34%
-   white wash, so the capsule let the tool row's own text run under it and read as
-   an unfinished chip next to the glass everywhere else.
+   `ExitCodeBadge` renders the shared `Pill` primitive, whose fill is
+   `background: var(--dsw-alias-bg-layer-2)` — opaque `#fff` on this skin's light
+   board. Sitting on the glass it read as a chip of paper, and it is the one capsule
+   a failed command leaves on screen permanently.
 
-   The stem is `<hash>_badge` inside the row, and the row is `data-inspect-scope`,
-   so the capsule is addressed by where it sits rather than by a hash that moves
-   every release. The dot keeps its error colour: a failed command must still read
-   as failed at a glance, and the plate only carries it. ---------- */
+   Two placements: the terminal block's header carries `data-terminal-banner` and
+   holds the pill as a direct child; tool rows and failure rows reach it through
+   `data-inspect-scope`. The older `_badge` shape is kept alongside, because a
+   release that goes back to `Tag` would otherwise lose the plate silently.
+
+   Neither rule touches `color`: the terminal's own `.status` rule paints the ink
+   `--dsw-alias-state-error-primary`, and a failed command must still read as failed
+   at a glance. The plate only carries it. ---------- */
+[data-dsh-float] [data-terminal-banner] [class*='pill'],
+[data-dsh-float] [data-inspect-scope] [class*='pill'],
 [data-dsh-float] [data-inspect-scope] [class*='_badge']:has([class*='_dot']) {
   background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  color: var(--dsw-alias-label-secondary);
 }
 
+[data-dsh-float] body[data-ds-dark-theme] [data-terminal-banner] [class*='pill'],
+[data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='pill'],
 [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='_badge']:has([class*='_dot']) {
   background: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-[data-dsh-float] [data-inspect-scope] [class*='_dot'] {
+[data-dsh-float] [data-inspect-scope] [class*='_dot'],
+[data-dsh-float] [data-terminal-banner] [class*='_dot'] {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
 }
