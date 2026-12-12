@@ -22,21 +22,7 @@
  */
 import type { EffectScheme } from './effect-tuning.ts'
 import { REGION_IDS, type PressRegion } from './region-tuning.ts'
-
-/**
- * Tokens an explanatory-ink override drives.
- *
- * Only the two the small copy uses: darkening these two leaves the prose alone,
- * which is the whole point of a separate knob.
- * @param ink - a `{ light, dark }` pair.
- * @returns the override table.
- */
-export function hintInkTokens(ink: Record<EffectScheme, string>): Record<string, { light: string; dark: string }> {
-  return {
-    '--dsw-alias-label-tertiary': ink,
-    '--dsw-alias-label-caption': ink,
-  }
-}
+import { INK_LAYERS_DEFAULTS, type InkLayer, type LayerInk } from './ink-tree.ts'
 
 /** Line rhythm: a multiple of the host's own 24px body leading. */
 export interface LineHeightSpec {
@@ -164,19 +150,8 @@ export function markdownShorthands(input: MarkdownTypeInput): Record<string, str
   }
 }
 
-/** Which ink a role follows: the palette, or a colour of its own. */
-export type InkChoice = 'follow' | 'custom'
-
 /** Everything the text page stores. */
 export interface TextSettings {
-  /** The conversation's own ink, when it does not follow the palette. */
-  chatInk: InkChoice
-  chatInkLight: string
-  chatInkDark: string
-  /** The small copy's own ink, per scheme; '' follows the palette. */
-  hintInk: Record<EffectScheme, string>
-  /** The note and footnote ink, per scheme; '' follows the palette. */
-  captionInk: Record<EffectScheme, string>
   /** Region weight overrides; 0 follows the global pair. */
   regions: Record<InkRegion, RegionWeight>
   /** Line rhythm, as a multiple of the host's own 1.5. */
@@ -188,15 +163,21 @@ export interface TextSettings {
    * and the font page's role presets are what the body already offers.
    */
   hintFamily: string
+  /**
+   * The ink tree: what the window, the conversation and each rail paint.
+   *
+   * Separate from `regions` because the two answer different questions. `regions`
+   * is per PANE (the header, the composer, the environment card), and this is per
+   * LAYER (the window and the three things it holds). A pane's own ink still wins
+   * over its layer's, which is why the two tables can coexist without a rule saying
+   * which "wins": they are written into different properties and the pane's is
+   * nearer the text.
+   */
+  layers: Record<InkLayer, LayerInk>
 }
 
 /** The shipped text settings: every knob at the value that changes nothing. */
 export const TEXT_DEFAULTS: TextSettings = {
-  chatInk: 'follow',
-  chatInkLight: '#13243E',
-  chatInkDark: '#EAF2FC',
-  hintInk: { light: '', dark: '' },
-  captionInk: { light: '', dark: '' },
   regions: {
     sidebar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
     rightbar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
@@ -208,6 +189,7 @@ export const TEXT_DEFAULTS: TextSettings = {
   },
   lineHeight: LINE_HEIGHT.default,
   hintFamily: '',
+  layers: INK_LAYERS_DEFAULTS,
 }
 
 /**
@@ -221,32 +203,3 @@ export function clampLineHeight(value: number): number {
   return Math.min(LINE_HEIGHT.max, Math.max(LINE_HEIGHT.min, Number(snapped.toFixed(2))))
 }
 
-/**
- * The ink the conversation's own colour drives, when it is on.
- * @param settings - the stored text settings.
- * @param scheme - which scheme is painting.
- * @returns a colour, or '' to follow the palette.
- */
-export function chatInkOf(settings: TextSettings, scheme: EffectScheme): string {
-  if (settings.chatInk !== 'custom') return ''
-  return scheme === 'dark' ? settings.chatInkDark : settings.chatInkLight
-}
-
-/**
- * The tokens one hand-picked text colour paints.
- *
- * One colour, one token: the hint and the caption are separate settings because
- * they are separate sizes of text, and bundling them under one picker is what made
- * a change to the small copy also move every footnote.
- * @param role - which step.
- * @param ink - the pair the reader picked.
- * @returns the override table.
- */
-export function inkStepTokens(
-  role: 'hint' | 'caption',
-  ink: Record<EffectScheme, string>,
-): Record<string, Record<EffectScheme, string>> {
-  return role === 'hint'
-    ? { '--dsw-alias-label-tertiary': ink }
-    : { '--dsw-alias-label-caption': ink }
-}

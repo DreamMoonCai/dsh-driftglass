@@ -14,6 +14,7 @@
 
 /** Tabs the page can show; kept in step with `panel-page.tsx`'s PAGES table. */
 import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
+import { INK_LAYER_IDS, type InkLayer } from './ink-tree.ts'
 
 export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'theme' | 'text'
 
@@ -100,6 +101,10 @@ export type PaneId =
   | 'library'
   // The conversation layer, which contains three of the panes rather than being one.
   | 'session'
+  // The four ink layers: the window, the conversation and the two rails. Namespaced
+  // because a layer and a press region can share a name (`sidebar` is both a rail and
+  // a pane), and two panes keyed the same id would open together.
+  | `layer:${InkLayer}`
   // One per pane of the window: the text page opens a pane's ink settings the same
   // way the press page opens its tilt settings.
   | `ink:${InkRegion}`
@@ -117,6 +122,8 @@ export function loadPaneOpen(): PaneId | null {
     'whale', 'critters', 'mesh', 'spotlight', 'press',
     'sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer',
     'library', 'session',
+    ...INK_LAYER_IDS.map(id => `layer:${id}`),
+    'window',
     ...INK_REGIONS.map(id => `ink:${id}`),
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null

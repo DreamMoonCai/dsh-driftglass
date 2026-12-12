@@ -20,10 +20,8 @@ import {
   LINE_HEIGHT,
   REGION_WEIGHT_STOPS,
   TEXT_DEFAULTS,
-  chatInkOf,
   clampLineHeight,
   effectiveWeight,
-  inkStepTokens,
   markdownShorthands,
   normaliseRegionWeight,
 } from '../src/client/text-tuning.ts'
@@ -46,32 +44,24 @@ describe('the ink', () => {
     expect(theme).toContain('const THEME_SEEDS')
   })
 
-  it('gives the hint and the caption one token each', () => {
-    // They used to share one picker, so changing the small copy also moved every
-    // footnote. One colour, one token, one switch is the whole rule.
-    expect(Object.keys(inkStepTokens('hint', { light: '#111111', dark: '#eeeeee' })))
-      .toEqual(['--dsw-alias-label-tertiary'])
-    expect(Object.keys(inkStepTokens('caption', { light: '#111111', dark: '#eeeeee' })))
-      .toEqual(['--dsw-alias-label-caption'])
-  })
-})
-
-describe('the conversation ink', () => {
-  it('is empty while it follows the palette', () => {
-    expect(chatInkOf(TEXT_DEFAULTS, 'light')).toBe('')
-    expect(chatInkOf(TEXT_DEFAULTS, 'dark')).toBe('')
+  it('keeps the three colours on the layers, not on one document-wide token', () => {
+    // The hint, the caption and the conversation's own ink used to be three
+    // document-wide overrides, so picking one recoloured the whole window. They are
+    // roles of the ink tree now; the store has one field for them, not three.
+    expect(TEXT_DEFAULTS.layers).toBeDefined()
+    expect('chatInk' in TEXT_DEFAULTS).toBe(false)
+    expect('hintInk' in TEXT_DEFAULTS).toBe(false)
+    expect('captionInk' in TEXT_DEFAULTS).toBe(false)
   })
 
-  it('takes the scheme half when it is on', () => {
-    const settings = { ...TEXT_DEFAULTS, chatInk: 'custom' as const, chatInkLight: '#112233', chatInkDark: '#445566' }
-    expect(chatInkOf(settings, 'light')).toBe('#112233')
-    expect(chatInkOf(settings, 'dark')).toBe('#445566')
-  })
-
-  it('is scoped to the transcript behind an attribute', () => {
-    // A document-wide token would recolour the rails and the dialogs too.
-    expect(layer).toContain("toggleAttribute('data-dsh-aqua-chat-ink'")
-    expect(css).toContain('[data-dsh-aqua][data-dsh-aqua-chat-ink] [data-conversation-scroll]')
+  it('carries the old colours into the tree exactly once', () => {
+    // A reader who had set a conversation colour before this existed has to keep it,
+    // and the legacy fields must stop painting afterwards: one colour, one source.
+    expect(layer).toContain('if (stored.layers === undefined)')
+    expect(layer).toContain("if (legacy.chatInk === 'custom')")
+    expect(layer).toContain("layers.session.body = {")
+    expect(layer).toContain("layers.window[role] = { mode: 'custom', light, dark }")
+    expect(layer).toContain("document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')")
   })
 })
 
@@ -139,8 +129,22 @@ describe('the region weights', () => {
     expect(INK_REGIONS).toEqual(['sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer'])
     for (const id of INK_REGIONS) {
       expect(css).toContain(`[data-dsh-aqua-region='${id}']`)
-      expect(css).toContain(`var(--dsh-aqua-ink-${id}, inherit)`)
+      // The pane's own colour, then its layer's. A pane inside a layer reads the
+      // layer's colour as the fallback, which is how "the whole conversation is blue"
+      // reaches the composer without the composer having a colour of its own.
+      expect(css).toContain(`color: var(--dsh-aqua-ink-${id},`)
     }
+  })
+
+  it('lets a pane fall back to the layer it sits in', () => {
+    // The four panes that belong to a layer: the two rails to their own, the title row
+    // and the composer to the conversation's. The other three are layers of their own
+    // or open outside the tree (the sheets, the picture viewer), so they fall straight
+    // through to the palette.
+    expect(css).toContain('var(--dsh-aqua-ink-sidebar, var(--dsh-aqua-ink-sidebar-body, inherit))')
+    expect(css).toContain('var(--dsh-aqua-ink-rightbar, var(--dsh-aqua-ink-rightbar-body, inherit))')
+    expect(css).toContain('var(--dsh-aqua-ink-composer, var(--dsh-aqua-ink-session-body, inherit))')
+    expect(css).toContain('var(--dsh-aqua-ink-header, var(--dsh-aqua-ink-session-body, inherit))')
   })
 })
 
@@ -164,12 +168,19 @@ describe('the page', () => {
   })
 
   it('sends every control through its injected setter', () => {
-    // The conversation's four controls are in ITS pane, not on this page: they answer
-    // a question about the layer, and a card here answered it without being able to
-    // point at what it described.
-    for (const setter of ['setChatInk', 'setChatInkColour', 'setHintInk', 'setLineHeight', 'setHintFamily']) {
+    // The conversation's controls are in ITS pane, not on this page: they answer a
+    // question about the layer, and a card here answered it without being able to
+    // point at what it described. Its three roles go through the shared ink editor
+    // (`layer-ink.tsx`), which every layer's pane renders; the two knobs only a layer
+    // with prose can use are the conversation pane's own.
+    const layers = readFileSync(resolve(process.cwd(), 'src/client/layer-ink.tsx'), 'utf8')
+    for (const setter of ['setLayerInkMode', 'setLayerInkColour']) {
+      expect(layers).toContain(setter)
+    }
+    for (const setter of ['setLineHeight', 'setHintFamily']) {
       expect(session).toContain(setter)
     }
+    expect(session).toContain('<LayerRoles')
   })
 
   it('opens the conversation pane from the map, not from a card', () => {

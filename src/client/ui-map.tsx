@@ -15,6 +15,7 @@
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { PressRegion } from './region-tuning.ts'
+import type { InkLayer } from './ink-tree.ts'
 import css from './page.module.css'
 
 /** Where a block sits, in percent of the frame. */
@@ -145,6 +146,15 @@ const BLOCKS: readonly RegionBlock[] = [
  */
 const SESSION_LAYER: Box = { left: 20.8, top: 5.6, width: 57, height: 92.6 }
 
+/**
+ * The window layer: the frame everything else sits in.
+ *
+ * Drawn as a band around the edges rather than as a filled block, because a block
+ * covering the map would swallow the panes it contains. The band is what a reader
+ * points at when they mean "the whole window".
+ */
+const WINDOW_LAYER = { thickness: 2.2 } as const
+
 /** Props of the map. */
 export interface UiMapProps {
   /** Resolve a region's label. */
@@ -169,6 +179,17 @@ export interface UiMapProps {
   onPickSession?: () => void
   /** The label of that layer. */
   sessionLabel?: string
+  /**
+   * Called when a layer is chosen.
+   *
+   * Three layers have a region on the map already (the two rails and, through the
+   * session block, the conversation), so this is the way in for the window band and
+   * for the session block — and for the rails when the caller wants the LAYER's
+   * settings rather than the pane's.
+   */
+  onPickLayer?: (id: InkLayer) => void
+  /** Resolve a layer's label. */
+  layerLabel?: (id: InkLayer) => string
 }
 
 /**
@@ -179,10 +200,28 @@ export interface UiMapProps {
  * @param props - the label resolver, the current region and the picker.
  * @returns the map.
  */
-export function UiMap({ label, off = [], selected = null, onPick, onPickSession, sessionLabel }: UiMapProps): ReactElement {
+export function UiMap({
+  label, off = [], selected = null, onPick, onPickSession, sessionLabel, onPickLayer, layerLabel = () => '',
+}: UiMapProps): ReactElement {
   const pick = (id: PressRegion): void => { onPick(id) }
   return (
     <div className={css.uiMap} role="group">
+      {/* The window layer, painted FIRST and covering the whole frame. It sits under
+          everything else, so the panes above it still take their own clicks and only
+          the gaps fall through to it — which is exactly how the layer behaves in the
+          real window: it is behind the panes, not over them. */}
+      {onPickLayer !== undefined && (
+        <button
+          type="button"
+          className={css.uiMapWindow}
+          style={{ inset: `${WINDOW_LAYER.thickness}%` }}
+          aria-label={layerLabel('window')}
+          title={layerLabel('window')}
+          onClick={() => { onPickLayer('window') }}
+        >
+          <span className={css.uiMapWindowLabel}>{layerLabel('window')}</span>
+        </button>
+      )}
       <div className={css.uiMapChrome} aria-hidden="true">
         <span className={css.uiMapDot} />
         <span className={css.uiMapDot} />
@@ -262,6 +301,10 @@ export interface UiMapSectionProps {
   onPickSession?: () => void
   /** The layer's label. */
   sessionLabel?: string
+  /** Called when a layer is chosen; see {@link UiMapProps}. */
+  onPickLayer?: (id: InkLayer) => void
+  /** Resolve a layer's label. */
+  layerLabel?: (id: InkLayer) => string
 }
 
 /**
@@ -273,7 +316,7 @@ export interface UiMapSectionProps {
  * @param props - the labels, the picker and the caption.
  * @returns the section.
  */
-export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel }: UiMapSectionProps): ReactElement {
+export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel, onPickLayer, layerLabel }: UiMapSectionProps): ReactElement {
   return (
     <div className={css.mapSection}>
       <div className={css.sectionHint}>{hint}</div>
@@ -283,6 +326,8 @@ export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionL
         onPick={onPick}
         onPickSession={onPickSession}
         sessionLabel={sessionLabel}
+        onPickLayer={onPickLayer}
+        layerLabel={layerLabel}
       />
     </div>
   )

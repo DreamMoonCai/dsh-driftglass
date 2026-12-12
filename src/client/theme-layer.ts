@@ -76,17 +76,24 @@ import {
   INK_REGIONS,
   LINE_HEIGHT,
   TEXT_DEFAULTS,
-  chatInkOf,
   clampLineHeight,
-  hintInkTokens,
-  inkStepTokens,
   markdownShorthands,
   normaliseRegionWeight,
-  type InkChoice,
   type InkRegion,
   type RegionWeight,
   type TextSettings,
 } from './text-tuning.ts'
+import {
+  INK_LAYER_IDS,
+  INK_ROLE_IDS,
+  layerInkProperty,
+  normaliseLayers,
+  resolveLayerInk,
+  type InkLayer,
+  type InkMode,
+  type InkRole,
+  type LayerInk,
+} from './ink-tree.ts'
 import { startSpotlight, SPOTLIGHT_ATTRIBUTE, PRESS_ATTRIBUTE } from './spotlight.ts'
 import { startTitleTips } from './title-tips.ts'
 
@@ -101,6 +108,21 @@ export const DEFAULT_ENABLED = true
 
 /** The layer's identity in the theme override stack (inspection-visible). */
 const OVERRIDE_SOURCE = 'dsh-driftglass'
+
+/**
+ * Which theme channel a text role takes its preset ink from.
+ *
+ * The roles are a coarser split than the channels: one body role covers the primary
+ * label and the secondary one, because a reader picking "the body colour" does not
+ * want to find two of them. The step channels are what each role reads, so a reader
+ * who switched the tertiary channel off keeps the palette's hint ink even when the
+ * window layer says 跟随预设.
+ */
+const ROLE_CHANNEL: Readonly<Record<InkRole, ThemeChannel>> = {
+  body: 'ink',
+  hint: 'inkTertiary',
+  caption: 'inkCaption',
+}
 
 /* Unified type: Space Grotesk for Latin/digits, a serif face for CJK (Noto
  * Serif SC, then the platform's song face —Songti SC/STSong on macOS, SimSun
@@ -642,6 +664,21 @@ function writeTypography(value: TypographyTuning): void {
   }
 }
 
+/**
+ * The three colours the settings blob carried before the ink tree.
+ *
+ * Read once, folded into the tree, and never written back. Kept as its own type rather
+ * than as optional fields on {@link TextSettings} so nothing can accidentally keep
+ * painting them: the tree is the only thing the stylesheet obeys.
+ */
+interface LegacyInk {
+  chatInk?: unknown
+  chatInkLight?: unknown
+  chatInkDark?: unknown
+  hintInk?: Partial<Record<EffectScheme, unknown>>
+  captionInk?: Partial<Record<EffectScheme, unknown>>
+}
+
 /** Read the ink palettes, the region weights and the line rhythm. */
 function readText(): TextSettings {
   let stored: Partial<TextSettings> = {}
@@ -653,23 +690,38 @@ function readText(): TextSettings {
   }
   const ink = (value: unknown, fallback: string): string =>
     typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback
-  const hint = (stored.hintInk ?? {}) as Partial<Record<EffectScheme, string>>
-  const caption = (stored.captionInk ?? {}) as Partial<Record<EffectScheme, string>>
   const regions = (stored.regions ?? {}) as Partial<Record<InkRegion, unknown>>
+  const layers = normaliseLayers(stored.layers)
+  // The three colours stored before the ink tree existed, moved into it once.
+  //
+  // The direction each one maps to is the depth it actually reached: the conversation's
+  // own ink was scoped to the transcript, so it becomes the conversation layer's body;
+  // the hint and caption were document-wide tokens, so they become the window's. After
+  // this the old fields are unused — leaving them live would give one colour two
+  // sources and let a pane show 跟随预设 while a stale property painted something else.
+  const legacy = stored as LegacyInk
+  if (stored.layers === undefined) {
+    const keep = (value: unknown): string =>
+      (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : '')
+    if (legacy.chatInk === 'custom') {
+      layers.session.body = {
+        mode: 'custom',
+        light: ink(legacy.chatInkLight, TEXT_DEFAULTS.layers.session.body.light),
+        dark: ink(legacy.chatInkDark, TEXT_DEFAULTS.layers.session.body.dark),
+      }
+    }
+    const carried: ReadonlyArray<[InkRole, Partial<Record<EffectScheme, unknown>>]> = [
+      ['hint', legacy.hintInk ?? {}],
+      ['caption', legacy.captionInk ?? {}],
+    ]
+    for (const [role, source] of carried) {
+      const light = keep(source.light)
+      const dark = keep(source.dark)
+      if (light === '' && dark === '') continue
+      layers.window[role] = { mode: 'custom', light, dark }
+    }
+  }
   return {
-    chatInk: stored.chatInk === 'custom' ? 'custom' : 'follow',
-    chatInkLight: ink(stored.chatInkLight, TEXT_DEFAULTS.chatInkLight),
-    chatInkDark: ink(stored.chatInkDark, TEXT_DEFAULTS.chatInkDark),
-    // An empty string is meaningful here: it means "follow the palette", and a
-    // colour token cannot express that, so the absence is the value.
-    hintInk: {
-      light: typeof hint.light === 'string' ? hint.light : '',
-      dark: typeof hint.dark === 'string' ? hint.dark : '',
-    },
-    captionInk: {
-      light: typeof caption.light === 'string' ? caption.light : '',
-      dark: typeof caption.dark === 'string' ? caption.dark : '',
-    },
     regions: {
       sidebar: normaliseRegionWeight(regions.sidebar),
       rightbar: normaliseRegionWeight(regions.rightbar),
@@ -681,6 +733,7 @@ function readText(): TextSettings {
     },
     lineHeight: clampLineHeight(Number(stored.lineHeight ?? LINE_HEIGHT.default)),
     hintFamily: typeof stored.hintFamily === 'string' ? stored.hintFamily : '',
+    layers: normaliseLayers(stored.layers),
   }
 }
 
@@ -1766,65 +1819,12 @@ export class AquaLayer {
     this.applyTypography()
   }
 
-  /**
-   * Give the conversation its own ink, or hand it back to the palette.
-   * @param mode - 'custom' to use the two colours, 'follow' to drop the override.
-   */
-  setChatInk(mode: InkChoice): void {
-    if (this.settings.text.chatInk === mode) return
-    this.settings = { ...this.settings, text: { ...this.settings.text, chatInk: mode } }
-    writeText(this.settings.text)
-    if (this.enabled) this.applyText()
-  }
+  /* The conversation's ink and the two step inks used to have four setters here, each
+     writing a document-wide token. They are the ink tree's now: a colour belongs to a
+     LAYER, and `setLayerInkMode` / `setLayerInkColour` write it there. Keeping the old
+     setters would give one colour two sources, and the pane would show a source that
+     is not what paints. */
 
-  /**
-   * Set the conversation ink for one scheme.
-   * @param value - a #rrggbb colour.
-   * @param scheme - whose slot to write.
-   */
-  setChatInkColour(value: string, scheme: EffectScheme): void {
-    const key = scheme === 'dark' ? 'chatInkDark' : 'chatInkLight'
-    if (this.settings.text[key] === value) return
-    const text: TextSettings = { ...this.settings.text, [key]: value, chatInk: 'custom' }
-    this.settings = { ...this.settings, text }
-    writeText(text)
-    if (this.enabled) this.applyText()
-  }
-
-  /**
-   * Give the small copy its own ink, or hand it back to the palette.
-   * @param value - a #rrggbb colour, or '' to follow.
-   * @param scheme - whose slot to write.
-   */
-  setHintInk(value: string, scheme: EffectScheme): void {
-    if (this.settings.text.hintInk[scheme] === value) return
-    const text: TextSettings = {
-      ...this.settings.text,
-      hintInk: { ...this.settings.text.hintInk, [scheme]: value },
-    }
-    this.settings = { ...this.settings, text }
-    writeText(text)
-    if (this.enabled) this.applyTokens()
-  }
-
-  /**
-   * Give the notes and footnotes their own ink, or hand it back to the palette.
-   *
-   * A colour of its own rather than a share of the hint's: they are two sizes of
-   * small text, and bundling them is what made one picker move both.
-   * @param value - a #rrggbb colour, or '' to follow.
-   * @param scheme - whose slot to write.
-   */
-  setCaptionInk(value: string, scheme: EffectScheme): void {
-    if (this.settings.text.captionInk[scheme] === value) return
-    const text: TextSettings = {
-      ...this.settings.text,
-      captionInk: { ...this.settings.text.captionInk, [scheme]: value },
-    }
-    this.settings = { ...this.settings, text }
-    writeText(text)
-    if (this.enabled) this.applyTokens()
-  }
 
   /**
    * Set one region's own weight column, or 0 to follow the global one.
@@ -1874,11 +1874,58 @@ export class AquaLayer {
   }
 
   /**
+   * Choose where one role of one layer takes its ink.
+   * @param layer - which layer.
+   * @param role - which text role.
+   * @param mode - the source.
+   */
+  setLayerInkMode(layer: InkLayer, role: InkRole, mode: InkMode): void {
+    const current = this.settings.text.layers[layer][role]
+    if (current.mode === mode) return
+    const layers = {
+      ...this.settings.text.layers,
+      [layer]: { ...this.settings.text.layers[layer], [role]: { ...current, mode } },
+    }
+    this.commitLayers(layers)
+  }
+
+  /**
+   * Give one role of one layer a colour of its own.
+   *
+   * Writing a colour is also how the source becomes 自定义: leaving the source alone
+   * would store a colour nothing reads.
+   * @param layer - which layer.
+   * @param role - which text role.
+   * @param value - a #rrggbb colour.
+   * @param scheme - whose slot to write.
+   */
+  setLayerInkColour(layer: InkLayer, role: InkRole, value: string, scheme: EffectScheme): void {
+    const current = this.settings.text.layers[layer][role]
+    const key = scheme === 'dark' ? 'dark' : 'light'
+    if (current[key] === value && current.mode === 'custom') return
+    const layers = {
+      ...this.settings.text.layers,
+      [layer]: {
+        ...this.settings.text.layers[layer],
+        [role]: { ...current, mode: 'custom' as const, [key]: value },
+      },
+    }
+    this.commitLayers(layers)
+  }
+
+  /** Store the ink tree and repaint it. */
+  private commitLayers(layers: Record<InkLayer, LayerInk>): void {
+    const text: TextSettings = { ...this.settings.text, layers }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyText()
+  }
+
+  /**
    * Set the line rhythm.
    * @param value - a multiple of the host's own 1.5.
    */
-  setLineHeight(value: number): void {
-    const next = clampLineHeight(value)
+  setLineHeight(value: number): void {    const next = clampLineHeight(value)
     if (this.settings.text.lineHeight === next) return
     const text: TextSettings = { ...this.settings.text, lineHeight: next }
     this.settings = { ...this.settings, text }
@@ -2503,35 +2550,11 @@ export class AquaLayer {
     // theme instead of against it.
     const bars = this.scrollbarTokenPairs()
     if (Object.keys(bars).length > 0) layers.push(bars)
-    const hintLight = text.hintInk.light
-    const hintDark = text.hintInk.dark
-    // A hand-picked step only paints while the theme does NOT drive that step. The
-    // layers are applied in order and the later one wins, so pushing a hand-picked
-    // colour after the theme's table shadowed it: pressing 跟随 switched the channel
-    // on and the page kept the colour the reader had just typed.
-    const offFor = (channel: ThemeChannel): boolean => !channelOn(theme, channel)
-    if ((hintLight !== '' || hintDark !== '') && offFor('inkTertiary')) {
-      // A missing half means that scheme keeps the palette's own hint ink, so
-      // the pair is completed from it rather than from a guess.
-      const base = inkTokens(this.settings.theme)
-      const fallback = base['--dsw-alias-label-tertiary']
-      layers.push(inkStepTokens('hint', {
-        light: hintLight !== '' ? hintLight : (fallback?.light ?? '#5D7696'),
-        dark: hintDark !== '' ? hintDark : (fallback?.dark ?? '#8399B5'),
-      }))
-    }
-    // The caption is its own colour, not a share of the hint's: they are two sizes
-    // of small text and a reader tuning one does not expect the other to move.
-    const captionLight = text.captionInk.light
-    const captionDark = text.captionInk.dark
-    if ((captionLight !== '' || captionDark !== '') && offFor('inkCaption')) {
-      const base = inkTokens(this.settings.theme)
-      const fallback = base['--dsw-alias-label-caption']
-      layers.push(inkStepTokens('caption', {
-        light: captionLight !== '' ? captionLight : (fallback?.light ?? '#7E93AC'),
-        dark: captionDark !== '' ? captionDark : (fallback?.dark ?? '#6B829F'),
-      }))
-    }
+    // The two step inks are NOT pushed here any more. They are layer-scoped properties
+    // now (see `applyText`), because a hand-picked hint colour used to be a
+    // document-wide token override and therefore reached the rails and the sheets as
+    // well as the conversation. The tree replaced it: the same colour is written on the
+    // layer that owns it, and the tokens are only re-pointed inside that scope.
     this.tokenDisposers = layers.map((layer, index) =>
       this.ctx.theme.overrideTokens(`${OVERRIDE_SOURCE}-${index}`, layer))
   }
@@ -2574,17 +2597,10 @@ export class AquaLayer {
     // family that the browser drops.
     if (text.hintFamily === '') style.removeProperty('--dsh-aqua-hint-family')
     else style.setProperty('--dsh-aqua-hint-family', text.hintFamily)
-    // The conversation's own colour paints only while the theme does not. Its
-    // attribute hangs on a scoped rule that out-ranks the token layer, so leaving it
-    // on under a followed theme kept the hand-picked colour on screen after 跟随 was
-    // pressed — the flag said themed, the page said the old red.
-    const chatCustom = text.chatInk === 'custom' && !channelOn(this.settings.theme, 'ink')
-    document.documentElement.toggleAttribute('data-dsh-aqua-chat-ink', chatCustom)
-    for (const scheme of ['light', 'dark'] as const) {
-      const ink = chatCustom ? chatInkOf(text, scheme) : ''
-      if (ink === '') style.removeProperty(`--dsh-aqua-chat-ink-${scheme}`)
-      else style.setProperty(`--dsh-aqua-chat-ink-${scheme}`, ink)
-    }
+    // The conversation's own colour is the session layer's body role now, so the old
+    // attribute that scoped it is cleared: leaving it would let a property from two
+    // releases ago out-rank the tree.
+    document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')
     // One custom property per region and column; 0 means "follow", which is
     // expressed by REMOVING the property so the stylesheet's fallback (the global
     // custom property) takes over. Writing 0px would be a real, invalid weight.
@@ -2608,6 +2624,34 @@ export class AquaLayer {
       const inkName = `--dsh-aqua-ink-${id}`
       if (ink === '') style.removeProperty(inkName)
       else style.setProperty(inkName, ink)
+    }
+    // The ink tree: one property per layer and role, written only when the tree
+    // resolves to a colour. The window layer's `preset` resolves to the theme's own
+    // ink for that role, so a reader who only chooses a theme writes nothing here and
+    // the palette keeps painting — which is what makes this feature additive rather
+    // than a second thing every install has to configure.
+    //
+    // The two step roles also set a document attribute each. Their stylesheet rules
+    // override `--dsw-alias-label-tertiary` / `-caption`, and those are tokens the
+    // palette itself defines: a rule that overrode them unconditionally would take the
+    // palette's hint ink away from every install, including the ones that never opened
+    // the page. The attributes say "some layer has a colour for this step", so the
+    // overrides only exist while there is something to say.
+    for (const role of INK_ROLE_IDS) {
+      let painted = false
+      for (const layer of INK_LAYER_IDS) {
+        const themed = channelColour(this.settings.theme, ROLE_CHANNEL[role], scheme)
+        const ink = resolveLayerInk(text.layers, layer, role, scheme, themed)
+        const name = layerInkProperty(layer, role)
+        if (ink === '') style.removeProperty(name)
+        else {
+          style.setProperty(name, ink)
+          painted = true
+        }
+      }
+      if (role !== 'body') {
+        document.documentElement.toggleAttribute(`data-dsh-aqua-ink-${role}`, painted)
+      }
     }
   }
 

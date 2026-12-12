@@ -16,6 +16,8 @@ import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
 import { REGION_WEIGHT_STOPS, TEXT_DEFAULTS } from './text-tuning.ts'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
+import type { InkLayer } from './ink-tree.ts'
+import { LayerRoles } from './layer-ink.tsx'
 import { channelOn } from './theme-preset.ts'
 import { SideSheet } from './side-sheet.tsx'
 import { ColourRow } from './AquaControls.tsx'
@@ -46,6 +48,20 @@ function CloseIcon(): ReactElement {
 
 /** The two weight columns. `ink` is not one of them. */
 type WeightColumn = keyof Omit<RegionWeight, 'ink'>
+
+/**
+ * The layer whose roles a pane also edits, when it has one.
+ *
+ * Only the two rails get this: a rail is a LAYER of the window (`sidebar`,
+ * `rightbar`), so its pane shows both what the rail does as a whole and what one pane
+ * inside it does. The header, the composer and the environment card are panes of the
+ * conversation layer, and that layer's own editor is the session pane — repeating it
+ * here would be three copies of one control set.
+ */
+const PANE_LAYER: Partial<Record<InkRegion, InkLayer>> = {
+  sidebar: 'sidebar',
+  rightbar: 'rightbar',
+}
 
 /**
  * Render one pane's text settings.
@@ -137,6 +153,10 @@ export function InkPane(props: InkPaneProps): ReactElement {
             </button>
           )}
         </section>
+        {/* A rail is also a LAYER, so its pane carries the layer's three roles under
+            the pane's own ink. Two depths in one sheet, in the order they apply: the
+            layer paints first, the pane's own colour out-ranks it. */}
+        {PANE_LAYER[id] !== undefined && <LayerRoles {...props} layer={PANE_LAYER[id] as InkLayer} />}
       </div>
     </SideSheet>
   )

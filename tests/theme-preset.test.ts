@@ -176,7 +176,7 @@ describe('per-pane ink', () => {
   it('preserves the manual colour: the layer prefers the preset and keeps both', () => {
     expect(layer).toContain('const themed = regionInkOf(this.settings.theme, id, scheme)')
     expect(layer).toContain("const ink = themed !== '' ? themed : record.ink[scheme]")
-    expect(css).toContain('var(--dsh-aqua-ink-sidebar, inherit)')
+    expect(css).toContain('var(--dsh-aqua-ink-sidebar, var(--dsh-aqua-ink-sidebar-body, inherit))')
   })
 })
 
@@ -246,7 +246,10 @@ describe('the ink tokens', () => {
   })
 
   it('is registered as a token layer, above the skin and below the hand-picked palette', () => {
-    expect(layer).toContain('inkTokens(this.settings.theme)')
+    // One layer, applied after the skin's own table so a preset can override it. The
+    // hand-picked layer-scoped colours come later still, on their own properties.
+    expect(layer).toContain('const ink = inkTokens(theme)')
+    expect(layer).toContain('const layers: ThemeTokenOverrides[] = [AQUA_TOKEN_OVERRIDES]')
   })
 })
 

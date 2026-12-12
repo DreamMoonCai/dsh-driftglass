@@ -30,6 +30,8 @@ import { TextPage } from './text-page.tsx'
 import { InkPane } from './ink-pane.tsx'
 import { ThemePage } from './theme-page.tsx'
 import { SessionPane } from './session-pane.tsx'
+import { LayerPane } from './layer-pane.tsx'
+import { INK_LAYER_HINT, INK_LAYER_IDS as INK_LAYERS, type InkLayer } from './ink-tree.ts'
 import { regionHintKey, regionLabelKey } from './ui-map.tsx'
 import { loadPageTab, loadPaneOpen, savePageTab, savePaneOpen } from './page-state.ts'
 import css from './page.module.css'
@@ -60,6 +62,8 @@ export interface AquaPageActions {
   openInkPane: (id: InkRegion) => void
   /** Open the conversation layer's own text settings. */
   openSessionPane: () => void
+  /** Open one ink layer's text settings. */
+  openLayerPane: (id: InkLayer) => void
 }
 
 /** One page in the tab strip. */
@@ -169,6 +173,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openLibrary: () => { setPane('library') },
     openInkPane: (id) => { setPane(`ink:${id}`) },
     openSessionPane: () => { setPane('session') },
+    openLayerPane: (id) => { setPane(`layer:${id}`) },
   }
   const closePane = (): void => { setPane(null) }
 
@@ -304,6 +309,19 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
           {/* The conversation layer's own settings. Not a region pane: the layer is
               the thing the three session panes sit on, so it has its own body. */}
           <SessionPane {...props} open={pane === 'session'} onClose={closePane} />
+          {/* The four ink layers, outermost first. Their bodies are the same shape;
+              only the layer they read and the copy differ. The window layer's editor
+              hides 跟随上层, because there is nothing above it to follow. */}
+          {INK_LAYERS.map(layer => (
+            <LayerPane
+              key={layer}
+              {...props}
+              layer={layer}
+              open={pane === `layer:${layer}`}
+              onClose={closePane}
+              hint={t(INK_LAYER_HINT[layer] as AquaLocaleKey)}
+            />
+          ))}
           {/* The backdrop library shares the rail: it is the same kind of
               side panel as a region's settings, and a modal would block the
               preview it is choosing for. */}

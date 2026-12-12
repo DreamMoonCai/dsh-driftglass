@@ -1,0 +1,240 @@
+/**
+ * The ink tree: which layer owns the colour of the text inside it.
+ *
+ * A colour set for "the window" and a colour set for "the left rail" are the same
+ * question asked at two depths, and before this module the two were answered by two
+ * unrelated mechanisms: a document-wide token for the global pair, and a per-pane
+ * custom property for a rail. So a reader could give the rail a colour, then give
+ * the window a colour, and watch the rail keep the first one with no way to say
+ * "this rail follows the window again".
+ *
+ * The fix is to make the depth explicit. Four layers stack over the window:
+ *
+ *   window                    the whole window, outermost, has no parent
+ *   ├── session               the conversation: title row, transcript, composer
+ *   ├── sidebar               the left rail
+ *   └── rightbar              the workbench card
+ *
+ * Each layer answers three text roles — body, hint, caption — and each role has a
+ * source: `inherit` (follow the parent layer), `preset` (take the theme's ink for
+ * that role) or `custom` (a colour of its own). `inherit` is what makes the tree
+ * worth having: the outermost layer IS the global setting, so a child that follows
+ * it moves when the window moves without being touched.
+ *
+ * The panes inside a layer (the header, the composer, the environment card) keep
+ * their own per-pane ink on the text page. Two controls on two different depths is
+ * not a duplication: one says what the layer's text looks like, the other says what
+ * one pane does differently from its layer.
+ *
+ * The outermost layer is called `window` and not `viewer` on purpose: `viewer` is
+ * already the image viewer's press region, and two meanings for one word is how a
+ * reader ends up tuning the picture viewer when they meant the whole app.
+ */
+import type { EffectScheme } from './effect-tuning.ts'
+
+/** The text roles a layer can recolour. */
+export type InkRole = 'body' | 'hint' | 'caption'
+
+/** Every role, in the order the editors list them. */
+export const INK_ROLE_IDS: readonly InkRole[] = ['body', 'hint', 'caption']
+
+/** The layers, outermost first. */
+export type InkLayer = 'window' | 'session' | 'sidebar' | 'rightbar'
+
+/** Every layer, in the order the editors list them. */
+export const INK_LAYER_IDS: readonly InkLayer[] = ['window', 'session', 'sidebar', 'rightbar']
+
+/**
+ * What each layer sits inside.
+ *
+ * `window` is `null` on purpose: it is the outermost layer, so it has nothing to
+ * follow and its own settings ARE the global ones. That is also why its editor
+ * hides the 跟随上层 option rather than offering a control that cannot apply.
+ */
+export const INK_LAYER_PARENT: Readonly<Record<InkLayer, InkLayer | null>> = {
+  window: null,
+  session: 'window',
+  sidebar: 'window',
+  rightbar: 'window',
+}
+
+/**
+ * Where a role's colour comes from.
+ *
+ * `inherit` — the parent layer's colour for the same role, all the way out to the
+ * window layer and then to the palette.
+ * `preset`  — the theme's ink for that role, ignoring the layer above.
+ * `custom`  — this layer's own colour for that role.
+ */
+export type InkMode = 'inherit' | 'preset' | 'custom'
+
+/** One role of one layer. */
+export interface RoleInk {
+  /** Where the colour comes from. */
+  mode: InkMode
+  /** The colour, when the mode is `custom`; '' means the palette's own. */
+  light: string
+  /** The same, for the dark board. */
+  dark: string
+}
+
+/** One layer: three roles, each with its own source. */
+export type LayerInk = Record<InkRole, RoleInk>
+
+/** Nothing overridden anywhere: every layer follows the one above it. */
+export function layerInkDefaults(layer: InkLayer): LayerInk {
+  // The window layer has no parent, so its default is the theme rather than an
+  // inheritance that would resolve to nothing.
+  const mode: InkMode = INK_LAYER_PARENT[layer] === null ? 'preset' : 'inherit'
+  const role = (): RoleInk => ({ mode, light: '', dark: '' })
+  return { body: role(), hint: role(), caption: role() }
+}
+
+/** Every layer at its shipped setting. */
+export const INK_LAYERS_DEFAULTS: Readonly<Record<InkLayer, LayerInk>> = {
+  window: layerInkDefaults('window'),
+  session: layerInkDefaults('session'),
+  sidebar: layerInkDefaults('sidebar'),
+  rightbar: layerInkDefaults('rightbar'),
+}
+
+/** The colour input's format, and the only one a stored value may take. */
+const COLOUR = /^#[0-9a-fA-F]{6}$/
+
+/**
+ * Read one stored layer, clamped and defaulted.
+ *
+ * A role stored before this module existed has no record at all, which has to come
+ * back as the layer's default rather than as `undefined`: the editor reads all three
+ * roles unconditionally.
+ * @param layer - which layer the record belongs to.
+ * @param stored - whatever came out of storage.
+ * @returns a complete layer.
+ */
+export function normaliseLayerInk(layer: InkLayer, stored: unknown): LayerInk {
+  const base = layerInkDefaults(layer)
+  const record = (stored ?? {}) as Partial<Record<InkRole, Partial<RoleInk>>>
+  const colour = (value: unknown): string => (typeof value === 'string' && COLOUR.test(value) ? value : '')
+  const role = (id: InkRole): RoleInk => {
+    const raw = record[id] ?? {}
+    // The window layer cannot inherit, so a stored `inherit` there is read as the
+    // theme: leaving it would offer a source the editor never shows.
+    const fallback = base[id].mode
+    const mode: InkMode = raw.mode === 'preset' || raw.mode === 'custom'
+      ? raw.mode
+      : raw.mode === 'inherit' && INK_LAYER_PARENT[layer] !== null
+        ? 'inherit'
+        : fallback
+    return { mode, light: colour(raw.light), dark: colour(raw.dark) }
+  }
+  return { body: role('body'), hint: role('hint'), caption: role('caption') }
+}
+
+/** Every layer, read from storage in one pass. */
+export function normaliseLayers(stored: unknown): Record<InkLayer, LayerInk> {
+  const record = (stored ?? {}) as Partial<Record<InkLayer, unknown>>
+  const out = {} as Record<InkLayer, LayerInk>
+  for (const id of INK_LAYER_IDS) out[id] = normaliseLayerInk(id, record[id])
+  return out
+}
+
+/**
+ * The colour a layer paints one role in, resolved through the tree.
+ *
+ * Returns '' when nothing should be written, which is the common case and has to
+ * stay cheap: every layer at `inherit` resolves through its parent, and a window
+ * layer left at `preset` with the theme's ink channel off resolves to '' as well, so
+ * a reader who never opened this page gets exactly the palette the skin shipped with.
+ * @param layers - every layer's stored setting.
+ * @param layer - the layer being resolved.
+ * @param role - which text role.
+ * @param scheme - the board on screen.
+ * @param themed - the theme's colour for that role, or '' when its channel is off.
+ * @returns a colour, or '' to leave the palette alone.
+ */
+export function resolveLayerInk(
+  layers: Record<InkLayer, LayerInk>,
+  layer: InkLayer,
+  role: InkRole,
+  scheme: EffectScheme,
+  themed: string,
+): string {
+  // Walked rather than recursed on purpose: a stored record is user data, and a
+  // cycle written by hand (or by a future migration) would hang the paint.
+  let current: InkLayer | null = layer
+  for (let depth = 0; depth < INK_LAYER_IDS.length && current !== null; depth += 1) {
+    const ink = layers[current]?.[role]
+    if (ink === undefined) return ''
+    if (ink.mode === 'custom') return scheme === 'dark' ? ink.dark : ink.light
+    if (ink.mode === 'preset') return themed
+    current = INK_LAYER_PARENT[current]
+  }
+  return ''
+}
+
+/** How a layer is named in the editor, as a locale key. */
+export const INK_LAYER_LABEL: Readonly<Record<InkLayer, string>> = {
+  window: 'aqua.inkLayerWindow',
+  session: 'aqua.inkLayerSession',
+  sidebar: 'aqua.inkLayerSidebar',
+  rightbar: 'aqua.inkLayerRightbar',
+}
+
+/** One line under each layer's name, as a locale key. */
+export const INK_LAYER_HINT: Readonly<Record<InkLayer, string>> = {
+  window: 'aqua.inkWindowHint',
+  session: 'aqua.sessionPaneHint',
+  sidebar: 'aqua.inkLayerSidebarHint',
+  rightbar: 'aqua.inkLayerRightbarHint',
+}
+
+/** The role names, as locale keys. */
+export const INK_ROLE_LABEL: Readonly<Record<InkRole, string>> = {
+  body: 'aqua.inkRoleBody',
+  hint: 'aqua.inkRoleHint',
+  caption: 'aqua.inkRoleCaption',
+}
+
+/** One line under each role, as locale keys. */
+export const INK_ROLE_HINT: Readonly<Record<InkRole, string>> = {
+  body: 'aqua.inkRoleBodyHint',
+  hint: 'aqua.inkRoleHintHint',
+  caption: 'aqua.inkRoleCaptionHint',
+}
+
+/**
+ * The three sources, as locale keys.
+ *
+ * The order is the order of the buttons: the nearest source first, because that is
+ * the one most readers keep.
+ */
+export const INK_MODE_IDS: readonly InkMode[] = ['inherit', 'preset', 'custom']
+
+/** One source's name, as a locale key. */
+export const INK_MODE_LABEL: Readonly<Record<InkMode, string>> = {
+  inherit: 'aqua.inkModeInherit',
+  preset: 'aqua.inkModePreset',
+  custom: 'aqua.inkModeCustom',
+}
+
+/** One source's one-line explanation, as a locale key. */
+export const INK_MODE_HINT: Readonly<Record<InkMode, string>> = {
+  inherit: 'aqua.inkModeInheritHint',
+  preset: 'aqua.inkModePresetHint',
+  custom: 'aqua.inkModeCustomHint',
+}
+
+/**
+ * Which custom property carries one role of one layer.
+ *
+ * Two properties, one per scheme, and the layer writes only the active half. That is
+ * the same shape the conversation's single ink already used, and for the same
+ * reason: a property resolved for the light board is the wrong ink on the dark one,
+ * and rewriting all of them on every scheme change is a repaint nobody asked for.
+ * @param layer - which layer.
+ * @param role - which role.
+ * @returns the property name, without the scheme suffix.
+ */
+export function layerInkProperty(layer: InkLayer, role: InkRole): string {
+  return `--dsh-aqua-ink-${layer}-${role}`
+}

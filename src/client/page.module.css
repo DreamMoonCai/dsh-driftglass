@@ -1732,6 +1732,37 @@
   pointer-events: none;
 }
 
+/* The window layer: a dashed band around the whole frame, painted under the panes.
+   Only its border is visible, because a filled block would cover the window it is
+   meant to represent — the same reason the layer is behind the panes in the app. */
+.uiMapWindow {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px dashed rgba(19, 45, 83, 0.28);
+  background: transparent;
+  color: rgba(22, 33, 51, 0.62);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.uiMapWindow:hover {
+  border-color: rgba(19, 45, 83, 0.5);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapWindow {
+  border-color: rgba(148, 180, 220, 0.3);
+  color: color-mix(in srgb, var(--dsw-alias-label-primary, rgb(226 238 252)) 66%, transparent);
+}
+
+:global(body[data-ds-dark-theme]) .uiMapWindow:hover {
+  border-color: rgba(180, 210, 250, 0.55);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(52 74 104)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
 :global(body[data-ds-dark-theme]) .uiMapSession {
   border-color: rgba(148, 180, 220, 0.22);
   background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(52 74 104)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
@@ -1741,6 +1772,16 @@
 :global(body[data-ds-dark-theme]) .uiMapSession:hover {
   border-color: rgba(180, 210, 250, 0.5);
   background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(72 100 136)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.uiMapWindowLabel {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* The transcript, between the rails and above the composer. */
@@ -3384,6 +3425,14 @@
 
   :global(body[data-ds-dark-theme]) .uiMapSession {
     border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 22%, transparent);
+  }
+
+  .uiMapWindow {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 28%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .uiMapWindow {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 30%, transparent);
   }
 
   .uiMapBlock:hover {

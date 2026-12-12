@@ -5034,7 +5034,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-sidebar, inherit);
+  color: var(--dsh-aqua-ink-sidebar, var(--dsh-aqua-ink-sidebar-body, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5047,7 +5047,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-rightbar, inherit);
+  color: var(--dsh-aqua-ink-rightbar, var(--dsh-aqua-ink-rightbar-body, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='rightbar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5060,7 +5060,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-composer, inherit);
+  color: var(--dsh-aqua-ink-composer, var(--dsh-aqua-ink-session-body, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5073,7 +5073,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-header, inherit);
+  color: var(--dsh-aqua-ink-header, var(--dsh-aqua-ink-session-body, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5112,6 +5112,73 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-aqua] [data-dsh-aqua-region='viewer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
   font-weight: var(--dsh-aqua-wh-viewer, var(--dsh-aqua-weight-heading, 600));
+}
+
+/* ---------- The ink tree: four layers, three roles each.
+
+   The body role of each layer is a plain `color`, so it needs no gate: the custom
+   property is removed when the layer follows, and `inherit` is what the fallback
+   says. The two step roles are TOKEN overrides, and those DO need one. Hint and
+   caption text is painted by the host's own rules off `--dsw-alias-label-tertiary`
+   and `-caption`; writing those tokens on `body` with a fallback of `inherit` would
+   replace the palette's hint ink with the value of the very token being defined, for
+   every install, whether or not a colour was ever picked. So they hang off attributes
+   that say "at least one layer has a step colour of its own", and inside them each
+   layer reads its own property with NO fallback: a layer with no colour resolves to
+   the guaranteed-invalid value, which for a custom property behaves as inherit, and
+   the rail picks up the window's hint colour the way the tree says it should.
+
+   The scopes are the layers: the conversation is the transcript, the title row and
+   the composer (the environment card is its own pane and is NOT part of it), and the
+   rails are the columns. The window layer is `body`, which is also what every pane
+   inherits from before its own colour applies. */
+
+[data-dsh-aqua] body {
+  color: var(--dsh-aqua-ink-window-body, inherit);
+}
+
+[data-dsh-aqua] [data-conversation-scroll] {
+  color: var(--dsh-aqua-ink-session-body, inherit);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-hint] body {
+  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-window-hint);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-hint] :is(
+  [data-conversation-scroll],
+  [data-dsh-aqua-region='header'],
+  [data-dsh-inputbar]
+) {
+  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-session-hint);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-hint] [class*='sidebarCol'] {
+  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-sidebar-hint);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-details] {
+  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-rightbar-hint);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-caption] body {
+  --dsw-alias-label-caption: var(--dsh-aqua-ink-window-caption);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-caption] :is(
+  [data-conversation-scroll],
+  [data-dsh-aqua-region='header'],
+  [data-dsh-inputbar]
+) {
+  --dsw-alias-label-caption: var(--dsh-aqua-ink-session-caption);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-caption] [class*='sidebarCol'] {
+  --dsw-alias-label-caption: var(--dsh-aqua-ink-sidebar-caption);
+}
+
+[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-details] {
+  --dsw-alias-label-caption: var(--dsh-aqua-ink-rightbar-caption);
 }
 
 /* ---------- The conversation's own ink.

@@ -15,6 +15,7 @@ import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { FontSections } from './font-page.tsx'
 import { UiMapSection, regionLabelKey } from './ui-map.tsx'
+import { INK_LAYER_LABEL } from './ink-tree.ts'
 import type { AquaPageActions } from './panel-page.tsx'
 import css from './page.module.css'
 
@@ -42,6 +43,8 @@ export function TextPage(props: AquaPageComponentProps & { pageActions: AquaPage
           onPick={pageActions.openInkPane}
           onPickSession={pageActions.openSessionPane}
           sessionLabel={t('aqua.regionSession')}
+          onPickLayer={pageActions.openLayerPane}
+          layerLabel={(id) => t(INK_LAYER_LABEL[id] as AquaLocaleKey)}
         />
       </section>
 

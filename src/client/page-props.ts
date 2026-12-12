@@ -14,6 +14,7 @@ import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { PressRegion, RegionMode } from './region-tuning.ts'
 import type { FontRole, ImportedFont, WeightRole } from './typography.ts'
 import type { InkRegion, RegionWeight, TextSettings } from './text-tuning.ts'
+import type { InkLayer, InkMode, InkRole } from './ink-tree.ts'
 import type { ThemeChannel } from './theme-preset.ts'
 import type { MediaEntry, MediaKind, MediaLibrary } from './media-library.ts'
 
@@ -87,18 +88,14 @@ export interface AquaPageInjected {
   setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
-  /** Give the conversation its own ink, or hand it back to the palette. */
-  setChatInk: (mode: TextSettings['chatInk']) => void
-  /** Set the conversation ink for one scheme. */
-  setChatInkColour: (value: string, scheme: EffectScheme) => void
-  /** Give the small copy its own ink ('' follows the palette). */
-  setHintInk: (value: string, scheme: EffectScheme) => void
-  /** Set the note and footnote ink, or '' to follow the palette. */
-  setCaptionInk: (value: string, scheme: EffectScheme) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
   /** Give one region its own ink ('' follows the palette). */
   setRegionInk: (id: InkRegion, value: string, scheme: EffectScheme) => void
+  /** Choose where one role of one layer takes its ink. */
+  setLayerInkMode: (layer: InkLayer, role: InkRole, mode: InkMode) => void
+  /** Give one role of one layer a colour of its own. */
+  setLayerInkColour: (layer: InkLayer, role: InkRole, value: string, scheme: EffectScheme) => void
   /** Choose the theme preset ('' for none). */
   setThemePreset: (id: string) => void
   /** Switch one of the preset's channels on or off. */

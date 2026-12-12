@@ -1,24 +1,25 @@
 /**
- * The conversation's own text settings: ink, the two small sizes, leading.
+ * The conversation layer's own text settings.
  *
- * These controls are not a pane of the window the way a rail or the composer is.
- * They are the conversation as a whole — the title, the bubbles, the composer and
- * the environment card all sit inside it — so they belong on one layer behind
- * those panes, and the window map is where that layer is visible.
+ * The conversation is not a pane of the window the way a rail or the composer is: the
+ * title row, the transcript and the composer all sit inside it. So it is one of the
+ * four ink layers, and this pane shows that layer's three roles plus the two knobs
+ * only a layer with prose can use — the small copy's family and the line rhythm.
  *
- * The rule this page follows is the theme page's rule: EVERY colour is one row with
- * one follow button, and that button is the same flag as the matching channel on the
- * theme page. There is no switch here that governs several colours at once — the
- * only thing with that shape is the theme page's text master, which lives there and
- * is not repeated here.
+ * The single 会话字色 row that used to live here is gone, folded into the body role.
+ * It had the wrong reach: its switch was the theme's document-wide ink channel, so
+ * pressing 取消跟随 recoloured the rails and every sheet as well, while the row said
+ * 会话. The body role writes a property scoped to the conversation, so the control now
+ * does what its name says — and it gained the two small roles on the way, which the
+ * old row could not express at all.
  */
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { LINE_HEIGHT, clampLineHeight } from './text-tuning.ts'
 import { TEXT_FONT_PRESETS } from './typography.ts'
-import { channelOn } from './theme-preset.ts'
-import { ColourRow, Knob } from './AquaControls.tsx'
+import { LayerRoles } from './layer-ink.tsx'
+import { Knob } from './AquaControls.tsx'
 import { SideSheet } from './side-sheet.tsx'
 import css from './page.module.css'
 
@@ -45,26 +46,14 @@ function CloseIcon(): ReactElement {
  * @returns the pane.
  */
 export function SessionPane(props: SessionPaneProps): ReactElement {
-  const {
-    t, useStore, open, onClose,
-    setChatInk, setChatInkColour, setHintInk, setCaptionInk, setLineHeight, setHintFamily,
-    setThemeChannel,
-  } = props
+  const { t, useStore, open, onClose, setLineHeight, setHintFamily } = props
   const text = useStore(s => s.text)
-  const dark = useStore(s => s.dark)
-  const theme = useStore(s => s.theme)
-  const scheme = dark ? 'dark' : 'light'
-  // The theme's text master decides whether ANY of these colours are themed. Each
-  // row below then decides its own colour through its own channel — that is the
-  // whole point of the split, and why this pane reads five flags rather than one.
-  const masterOn = channelOn(theme, 'ink')
-  const hasTheme = theme.preset !== ''
 
   return (
-    <SideSheet open={open} onClose={onClose} label={t('aqua.regionSession')}>
+    <SideSheet open={open} onClose={onClose} label={t('aqua.inkLayerSession')}>
       <div className={css.paneHead}>
         <div className={css.cardHeadText}>
-          <div className={css.sectionTitle}>{t('aqua.regionSession')}</div>
+          <div className={css.sectionTitle}>{t('aqua.inkLayerSession')}</div>
           <div className={css.sectionHint}>{t('aqua.sessionPaneHint')}</div>
         </div>
         <button type="button" className={css.paneClose} aria-label={t('aqua.paneClose')} onClick={onClose}>
@@ -72,57 +61,11 @@ export function SessionPane(props: SessionPaneProps): ReactElement {
         </button>
       </div>
 
-      <div className={css.paneSection}>
+      <div className={css.paneSection} aria-label={t('aqua.inkLayerSession')}>
+        <LayerRoles {...props} layer="session" />
+
         <section className={css.paneCard} data-dsh-theme-card>
-          <div className={css.sectionTitle}>{t('aqua.inkChat')}</div>
-          <div className={css.sectionHint}>
-            {hasTheme ? t('aqua.inkRowHint') : t('aqua.followNeedsTheme')}
-          </div>
-
-          {/* One row per colour. The body ink, the two small sizes and the link are
-              four colours and four switches; binding them to one master is what made
-              a click on 取消跟随 take four colours away at once.
-
-              This row's switch is the conversation's OWN. It used to be the theme's
-              ink channel, so 取消跟随 here recoloured the rails, the composer and the
-              sheets with it — a control that says 会话 and reaches the whole window.
-              The theme's ink channel stays on the theme page, where it is named for
-              what it does. */}
-          <ColourRow
-            label={t(scheme === 'dark' ? 'aqua.inkChatDark' : 'aqua.inkChatLight')}
-            value={scheme === 'dark' ? text.chatInkDark : text.chatInkLight}
-            following={text.chatInk !== 'custom'}
-            onChange={(value) => { setChatInkColour(value, scheme) }}
-            onToggleFollow={() => { setChatInk(text.chatInk === 'custom' ? 'follow' : 'custom') }}
-            followable
-            followingLabel={t('aqua.unfollowTheme')}
-            followingOffLabel={t('aqua.followTheme')}
-          />
-
-          <ColourRow
-            label={t('aqua.inkHint')}
-            value={text.hintInk[scheme] === '' ? '#808080' : text.hintInk[scheme]}
-            following={channelOn(theme, 'inkTertiary')}
-            onChange={(value) => { setHintInk(value, scheme) }}
-            onToggleFollow={() => { setThemeChannel('inkTertiary', !channelOn(theme, 'inkTertiary')) }}
-            followable={hasTheme && masterOn}
-            followingLabel={t('aqua.unfollowTheme')}
-            followingOffLabel={t('aqua.followTheme')}
-            hint={t('aqua.inkHintHint')}
-          />
-
-          <ColourRow
-            label={t('aqua.inkCaption')}
-            value={text.captionInk[scheme] === '' ? '#8A8A8A' : text.captionInk[scheme]}
-            following={channelOn(theme, 'inkCaption')}
-            onChange={(value) => { setCaptionInk(value, scheme) }}
-            onToggleFollow={() => { setThemeChannel('inkCaption', !channelOn(theme, 'inkCaption')) }}
-            followable={hasTheme && masterOn}
-            followingLabel={t('aqua.unfollowTheme')}
-            followingOffLabel={t('aqua.followTheme')}
-            hint={t('aqua.inkCaptionHint')}
-          />
-
+          <div className={css.sectionTitle}>{t('aqua.inkHintFont')}</div>
           <label className={css.inkRow}>
             <span className={css.inkLabel}>{t('aqua.inkHintFont')}</span>
             <select

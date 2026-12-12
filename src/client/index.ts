@@ -231,28 +231,20 @@ export function apply(ctx: ClientContext): void {
         layer.setHintOpacity(value, scheme)
         sync()
       },
-      setChatInk: (mode) => {
-        layer.setChatInk(mode)
-        sync()
-      },
-      setChatInkColour: (value, scheme) => {
-        layer.setChatInkColour(value, scheme)
-        sync()
-      },
-      setHintInk: (value, scheme) => {
-        layer.setHintInk(value, scheme)
-        sync()
-      },
-      setCaptionInk: (value, scheme) => {
-        layer.setCaptionInk(value, scheme)
-        sync()
-      },
       setRegionWeight: (id, column, value) => {
         layer.setRegionWeight(id, column, value)
         sync()
       },
       setRegionInk: (id, value, scheme) => {
         layer.setRegionInk(id, value, scheme)
+        sync()
+      },
+      setLayerInkMode: (layerId, role, mode) => {
+        layer.setLayerInkMode(layerId, role, mode)
+        sync()
+      },
+      setLayerInkColour: (layerId, role, value, scheme) => {
+        layer.setLayerInkColour(layerId, role, value, scheme)
         sync()
       },
       setLineHeight: (value) => {
