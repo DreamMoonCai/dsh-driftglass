@@ -348,20 +348,18 @@ export function normaliseTheme(stored: unknown): ThemeSettings {
 /**
  * Whether a channel is currently painted by the preset.
  *
- * A child channel needs its master too: the master is "the theme owns text
- * colour", and a step switched on under a master that is off would be a colour
- * nothing reads. That relationship is the only place a switch governs more than
- * its own colour, and it governs only the question of whether text is themed at
- * all — never which colour a step takes.
+ * One switch, one colour — including the text steps. The master used to gate its
+ * children, which read as a convenience and behaved as a trap: pressing 取消跟随 on
+ * the body ink switched the two small sizes off with it, and the pane showed three
+ * unfollowed rows from one click. The indentation says where the steps belong; the
+ * flag says what each one does, and it does only its own.
  * @param settings - the stored theme settings.
  * @param channel - which channel.
  * @returns true when the preset drives it.
  */
 export function channelOn(settings: ThemeSettings, channel: ThemeChannel): boolean {
   if (settings.preset === '') return false
-  if (settings.channels[channel] === false) return false
-  const master = masterOf(channel)
-  return master === null ? true : settings.channels[master] !== false
+  return settings.channels[channel] !== false
 }
 
 /**

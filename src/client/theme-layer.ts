@@ -2414,7 +2414,12 @@ export class AquaLayer {
     if (Object.keys(bars).length > 0) layers.push(bars)
     const hintLight = text.hintInk.light
     const hintDark = text.hintInk.dark
-    if (hintLight !== '' || hintDark !== '') {
+    // A hand-picked step only paints while the theme does NOT drive that step. The
+    // layers are applied in order and the later one wins, so pushing a hand-picked
+    // colour after the theme's table shadowed it: pressing 跟随 switched the channel
+    // on and the page kept the colour the reader had just typed.
+    const offFor = (channel: ThemeChannel): boolean => !channelOn(theme, channel)
+    if ((hintLight !== '' || hintDark !== '') && offFor('inkTertiary')) {
       // A missing half means that scheme keeps the palette's own hint ink, so
       // the pair is completed from it rather than from a guess.
       const base = inkTokens(this.settings.theme)
@@ -2428,7 +2433,7 @@ export class AquaLayer {
     // of small text and a reader tuning one does not expect the other to move.
     const captionLight = text.captionInk.light
     const captionDark = text.captionInk.dark
-    if (captionLight !== '' || captionDark !== '') {
+    if ((captionLight !== '' || captionDark !== '') && offFor('inkCaption')) {
       const base = inkTokens(this.settings.theme)
       const fallback = base['--dsw-alias-label-caption']
       layers.push(inkStepTokens('caption', {
@@ -2475,9 +2480,14 @@ export class AquaLayer {
     // family that the browser drops.
     if (text.hintFamily === '') style.removeProperty('--dsh-aqua-hint-family')
     else style.setProperty('--dsh-aqua-hint-family', text.hintFamily)
-    document.documentElement.toggleAttribute('data-dsh-aqua-chat-ink', text.chatInk === 'custom')
+    // The conversation's own colour paints only while the theme does not. Its
+    // attribute hangs on a scoped rule that out-ranks the token layer, so leaving it
+    // on under a followed theme kept the hand-picked colour on screen after 跟随 was
+    // pressed — the flag said themed, the page said the old red.
+    const chatCustom = text.chatInk === 'custom' && !channelOn(this.settings.theme, 'ink')
+    document.documentElement.toggleAttribute('data-dsh-aqua-chat-ink', chatCustom)
     for (const scheme of ['light', 'dark'] as const) {
-      const ink = chatInkOf(text, scheme)
+      const ink = chatCustom ? chatInkOf(text, scheme) : ''
       if (ink === '') style.removeProperty(`--dsh-aqua-chat-ink-${scheme}`)
       else style.setProperty(`--dsh-aqua-chat-ink-${scheme}`, ink)
     }

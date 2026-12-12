@@ -181,13 +181,16 @@ describe('per-pane ink', () => {
 })
 
 describe('the ink tokens', () => {
-  it('writes nothing while the text master is off', () => {
-    // One master, four steps: with the master off no step paints, even one left on,
-    // because a step on under a master that is off would be a colour nothing reads.
-    const off = inkTokens({
+  it('gives the body ink its own switch, and leaves the steps alone', () => {
+    // One switch, one colour. The master used to gate its children, so pressing
+    // 取消跟随 on the body ink switched the two small sizes off with it — three rows
+    // from one click, which is exactly what the split was meant to prevent.
+    const noBody = inkTokens({
       preset: 'navy', channels: { ...allOn('navy'), ink: false }, regions: THEME_DEFAULTS.regions,
     })
-    expect(off).toEqual({})
+    expect(noBody['--dsw-alias-label-primary']).toBeUndefined()
+    expect(noBody['--dsw-alias-label-tertiary']).toBeDefined()
+    // And no theme at all still writes nothing: there is no colour to write.
     expect(inkTokens(THEME_DEFAULTS)).toEqual({})
   })
 
