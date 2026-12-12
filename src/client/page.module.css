@@ -1275,6 +1275,18 @@
   gap: 3px;
 }
 
+/* The same box as `.number`, as a readout rather than a field.
+ *
+ * A stepped knob can only land on values the axis actually has, so a number the
+ * reader can type into is a number the control snaps away from. The box stays so
+ * the row keeps the shape the continuous knobs have. */
+.numberValue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+
 .number {
   width: 54px;
   height: 26px;

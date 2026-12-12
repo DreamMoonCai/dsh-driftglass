@@ -130,13 +130,21 @@ describe('the page', () => {
     expect(textPage).toContain('<FontSections {...props} />')
   })
 
-  it('keeps the size, weight and strength cards off this page', () => {
-    // Every size, every weight and the ink strength are fields of a text role's own card
-    // on the 文字 page. A second copy here could show a number the sheet never reads.
-    expect(page).not.toContain('setFontSize(role, value)')
-    expect(page).not.toContain('setWeight(role, clampWeight(value, spec), scheme)')
-    expect(page).not.toContain('setHintOpacity')
-    expect(page).not.toContain('hintOpacity')
+  it('keeps the size card on the host values, and the weight card off the ink tree', () => {
+    // The sizes are the host's own: the card calls `setFontSize` and the store mirrors
+    // what the host answered, so 设置 → 外观 and this page are one value. A role's own
+    // card on the 文字 page carries a SIZE too, and that one is the role's — a heading
+    // cannot be made larger than its prose by a document-wide number.
+    expect(page).toContain('setFontSize(role, value)')
+    expect(page).toContain('FONT_SIZE_SPECS')
+    // The weights are sliders over the six stops a face has, not dropdowns: a reader
+    // has to be able to see where the stops are.
+    expect(page).toContain('<StopKnob')
+    expect(page).toContain('weightStops(spec)')
+    expect(page).toContain('setWeight(role, clampWeight(value, spec), scheme)')
+    // And the one knob that belongs to no single role.
+    expect(page).toContain('setHintOpacity')
+    expect(page).toContain('HINT_OPACITY')
   })
 
   it('says why an import failed instead of swallowing it', () => {

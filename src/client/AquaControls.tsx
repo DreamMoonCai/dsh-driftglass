@@ -86,28 +86,87 @@ export function Knob({ label, value, min, max, step, unit, onChange, disabled = 
  * ones between them exist, and dragging there produces a value the face cannot
  * show. The stops are printed under the track so the reader can see where they
  * are instead of discovering them by landing on one.
+ *
+ * The track runs over the INDEX of the stop list, not over the values. Several of
+ * these axes have a sentinel that is not on the scale at all — `0` means "the
+ * palette's own" for a role's weight, size and strength — and no arithmetic step can
+ * reach that from 300. Walking the list is the only mapping that can.
  */
-export interface StopKnobProps extends KnobProps {
+export interface StopKnobProps {
+  label: string
+  /** The value in force. A value outside `stops` parks the track at the first one. */
+  value: number
   /** Every reachable value, in order. */
   stops: readonly number[]
+  unit: string
+  /** What each stop reads as, in place of its number. */
+  labels?: readonly string[]
+  /**
+   * Whether to print the stop row under the track.
+   *
+   * Six weights are worth labelling — the reader can see the six the face has. A
+   * fourteen-step size axis is not: the row would be wider than the card and the
+   * numbers would overlap, so it keeps the slider and the readout only.
+   */
+  ticks?: boolean
+  onChange: (value: number) => void
+  disabled?: boolean
 }
 
 /** Render a stepped knob row. */
-export function StopKnob({ stops, ...knob }: StopKnobProps) {
-  const active = stops.indexOf(knob.value)
+export function StopKnob({
+  label, value, stops, unit, labels, ticks = true, onChange, disabled = false,
+}: StopKnobProps) {
+  const last = Math.max(0, stops.length - 1)
+  const at = stops.indexOf(value)
+  const active = at < 0 ? 0 : at
+  // The same grip/water geometry as the continuous knob, over the index scale.
+  const share = last === 0 ? 0 : active / last
+  const reach = `calc(${GRIP_WIDTH / 2}px + ${share} * (100% - ${GRIP_WIDTH}px))`
   return (
     <div className={css.stopKnob}>
-      <Knob {...knob} />
-      <div className={css.stopRow} aria-hidden="true">
-        {stops.map((stop, index) => (
-          <span
-            key={stop}
-            className={index === active ? `${css.stopTick} ${css.stopTickOn}` : css.stopTick}
-          >
-            {stop}
+      <div className={css.knob}>
+        <span className={css.knobLabel}>{label}</span>
+        <span className={css.sliderWrap}>
+          <span className={css.sliderTrack} aria-hidden="true">
+            <span className={css.sliderWater} style={{ width: reach }} />
           </span>
-        ))}
+          <input
+            type="range"
+            aria-label={label}
+            className={css.slider}
+            min={0}
+            max={last}
+            step={1}
+            value={active}
+            disabled={disabled}
+            onChange={(event) => {
+              const next = stops[Number(event.target.value)]
+              if (next !== undefined) onChange(next)
+            }}
+          />
+        </span>
+        <span className={css.numberWrap}>
+          {/* A readout, not a field: every value this control can reach is one of the
+              stops, so typing a number would only be a way to be snapped back. */}
+          <span className={`${css.number} ${css.numberValue}`} aria-label={`${label} (${unit})`}>
+            {labels?.[active] ?? String(stops[active] ?? '')}
+          </span>
+          <span className={css.unit}>{unit}</span>
+        </span>
       </div>
+      {ticks && (
+        <div className={css.stopRow} aria-hidden="true">
+          {stops.map((stop, index) => (
+            <span
+              key={stop}
+              className={index === active ? `${css.stopTick} ${css.stopTickOn}` : css.stopTick}
+            >
+              {labels?.[index] ?? stop}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

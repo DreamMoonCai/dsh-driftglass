@@ -1,9 +1,12 @@
 /**
- * The font sections: the faces this machine can draw, and the imported ones.
+ * The font sections: the faces this machine can draw, the weights, and the one hint
+ * knob that belongs to no single role.
  *
  * Only the two monospace roles are here — 代码 and 终端 — because a face is a
  * per-role answer and the two prose roles take theirs from the 文字 page, where every
  * role's card carries its own family, weight, size and ink strength next to its colour.
+ * What stays here is what no single role owns: a weight channel (a body weight and a
+ * heading weight count for the whole document) and the explanatory copy's opacity.
  *
  * A family still belongs to the host: its theme service owns `setFontFamily`, and the
  * stack this page writes is the same value 设置 → 外观 edits.
@@ -13,7 +16,19 @@ import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
-import { FONT_ROLES, presetsFor, type FontRole, type ImportedFont } from './typography.ts'
+import {
+  FONT_ROLES,
+  FONT_SIZE_SPECS,
+  HINT_OPACITY,
+  WEIGHT_ROLES,
+  WEIGHT_SPECS,
+  clampWeight,
+  presetsFor,
+  weightStops,
+  type FontRole,
+  type ImportedFont,
+  type WeightRole,
+} from './typography.ts'
 import { FontPicker, Knob, StopKnob } from './AquaControls.tsx'
 import {
   FontImportError,
@@ -31,6 +46,20 @@ const ROLE_COPY: Record<FontRole, { label: AquaLocaleKey; hint: AquaLocaleKey }>
   terminal: { label: 'aqua.fontTerminal', hint: 'aqua.fontTerminalHint' },
 }
 
+/** What each weight channel is called. */
+const WEIGHT_COPY: Record<WeightRole, AquaLocaleKey> = {
+  body: 'aqua.weightBody',
+  heading: 'aqua.weightHeading',
+  hint: 'aqua.weightHint',
+}
+
+/** What each size role is called. */
+const SIZE_COPY: Record<FontRole, AquaLocaleKey> = {
+  text: 'aqua.sizeText',
+  code: 'aqua.sizeCode',
+  terminal: 'aqua.sizeTerminal',
+}
+
 /** Why an import failed, in words the reader can act on. */
 const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
   empty: 'aqua.fontImportEmpty',
@@ -42,16 +71,19 @@ const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
 /**
  * Render the font sections.
  *
- * A fragment of three cards rather than a page of its own: the family, the size
- * and the weight belong under the ink on the same page, and a separate tab for
- * them made two halves of one question.
+ * A fragment of cards rather than a page of its own: the faces, the weights and the
+ * explanatory copy all answer "what does the text look like", and a separate tab for
+ * the faces split one question in two.
  * @param props - the page's injected setters and store.
  * @returns the cards.
  */
 export function FontSections(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setFontPick } = props
+  const { t, useStore, setFontPick, setFontSize, setWeight, setHintOpacity } = props
   const fonts = useStore(s => s.fonts)
   const fontSizes = useStore(s => s.fontSizes)
+  const typography = useStore(s => s.typography)
+  const dark = useStore(s => s.dark)
+  const scheme: EffectScheme = dark ? 'dark' : 'light'
 
   const [imported, setImported] = useState<readonly ImportedFont[]>([])
   const [failure, setFailure] = useState<FontImportFailure | null>(null)
@@ -175,11 +207,65 @@ export function FontSections(props: AquaPageComponentProps): ReactElement {
         )}
       </section>
 
-      {/* 字号, 字重 and 说明文字浓度 are all gone from this page. Each of them is a field
-          of a text role's own card on the 文字 page now — a face, a weight, a size and an
-          ink strength per role — because all four are answered per role, and a second copy
-          here could show a number while the sheet painted another. This page is about
-          FACES: which family this machine can actually draw, and importing one. */}
+      {/* The sizes. They ride the host, so this card and 设置 → 外观 are one value, not
+          two: the knob calls `setFontSize` and the store mirrors what the host answered.
+          A role's own card on the 文字 page carries a size too, and that one is the
+          role's, not the host's — a heading that has to be larger than the prose it leads
+          cannot be expressed by a document-wide number. */}
+      <section className={css.section} data-dsh-theme-card>
+        <div className={css.sectionTitle}>{t('aqua.fontSizes')}</div>
+        <div className={css.sectionHint}>{t('aqua.fontSizesHint')}</div>
+        {FONT_ROLES.map(role => {
+          const spec = FONT_SIZE_SPECS[role]
+          return (
+            <Knob
+              key={role}
+              label={t(SIZE_COPY[role])}
+              value={fontSizes[role]}
+              min={spec.min}
+              max={spec.max}
+              step={1}
+              unit="px"
+              onChange={(value) => { setFontSize(role, value) }}
+            />
+          )
+        })}
+      </section>
+
+      {/* The weights, as sliders over the six stops a face actually has. A weight is the
+          document's, not a role's: the body weight and the heading weight are what the
+          host's markdown shorthands carry, and a per-role weight on the 文字 page is the
+          narrower answer for one card. The stop row is what makes the axis legible —
+          dragging between 400 and 500 would otherwise look like it did something. */}
+      <section className={css.section} data-dsh-theme-card>
+        <div className={css.sectionTitle}>{t('aqua.weights')}</div>
+        <div className={css.sectionHint}>{t('aqua.weightsHint')}</div>
+        {WEIGHT_ROLES.map(role => {
+          const spec = WEIGHT_SPECS[role]
+          return (
+            <StopKnob
+              key={role}
+              label={t(WEIGHT_COPY[role])}
+              value={typography.weight[role][scheme]}
+              stops={weightStops(spec)}
+              unit=""
+              onChange={(value) => { setWeight(role, clampWeight(value, spec), scheme) }}
+            />
+          )
+        })}
+        {/* The one knob that belongs to no single role: how strongly the explanatory copy
+            is dimmed. It is a document-wide `opacity` on the skin's own hint style, so it
+            composes with whatever colour a role or a theme gave that copy. */}
+        <Knob
+          label={t('aqua.hintOpacity')}
+          value={typography.hintOpacity[scheme]}
+          min={HINT_OPACITY.min}
+          max={HINT_OPACITY.max}
+          step={HINT_OPACITY.step}
+          unit="%"
+          onChange={(value) => { setHintOpacity(value, scheme) }}
+        />
+      </section>
     </>
   )
 }

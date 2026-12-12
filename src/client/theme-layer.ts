@@ -46,6 +46,7 @@ import {
 import {
   FONT_ROLES,
   FONT_SIZE_SPECS,
+  HINT_OPACITY,
   TYPOGRAPHY_DEFAULTS,
   WEIGHT_SPECS,
   WEIGHT_ROLES,
@@ -551,7 +552,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
     viewer: REGION_DEFAULTS.viewer,
   },
   fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
-  typography: { weight: { body: { light: 400, dark: 400 }, heading: { light: 600, dark: 600 }, hint: { light: 400, dark: 400 } } },
+  typography: TYPOGRAPHY_DEFAULTS,
   text: TEXT_DEFAULTS,
   theme: THEME_DEFAULTS,
   submenuHold: true,
@@ -712,8 +713,16 @@ function readTypography(): TypographyTuning {
       dark: clampWeight(Number(slot.dark ?? spec.default), spec),
     }
   }
+  const opacity = (stored.hintOpacity ?? {}) as Partial<Record<EffectScheme, number>>
+  const one = (raw: unknown): number => {
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) return HINT_OPACITY.default
+    const snapped = Math.round(parsed / HINT_OPACITY.step) * HINT_OPACITY.step
+    return Math.min(HINT_OPACITY.max, Math.max(HINT_OPACITY.min, snapped))
+  }
   return {
     weight: { body: weight('body'), heading: weight('heading'), hint: weight('hint') },
+    hintOpacity: { light: one(opacity.light), dark: one(opacity.dark) },
   }
 }
 
@@ -1801,17 +1810,6 @@ export class AquaLayer {
   }
 
   /**
-   * Whether one region drops its glyph halo while it is pressed.
-   * @param id - which pane.
-   * @param value - true to keep the glyphs sharp under a press.
-   */
-  setRegionSharp(id: PressRegion, value: boolean | null): void {
-    const current = this.settings.regions[id]
-    if (current.sharp === value) return
-    this.commitRegion(id, { ...current, sharp: value })
-  }
-
-  /**
    * Set one region's own tip, per scheme.
    * @param id - which pane.
    * @param value - degrees.
@@ -1889,6 +1887,19 @@ export class AquaLayer {
    * @param value - percent.
    * @param scheme - which scheme's slot to write.
    */
+  setHintOpacity(value: number, scheme: EffectScheme): void {
+    const current = this.settings.typography
+    const snapped = Math.round(value / HINT_OPACITY.step) * HINT_OPACITY.step
+    const next = Math.min(HINT_OPACITY.max, Math.max(HINT_OPACITY.min, Number.isFinite(snapped) ? snapped : HINT_OPACITY.default))
+    if (current.hintOpacity[scheme] === next) return
+    const typography: TypographyTuning = {
+      ...current,
+      hintOpacity: { ...current.hintOpacity, [scheme]: next },
+    }
+    this.settings = { ...this.settings, typography }
+    writeTypography(typography)
+    this.applyTypography()
+  }
 
   /* The conversation's ink and the two step inks used to have four setters here, each
      writing a document-wide token. They are the ink tree's now: a colour belongs to a
@@ -3057,6 +3068,13 @@ export class AquaLayer {
     for (const role of WEIGHT_ROLES) {
       root.setProperty(WEIGHT_SPECS[role].variable, String(tuning.weight[role][scheme]))
     }
+    // The document-wide hint opacity. 100 is the shipped value, and it is written as
+    // no property at all so an install that never opened the knob paints exactly what
+    // the stylesheet ships with. The stylesheet reads it as `opacity`, so the value is
+    // a share, not a percentage.
+    const hintOpacity = tuning.hintOpacity[scheme]
+    if (hintOpacity >= HINT_OPACITY.default) root.removeProperty('--dsh-aqua-hint-opacity')
+    else root.setProperty('--dsh-aqua-hint-opacity', String(hintOpacity / 100))
 
     const text = this.settings.text
     // The global pair is what a region without an override falls back to; the
@@ -3146,17 +3164,10 @@ export class AquaLayer {
       const pair = resolve(id)
       style.setProperty(`--dsh-aqua-press-angle-${id}`, String(pair.angle))
       style.setProperty(`--dsh-aqua-press-strength-${id}`, String(pair.strength))
-      // Read by the controller when the pointer lands, not by the stylesheet: the halo
-      // is dropped on the pane being pressed, and which pane that is only the controller
-      // knows. Written as 0/1 rather than as an attribute so one property feed keeps
-      // every per-pane press answer in the same place.
-      //
-      // The pane's own switch is tri-state and the middle state is 跟随全局, so what is
-      // written here is the RESOLVED answer — the global switch when the pane has no
-      // opinion. Writing the raw tri-state would leave the controller reading "absent"
-      // as "on" and the global switch would then govern nothing.
-      const own = this.settings.regions[id].sharp
-      const keepSharp = own === null ? this.settings.pressSharp : own
+      // The halo is one document-wide switch, so the resolved answer is the same for
+      // every pane. It is still written per region because the controller reads it by
+      // region id — one property feed keeps every per-pane press answer in one place.
+      const keepSharp = this.settings.pressSharp
       style.setProperty(`--dsh-aqua-press-sharp-${id}`, keepSharp ? '1' : '0')
     }
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that

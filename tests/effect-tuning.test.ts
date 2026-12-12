@@ -289,9 +289,10 @@ describe('every pane of the map can be switched off on its own', () => {
     const shape = regions.slice(regions.indexOf('export interface RegionTuning'), regions.indexOf('/** The shipped values'))
     // Fields, not prose: the doc-comment explains that the glow is left alone.
     const fields = [...shape.matchAll(/^  (\w+):/gm)].map(match => match[1])
-    // `sharp` is the glyph-halo switch: the same record, one more answer, and it is
-    // still nothing about the glow.
-    expect(fields).toEqual(['enabled', 'mode', 'angle', 'strength', 'sharp'])
+    // The glyph-halo answer is not one of them: it is a single document-wide switch on
+    // the press pane, because seven panes each holding a tri-state override of one
+    // switch asked the same question eight times.
+    expect(fields).toEqual(['enabled', 'mode', 'angle', 'strength'])
   })
 })
 

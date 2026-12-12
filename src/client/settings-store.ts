@@ -170,6 +170,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
           heading: { ...TYPOGRAPHY_DEFAULTS.weight.heading },
           hint: { ...TYPOGRAPHY_DEFAULTS.weight.hint },
         },
+        hintOpacity: { ...TYPOGRAPHY_DEFAULTS.hintOpacity },
         },
       regions: {
         sidebar: REGION_DEFAULTS.sidebar,

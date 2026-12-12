@@ -6,6 +6,13 @@
  * colour each, which asked the reader to translate "left rail" into a location
  * themselves.
  *
+ * The four role cards are the SAME cards a layer's editor draws — same icons, same
+ * source buttons, same four value rows — because a pane and its layer ask one question
+ * one depth apart. They used to be two renderings, which is why a rail's sheet showed
+ * its roles twice: once without icons (the pane's) and once with them (the layer's).
+ * The layer's own editor is still one click away on the map, so nothing was lost by
+ * keeping this sheet to the pane.
+ *
  * The follow control is the theme page's ink channel, plus this pane's own switch
  * inside it: the channel says "the theme owns text ink", and the per-pane switch
  * says which panes take it. Both are the same flags the theme page shows, so the
@@ -14,25 +21,11 @@
 import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
-import type { AquaLocaleKey } from './locales.ts'
 import { TEXT_DEFAULTS } from './text-tuning.ts'
-import type { InkRegion, RegionWeight } from './text-tuning.ts'
-import {
-  INK_MODE_HINT,
-  INK_MODE_IDS,
-  INK_MODE_LABEL,
-  INK_ROLE_HINT,
-  INK_ROLE_IDS,
-  INK_ROLE_LABEL,
-  PANE_LAYER,
-  type InkLayer,
-  type InkMode,
-  type RoleInk,
-} from './ink-tree.ts'
-import { LayerRoles, RoleRows } from './layer-ink.tsx'
-import { channelOn } from './theme-preset.ts'
+import type { InkRegion } from './text-tuning.ts'
+import { INK_MODE_IDS, INK_ROLE_IDS } from './ink-tree.ts'
+import { RoleCard } from './layer-ink.tsx'
 import { SideSheet } from './side-sheet.tsx'
-import { ColourRow } from './AquaControls.tsx'
 import css from './page.module.css'
 
 /** What the pane needs beyond the page's own props. */
@@ -49,15 +42,6 @@ export interface InkPaneProps extends AquaPageComponentProps {
   hint: string
 }
 
-/** A tick for the chosen source. */
-function TickIcon(): ReactElement {
-  return (
-    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none">
-      <path d="M3.5 8.4l3 3 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 /** A closing cross. */
 function CloseIcon(): ReactElement {
   return (
@@ -65,19 +49,6 @@ function CloseIcon(): ReactElement {
       <path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   )
-}
-
-/**
- * Whether this pane is also a LAYER of the window.
- *
- * The two rails are: a rail is both a depth the tree has and the pane that fills it, so
- * its sheet carries the layer's roles as well as its own. The other five are panes
- * inside a layer — the title row, the composer and the environment card sit in the
- * conversation, the sheets over the window — and repeating their layer's editor here
- * would be one control set printed in five places.
- */
-function layerOf(id: InkRegion): InkLayer | undefined {
-  return id === 'sidebar' || id === 'rightbar' ? id : undefined
 }
 
 /**
@@ -94,7 +65,6 @@ export function InkPane(props: InkPaneProps): ReactElement {
   // Same fallback as the press pane: a region this build added has no stored record.
   const record = useStore(s => s.text.regions[id]) ?? TEXT_DEFAULTS.regions[id]
   const scheme: EffectScheme = dark ? 'dark' : 'light'
-  const parent = PANE_LAYER[id]
 
   return (
     <SideSheet open={open} onClose={onClose} label={title}>
@@ -109,65 +79,30 @@ export function InkPane(props: InkPaneProps): ReactElement {
       </div>
 
       <div className={css.paneSection} aria-label={title}>
-        <section className={css.paneCard} data-dsh-theme-card>
-          {/* The 正文粗细 / 标题粗细 pair that used to sit here is gone: each role card
-              below owns its own weight, and a second pair of selects editing a second
-              pair of properties was two answers to one question. */}
-          <div className={css.sectionHint}>
-            {parent === undefined ? t('aqua.inkPaneNoLayer') : t('aqua.inkPaneLayerHint')}
-          </div>
+        <div className={css.sectionHint}>{t('aqua.inkPaneLayerHint')}</div>
 
-          {/* One row per text role, the same shape as the layer's editor. A pane's
-              跟随上层 means "whatever my layer paints", which is why a pane and a layer
-              can both hold a colour without one silently winning. */}
-          {INK_ROLE_IDS.map(role => {
-            const own: RoleInk = record.roles[role]
-            const chosen = own.mode as InkMode
-            const current = scheme === 'dark' ? own.dark : own.light
-            return (
-              <div key={role} className={css.colourBlock}>
-                <div className={css.sectionTitle}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</div>
-                <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
-                <div className={css.choices}>
-                  {INK_MODE_IDS.map(mode => (
-                    <button
-                      key={mode}
-                      type="button"
-                      className={chosen === mode ? css.choiceActive : css.choice}
-                      aria-pressed={chosen === mode}
-                      title={t(INK_MODE_HINT[mode] as AquaLocaleKey)}
-                      onClick={() => { setRegionInkMode(id, role, mode) }}
-                    >
-                      <span className={css.choiceText}>
-                        <span className={css.choiceTitle}>{t(INK_MODE_LABEL[mode] as AquaLocaleKey)}</span>
-                      </span>
-                      {chosen === mode && <span className={css.choiceMark}><TickIcon /></span>}
-                    </button>
-                  ))}
-                </div>
-                {/* The same four rows the layer's card carries. A pane's card used to have
-                    only a colour, which is why 字号, 字重 and 浓度 read as deleted rather
-                    than moved: they had no place on the card that owns a pane's text. */}
-                {chosen === 'custom' && (
-                  <RoleRows
-                    t={t}
-                    role={role}
-                    record={own}
-                    colour={current}
-                    onColour={(value) => { setRegionInkColour(id, role, value, scheme) }}
-                    onFace={(family, weight, size, opacity) => {
-                      setRegionInkFace(id, role, family, weight, size, opacity)
-                    }}
-                  />
-                )}
-              </div>
-            )
-          })}
-        </section>
-        {/* A rail is also a LAYER, so its sheet carries the layer's three roles after
-            the pane's. Two depths in one place, in the order they apply: the layer
-            paints first, the pane's own colour out-ranks it. */}
-        {layerOf(id) !== undefined && <LayerRoles {...props} layer={layerOf(id) as InkLayer} />}
+        {/* One card per text role, the same card a layer's editor draws. A pane's
+            跟随上层 means "whatever my layer paints", which is why a pane and a layer
+            can both hold a colour without one silently winning. */}
+        {INK_ROLE_IDS.map(role => {
+          const own = record.roles[role]
+          const current = scheme === 'dark' ? own.dark : own.light
+          return (
+            <RoleCard
+              key={role}
+              t={t}
+              role={role}
+              record={own}
+              modes={INK_MODE_IDS}
+              colour={current}
+              onMode={(mode) => { setRegionInkMode(id, role, mode) }}
+              onColour={(value) => { setRegionInkColour(id, role, value, scheme) }}
+              onFace={(family, weight, size, opacity) => {
+                setRegionInkFace(id, role, family, weight, size, opacity)
+              }}
+            />
+          )
+        })}
       </div>
     </SideSheet>
   )

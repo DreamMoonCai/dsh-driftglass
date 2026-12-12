@@ -31,6 +31,7 @@ import {
   type RoleInk,
 } from './ink-tree.ts'
 import { TEXT_FONT_PRESETS } from './typography.ts'
+import { StopKnob } from './AquaControls.tsx'
 import css from './page.module.css'
 
 /** What the editor needs beyond the page's own props. */
@@ -90,13 +91,21 @@ const MODE_ICON: Readonly<Record<InkMode, () => ReactElement>> = {
 }
 
 /**
- * The four rows under a role that has values of its own.
+ * The rows under a role that has values of its own.
  *
- * Extracted because a pane's card and a layer's card ask exactly the same four questions
- * about exactly the same record shape — only where the answer is written differs. Sharing
- * the rows is what keeps a 字号 offered on one card from being missing on the other, which
- * is how the page ended up with a document-wide size knob and four roles that could not use
- * it.
+ * Extracted because a pane's card and a layer's card ask exactly the same questions
+ * about exactly the same record shape — only where the answer is written differs.
+ * Sharing the rows is what keeps a 字号 offered on one card from being missing on the
+ * other, which is how the page ended up with a document-wide size knob and four roles
+ * that could not use it.
+ *
+ * Three of the four numeric rows are SLIDERS, not dropdowns. The axis a weight, a size
+ * or a strength runs along is a scale, and a scale is what a slider draws: the six
+ * weights a face actually has are printed under the track so the reader can see where
+ * they are, while the size and the strength keep their fourteen and thirteen steps on
+ * the track alone. All three reserve their first stop for `0`, which means "keep the
+ * palette's own" — that is not a number on the scale, so it is a stop, not a value the
+ * arithmetic could ever reach.
  *
  * 强度 is folded into the colour rather than being an alpha channel of its own: it dims the
  * glyphs without dimming the glass behind them, and it applies to a role whose colour the
@@ -112,10 +121,22 @@ export interface RoleRowsProps {
   onFace: (family: string, weight: number, size: number, opacity: number) => void
 }
 
+/** The weight axis, with the palette's own value in front. */
+const WEIGHT_STOPS: readonly number[] = [0, ...WEIGHTS]
+
+/** The size axis; 0 is the palette's, then the thirteen px sizes. */
+const SIZE_STOPS: readonly number[] = [0, ...SIZE_RANGE]
+
+/** The strength axis; 0 is full ink, then the thirteen percentages. */
+const OPACITY_STOPS: readonly number[] = [0, ...OPACITY_RANGE]
+
 /** Render a role's colour, face, weight, size and strength. */
 export function RoleRows(props: RoleRowsProps): ReactElement {
   const { t, role, record, colour, onColour, onFace } = props
   const name = t(INK_ROLE_LABEL[role] as AquaLocaleKey)
+  const weightLabels = [t('aqua.inkWeightPalette'), ...WEIGHTS.map(String)]
+  const sizeLabels = [t('aqua.inkSizePalette'), ...SIZE_RANGE.map(px => `${px}px`)]
+  const strengthLabels = [t('aqua.inkStrengthFull'), ...OPACITY_RANGE.map(percent => `${percent}%`)]
   return (
     <>
       <div className={css.inkRow}>
@@ -144,51 +165,101 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
           ))}
         </select>
       </label>
-      <label className={css.inkRow}>
-        <span className={css.inkLabel}>{t('aqua.inkWeight')}</span>
-        <select
-          className={css.fontSelect}
-          aria-label={`${name} ${t('aqua.inkWeight')}`}
-          value={record.weight}
-          onChange={(event) => { onFace(record.family, Number(event.target.value), record.size, record.opacity) }}
-        >
-          {/* 0 is a real value: it means "keep the palette's weight", and the stylesheet
-              reads it by the absence of the property. */}
-          <option value={0}>{t('aqua.inkWeightPalette')}</option>
-          {WEIGHTS.map(weight => (
-            <option key={weight} value={weight}>{weight}</option>
-          ))}
-        </select>
-      </label>
-      <label className={css.inkRow}>
-        <span className={css.inkLabel}>{t('aqua.inkSize')}</span>
-        <select
-          className={css.fontSelect}
-          aria-label={`${name} ${t('aqua.inkSize')}`}
-          value={record.size}
-          onChange={(event) => { onFace(record.family, record.weight, Number(event.target.value), record.opacity) }}
-        >
-          <option value={0}>{t('aqua.inkSizePalette')}</option>
-          {SIZE_RANGE.map(size => (
-            <option key={size} value={size}>{`${size}px`}</option>
-          ))}
-        </select>
-      </label>
-      <label className={css.inkRow}>
-        <span className={css.inkLabel}>{t('aqua.inkStrength')}</span>
-        <select
-          className={css.fontSelect}
-          aria-label={`${name} ${t('aqua.inkStrength')}`}
-          value={record.opacity}
-          onChange={(event) => { onFace(record.family, record.weight, record.size, Number(event.target.value)) }}
-        >
-          <option value={0}>{t('aqua.inkStrengthFull')}</option>
-          {OPACITY_RANGE.map(percent => (
-            <option key={percent} value={percent}>{`${percent}%`}</option>
-          ))}
-        </select>
-      </label>
+      <StopKnob
+        label={t('aqua.inkWeight')}
+        value={record.weight}
+        stops={WEIGHT_STOPS}
+        labels={weightLabels}
+        unit=""
+        onChange={(value) => { onFace(record.family, value, record.size, record.opacity) }}
+      />
+      <StopKnob
+        label={t('aqua.inkSize')}
+        value={record.size}
+        stops={SIZE_STOPS}
+        labels={sizeLabels}
+        unit=""
+        // Fourteen stops under one track would overlap; the readout says the value.
+        ticks={false}
+        onChange={(value) => { onFace(record.family, record.weight, value, record.opacity) }}
+      />
+      <StopKnob
+        label={t('aqua.inkStrength')}
+        value={record.opacity}
+        stops={OPACITY_STOPS}
+        labels={strengthLabels}
+        unit=""
+        ticks={false}
+        onChange={(value) => { onFace(record.family, record.weight, record.size, value) }}
+      />
     </>
+  )
+}
+
+/**
+ * One role's card: the three sources, then the rows for 自定义.
+ *
+ * Shared by the pane's editor and the layer's, because they ask the same question one
+ * depth apart. They used to be two different renderings — the layer's buttons carried
+ * icons and the pane's did not — which is how a rail ended up showing two copies of one
+ * editor, one of them with a different shape.
+ */
+export interface RoleCardProps {
+  t: (key: AquaLocaleKey) => string
+  role: InkRole
+  record: RoleInk
+  /** The sources this card may offer; the outermost layer has no parent. */
+  modes: readonly InkMode[]
+  colour: string
+  onMode: (mode: InkMode) => void
+  onColour: (value: string) => void
+  onFace: (family: string, weight: number, size: number, opacity: number) => void
+}
+
+/** Render one role's card. */
+export function RoleCard(props: RoleCardProps): ReactElement {
+  const { t, role, record, modes, colour, onMode, onColour, onFace } = props
+  const chosen = record.mode as InkMode
+  return (
+    <section className={css.paneCard} data-dsh-theme-card>
+      <div className={css.sectionTitle}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</div>
+      <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
+
+      {/* The three sources. This is the whole decision, so it comes first and the
+          rows below exist only while the third one is chosen. */}
+      <div className={css.choices}>
+        {modes.map(mode => (
+          <button
+            key={mode}
+            type="button"
+            className={chosen === mode ? css.choiceActive : css.choice}
+            aria-pressed={chosen === mode}
+            title={t(INK_MODE_HINT[mode] as AquaLocaleKey)}
+            onClick={() => { onMode(mode) }}
+          >
+            <span className={css.choiceIcon}>{MODE_ICON[mode]()}</span>
+            <span className={css.choiceText}>
+              <span className={css.choiceTitle}>{t(INK_MODE_LABEL[mode] as AquaLocaleKey)}</span>
+              <span className={css.choiceDesc}>{t(INK_MODE_HINT[mode] as AquaLocaleKey)}</span>
+            </span>
+            {chosen === mode && <span className={css.choiceMark}><TickIcon /></span>}
+          </button>
+        ))}
+      </div>
+
+      {/* Only 自定义 has values of its own to show. A row under 跟随上层 would be
+          a field whose write changes nothing until the source moves. */}
+      {chosen === 'custom' && (
+        <RoleRows
+          t={t}
+          role={role}
+          record={record}
+          colour={colour}
+          onColour={onColour}
+          onFace={onFace}
+        />
+      )}
+    </section>
   )
 }
 
@@ -211,51 +282,21 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
     <>
       {INK_ROLE_IDS.map(role => {
         const record = layers[layer][role]
-        const chosen = record.mode as InkMode
-        const custom = chosen === 'custom'
         const current = scheme === 'dark' ? record.dark : record.light
         return (
-          <section key={role} className={css.paneCard} data-dsh-theme-card>
-            <div className={css.sectionTitle}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</div>
-            <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
-
-            {/* The three sources. This is the whole decision, so it comes first and the
-                rows below exist only while the third one is chosen. */}
-            <div className={css.choices}>
-              {modes.map(mode => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={chosen === mode ? css.choiceActive : css.choice}
-                  aria-pressed={chosen === mode}
-                  title={t(INK_MODE_HINT[mode] as AquaLocaleKey)}
-                  onClick={() => { setLayerInkMode(layer, role, mode) }}
-                >
-                  <span className={css.choiceIcon}>{MODE_ICON[mode]()}</span>
-                  <span className={css.choiceText}>
-                    <span className={css.choiceTitle}>{t(INK_MODE_LABEL[mode] as AquaLocaleKey)}</span>
-                    <span className={css.choiceDesc}>{t(INK_MODE_HINT[mode] as AquaLocaleKey)}</span>
-                  </span>
-                  {chosen === mode && <span className={css.choiceMark}><TickIcon /></span>}
-                </button>
-              ))}
-            </div>
-
-            {/* Only 自定义 has values of its own to show. A row under 跟随上层 would be
-                a field whose write changes nothing until the source moves. */}
-            {custom && (
-              <RoleRows
-                t={t}
-                role={role}
-                record={record}
-                colour={current}
-                onColour={(value) => { setLayerInkColour(layer, role, value, scheme) }}
-                onFace={(family, weight, size, opacity) => {
-                  setLayerInkFace(layer, role, family, weight, size, opacity)
-                }}
-              />
-            )}
-          </section>
+          <RoleCard
+            key={role}
+            t={t}
+            role={role}
+            record={record}
+            modes={modes}
+            colour={current}
+            onMode={(mode) => { setLayerInkMode(layer, role, mode) }}
+            onColour={(value) => { setLayerInkColour(layer, role, value, scheme) }}
+            onFace={(family, weight, size, opacity) => {
+              setLayerInkFace(layer, role, family, weight, size, opacity)
+            }}
+          />
         )
       })}
     </>

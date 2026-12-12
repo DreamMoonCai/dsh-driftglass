@@ -37,23 +37,41 @@
   diff surfaces already use, so the two sides still read apart and the water shows
   through. The tool-call block cards got the same four, because a diff nested in
   one prints the same rows.
-- Each role card carries its own size, weight and strength. The 字号 and 字重
-  cards left the font page in the last round, and the three fields they owned went
-  with them: the role cards kept only the colour and the face, so a reader who
+- Each role card carries its own size, weight and strength, as SLIDERS. The 字号 and
+  字重 cards left the font page in an earlier round, and the three fields they owned
+  went with them: the role cards kept only the colour and the face, so a reader who
   wanted a 15px body had nowhere to say it. Every role card now reads five rows --
   colour, face, weight, size and strength -- on both sides of the tree, the layer
   card and the seven pane cards, because a pane that keeps its own ink keeps all of
-  it. The strength row is the old 说明文字浓度: it moves 40..100 in steps of five and
-  folds into the colour as a `color-mix` against transparent, so the glyphs lighten
-  while the glass behind them keeps the density set on its own card. `0` on either
-  row means the palette's own answer and writes nothing.
-- 下压时保持文字清晰 is back, and a pane can now follow it. The switch left with the
-  per-pane card last round and took the field it read with it, so the control was
-  gone everywhere and every pane's 「跟随全局」 pointed at nothing. The document-wide
-  switch sits on the press pane again, outside 自定义, and each of the seven regions
-  answers it with a three-way choice -- follow the global switch, always keep the
-  glyphs sharp, never -- written to the sheet as the resolved answer, so the
-  controller reads one boolean per pane.
+  it. The three numeric rows were dropdowns at first, which is the one shape a scale
+  should not take: a weight axis has six stops and a dropdown hides all of them until
+  it is opened. They are stepped sliders over the stop list now, with the six weights
+  printed under the track; the size and the strength keep their fourteen and thirteen
+  steps on the track alone and say the value in the box beside it. Each of the three
+  reserves its first stop for `0`, which means the palette's own and cannot be reached
+  by arithmetic from 300. The strength row is the old 说明文字浓度: it moves 40..100 in
+  steps of five and folds into the colour as a `color-mix` against transparent, so the
+  glyphs lighten while the glass behind them keeps the density set on its own card.
+- The font page keeps the two knobs that belong to no single role. 字号 is the host's
+  own value -- the same one 设置 → 外观 edits -- and 说明文字浓度 is the document-wide
+  dim on everything the skin paints as explanatory copy, so neither can live on a role
+  card without becoming a second answer. The 字重 card is three stepped sliders: body,
+  heading and hint, each over the six stops a face actually has, because a weight
+  channel counts for the whole document and the host's markdown shorthands are what
+  carry it.
+- 下压时保持文字清晰 is one switch again. It had grown a three-way override on each of
+  the seven region sheets -- this pane's own answer, follow the global switch, or
+  never -- which put a tri-state on top of a switch that already had two and asked the
+  same question eight times. The regions keep their own angle and strength; the glyph
+  halo is the document's, and the controller reads that one boolean for every pane.
+- A rail's text sheet showed its roles twice. The two rails are both a pane and a
+  layer, and the sheet drew the layer's editor after the pane's -- eight cards for four
+  roles. Worse, the two halves were different renderings of the same record: the pane's
+  buttons had no icon and only a title, the layer's carried the three source icons and
+  a description, so the same decision appeared in two shapes one above the other. Both
+  depths render one `RoleCard` now, the pane's sheet keeps to the pane, and the layer's
+  editor is one click away on the same map. The four sheets that open over the window
+  (设置弹窗, 图片查看器) gain the icons they were missing from the same change.
 - The glyphs stay sharp while a pane is being tilted. The press writes a new matrix
   every frame, and the stylesheet runs `transition: transform` at 300ms so the glide
   home is soft; a live transition with a write per frame restarts the interpolation

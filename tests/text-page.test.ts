@@ -184,7 +184,14 @@ describe('the page', () => {
     // second pair of columns editing a second pair of properties was two answers to one
     // question.
     expect(ink).not.toContain('setRegionWeight')
-    expect(ink).toContain('RoleRows')
+    // The role card is shared with the layer's editor, so the two depths cannot drift
+    // apart again — that is what made a rail's sheet show its roles twice.
+    const shared = readFileSync(resolve(process.cwd(), 'src/client/layer-ink.tsx'), 'utf8')
+    expect(ink).toContain('RoleCard')
+    expect(shared).toContain('export function RoleCard')
+    expect(shared).toContain('export function RoleRows')
+    // And a rail's sheet keeps to the PANE: the layer's own editor is on the map.
+    expect(ink).not.toContain('<LayerRoles')
   })
 
   it('sends every control through its injected setter', () => {

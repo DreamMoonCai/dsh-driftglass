@@ -84,10 +84,10 @@ export interface AquaPageInjected {
   setFontPick: (role: FontRole, pick: string, imported: readonly ImportedFont[]) => void
   /** Set one scheme's weight for a channel. */
   setWeight: (role: WeightRole, value: number, scheme: EffectScheme) => void
+  /** Set one scheme's opacity for the explanatory text, percent. */
+  setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
-  /** One region's own answer for sharp glyphs: true, false, or null for 跟随全局. */
-  setRegionSharp: (id: PressRegion, value: boolean | null) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
   /** Choose where one role of one pane takes its ink. */

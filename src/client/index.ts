@@ -207,10 +207,6 @@ export function apply(ctx: ClientContext): void {
         layer.setRegionAngle(id, value, scheme)
         sync()
       },
-      setRegionSharp: (id, value) => {
-        layer.setRegionSharp(id, value)
-        sync()
-      },
       setPressSharp: (value) => {
         layer.setPressSharp(value)
         sync()
@@ -229,6 +225,10 @@ export function apply(ctx: ClientContext): void {
       },
       setWeight: (role, value, scheme) => {
         layer.setWeight(role, value, scheme)
+        sync()
+      },
+      setHintOpacity: (value, scheme) => {
+        layer.setHintOpacity(value, scheme)
         sync()
       },
       setRegionWeight: (id, column, value) => {
