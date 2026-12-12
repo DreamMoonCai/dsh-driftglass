@@ -247,6 +247,24 @@ export function BackgroundPage(props: AquaPageComponentProps & { pageActions: Aq
             onChange={(next) => { setFluidDepth(next, activeScheme) }}
             disabled={fluidFollowed}
           />
+          {/* The veil belongs here too. Brightness is ONE value per scheme and it
+              sits over whichever board is painting, so a reader who lowered it
+              while a picture was set carried that number to the water — and the
+              water card had no knob to raise it back, which is how the fluid board
+              "turned black" and stayed black. It is not a theme channel: the theme
+              owns the water's colours, this is how much light the page keeps. */}
+          <Knob
+            label={t('aqua.bgBrightness')}
+            value={shown}
+            min={bgMin}
+            max={bgMax}
+            step={1}
+            unit="%"
+            onChange={(next) => { setBgBrightness(next, activeScheme) }}
+          />
+          <div className={css.sectionHint}>
+            {t(activeScheme === 'dark' ? 'aqua.bgBrightnessHintDark' : 'aqua.bgBrightnessHintLight')}
+          </div>
         </section>
       )}
 
