@@ -60,7 +60,7 @@ describe('the ink', () => {
     expect(layer).toContain('if (stored.layers === undefined)')
     expect(layer).toContain("if (legacy.chatInk === 'custom')")
     expect(layer).toContain("layers.session.body = {")
-    expect(layer).toContain("layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0 }")
+    expect(layer).toContain("layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0 }")
     expect(layer).toContain("document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')")
   })
 })
@@ -98,7 +98,7 @@ describe('the line rhythm', () => {
 
 describe('the region weights', () => {
   it('reads 0 as follow rather than as falsy', () => {
-    const role = { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 }
+    const role = { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 }
     const roles = { heading: role, body: role, hint: role, caption: role }
     const none = { body: 0, heading: 0, roles }
     expect(normaliseRegionWeight(undefined)).toEqual(none)
@@ -115,7 +115,7 @@ describe('the region weights', () => {
     // goes; dropping it would send the rail back to the palette for no reason.
     const carried = normaliseRegionWeight({ ink: { light: '#112233', dark: '#445566' } })
     expect(carried.roles.body).toEqual({
-      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0, size: 0,
+      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0, size: 0, opacity: 0,
     })
     expect(carried.roles.hint.mode).toBe('inherit')
   })
@@ -131,7 +131,11 @@ describe('the region weights', () => {
     // declaration instead of falling back to the global value. The same is true of
     // an empty colour, so the ink is removed too.
     expect(layer).toMatch(/if \(value > 0\) style\.setProperty\(name, String\(value\)\)\s*\n\s*else style\.removeProperty\(name\)/)
-    expect(layer).toContain('if (ink === \'\') style.removeProperty(name)')
+    // The colour and the strength are one write: `color-mix` says "this ink at this
+    // strength", so a role with neither writes nothing and a role with a strength but no
+    // colour dims the palette's own token.
+    expect(layer).toContain('if (ink === \'\' && strength === 100) style.removeProperty(name)')
+    expect(layer).toContain('const base = ink === \'\' ? PALETTE_INK[role] : ink')
     expect(css).toContain('var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-weight-body, 400))')
   })
 
@@ -176,7 +180,11 @@ describe('the page', () => {
     // And the pane itself carries the controls.
     const ink = readFileSync(resolve(process.cwd(), 'src/client/ink-pane.tsx'), 'utf8')
     expect(ink).toContain('setRegionInk')
-    expect(ink).toContain('setRegionWeight')
+    // The 正文粗细 / 标题粗细 pair is gone: each role card owns its own weight, so a
+    // second pair of columns editing a second pair of properties was two answers to one
+    // question.
+    expect(ink).not.toContain('setRegionWeight')
+    expect(ink).toContain('RoleRows')
   })
 
   it('sends every control through its injected setter', () => {

@@ -140,18 +140,6 @@ export const WEIGHT_SPECS: Record<WeightRole, WeightSpec> = {
 /** Every weight channel, in the order the panel lists them. */
 export const WEIGHT_ROLES: readonly WeightRole[] = ['body', 'heading', 'hint']
 
-/** Resolution rules for the explanatory text's own weight: the hint channel, or a share of it. */
-export interface HintSpec {
-  /** Opacity of the explanatory text, percent. */
-  min: number
-  max: number
-  step: number
-  default: number
-}
-
-/** Range of the explanatory-text opacity. */
-export const HINT_OPACITY: HintSpec = { min: 40, max: 100, step: 5, default: 100 }
-
 /** One font file the user brought in, as the picker lists it. */
 export interface ImportedFont {
   /** Stable id; also the suffix of its pick value. */
@@ -179,8 +167,6 @@ export interface TypographyTuning {
    * chosen" from "400 because nothing is set".
    */
   weight: Record<WeightRole, Record<EffectScheme, number>>
-  /** Explanatory-text opacity per scheme, percent. */
-  hintOpacity: Record<EffectScheme, number>
 }
 
 /** The shipped values. */
@@ -190,7 +176,6 @@ export const TYPOGRAPHY_DEFAULTS: TypographyTuning = {
     heading: { light: 600, dark: 600 },
     hint: { light: 400, dark: 400 },
   },
-  hintOpacity: { light: 100, dark: 100 },
 }
 
 /**

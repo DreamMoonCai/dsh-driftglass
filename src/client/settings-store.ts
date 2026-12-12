@@ -59,6 +59,8 @@ export interface AquaRowState {
   spotlight: boolean
   /** Hover press-down for the glass panes. */
   press: boolean
+  /** Keep the text crisp while a pane is pressed: the answer every pane follows. */
+  pressSharp: boolean
   /** Page edge fade: the 13px frosted strips at the top and bottom. */
   edgeFade: boolean
   /** Per-effect colour / size / density, one set per scheme. */
@@ -103,6 +105,7 @@ export interface AquaSettingsPayload {
   mesh: boolean
   spotlight: boolean
   press: boolean
+  pressSharp: boolean
   edgeFade: boolean
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
@@ -144,6 +147,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       dark: false,
       preference: 'system',
       background: 'fluid',
+      pressSharp: true,
       wallpapers: { light: { ...EMPTY_WALLPAPERS.light }, dark: { ...EMPTY_WALLPAPERS.dark } },
       whale: true,
       whaleInk: 'scheme',
@@ -166,8 +170,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
           heading: { ...TYPOGRAPHY_DEFAULTS.weight.heading },
           hint: { ...TYPOGRAPHY_DEFAULTS.weight.hint },
         },
-        hintOpacity: { ...TYPOGRAPHY_DEFAULTS.hintOpacity },
-      },
+        },
       regions: {
         sidebar: REGION_DEFAULTS.sidebar,
         rightbar: REGION_DEFAULTS.rightbar,

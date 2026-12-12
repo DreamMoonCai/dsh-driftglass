@@ -24,6 +24,7 @@ import type { EffectScheme } from './effect-tuning.ts'
 import { REGION_IDS, type PressRegion } from './region-tuning.ts'
 import {
   INK_LAYERS_DEFAULTS,
+  OPACITY_RANGE,
   type InkLayer,
   type InkMode,
   type InkRole,
@@ -83,10 +84,10 @@ export const REGION_WEIGHT_DEFAULTS: RegionWeight = {
   body: 0,
   heading: 0,
   roles: {
-    heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
-    body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
-    hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
-    caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+    heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
+    body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
+    hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
+    caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
   },
 }
 
@@ -122,6 +123,7 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
       family: typeof slot.family === 'string' ? slot.family : '',
       weight: REGION_WEIGHT_STOPS.includes(Number(slot.weight)) ? Number(slot.weight) : 0,
       size: Number.isInteger(Number(slot.size)) ? Number(slot.size) : 0,
+      opacity: OPACITY_RANGE.includes(Number(slot.opacity)) ? Number(slot.opacity) : 0,
     }
   }
   const roles: Record<InkRole, RoleInk> = {
@@ -137,7 +139,7 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
     const light = colour(legacy.light)
     const dark = colour(legacy.dark)
     if (light !== '' || dark !== '') {
-      roles.body = { mode: 'custom', light, dark, family: '', weight: 0, size: 0 }
+      roles.body = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0 }
     }
   }
   return { body: stop(record.body), heading: stop(record.heading), roles }
@@ -229,10 +231,10 @@ function freshRegion(): RegionWeight {
     body: 0,
     heading: 0,
     roles: {
-      heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
-      body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
-      hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
-      caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+      heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
+      body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
+      hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
+      caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
     },
   }
 }

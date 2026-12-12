@@ -46,7 +46,6 @@ import {
 import {
   FONT_ROLES,
   FONT_SIZE_SPECS,
-  HINT_OPACITY,
   TYPOGRAPHY_DEFAULTS,
   WEIGHT_SPECS,
   WEIGHT_ROLES,
@@ -89,8 +88,14 @@ import {
   PANE_LAYER,
   layerFaceProperty,
   layerInkProperty,
+  layerOpacityProperty,
   layerSizeProperty,
   layerWeightProperty,
+  OPACITY_RANGE,
+  paneFaceProperty,
+  paneOpacityProperty,
+  paneSizeProperty,
+  paneWeightProperty,
   SIZE_RANGE,
   normaliseLayers,
   resolveLayerFace,
@@ -103,6 +108,36 @@ import {
 } from './ink-tree.ts'
 import { startSpotlight, SPOTLIGHT_ATTRIBUTE, PRESS_ATTRIBUTE } from './spotlight.ts'
 import { startTitleTips } from './title-tips.ts'
+
+/**
+ * The palette's ink for a role, as a CSS value that resolves where it is used.
+ *
+ * Needed by the strength: a role with no colour of its own still has to be dimmable, and
+ * the only ink it has is the palette's. Reading the token rather than a captured colour
+ * keeps what the page paints when the palette changes.
+ */
+const PALETTE_INK: Readonly<Record<InkRole, string>> = {
+  heading: 'var(--dsw-alias-label-primary)',
+  body: 'var(--dsw-alias-label-primary)',
+  hint: 'var(--dsw-alias-label-tertiary)',
+  caption: 'var(--dsw-alias-label-caption)',
+}
+
+/**
+ * One ink at one strength.
+ *
+ * `color-mix` towards `transparent` is the same arithmetic as an opacity, but it applies
+ * to the glyphs alone: an `opacity` on the pane would take the glass behind the text with
+ * it. 100% is returned untouched so the common case writes exactly the colour it always
+ * wrote.
+ * @param ink - a colour, or a token that resolves to one.
+ * @param percent - 0–100.
+ * @returns the colour to write.
+ */
+function tinted(ink: string, percent: number): string {
+  if (percent >= 100) return ink
+  return `color-mix(in srgb, ${ink} ${Math.max(0, percent)}%, transparent)`
+}
 
 /** html attribute selecting the Aqua layer: CSS hooks and ambient effects. */
 export const AQUA_ATTRIBUTE = 'data-dsh-aqua'
@@ -404,12 +439,20 @@ export interface AquaSettings {
   /** Hover press-down: the pane under the cursor sinks a touch (tactile depth). */
   press: boolean
   /**
-   * Keep the text crisp while a pane is pressed.
+   * Keep the text crisp while a pane is pressed — the answer every pane follows.
    *
    * The transcript carries a 1px halo (a shadow with a 1px blur radius) so the prose
    * stays legible over a wallpaper. That halo has to be re-rasterised whenever the
-   * layer under it is transformed, and a rotated, fractionally scaled layer samples
-   * it at a different rate than it was drawn at — which is the fuzz a reader sees
+   * layer under it is transformed, and a rotated layer samples it at a different rate
+   * than it was drawn at, which is the fuzz a reader sees the instant the pointer lands
+   * on a pane.
+   *
+   * This is the DEFAULT, not the whole answer: each pane's own card offers 跟随全局,
+   * 保持清晰 and 保持光晕, so a rail of icon-sized labels can keep its halo while a
+   * column of prose drops it. The switch lives here because 跟随全局 has to follow
+   * something.
+   */
+  pressSharp: boolean
   /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
   edgeFade: boolean
   /**
@@ -471,6 +514,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   mesh: true,
   spotlight: true,
   press: true,
+  pressSharp: true,
   edgeFade: true,
   tuning: {
     critters: EFFECT_DEFAULTS.critters,
@@ -488,7 +532,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
     viewer: REGION_DEFAULTS.viewer,
   },
   fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
-  typography: { weight: { body: { light: 400, dark: 400 }, heading: { light: 600, dark: 600 }, hint: { light: 400, dark: 400 } }, hintOpacity: { light: 100, dark: 100 } },
+  typography: { weight: { body: { light: 400, dark: 400 }, heading: { light: 600, dark: 600 }, hint: { light: 400, dark: 400 } } },
   text: TEXT_DEFAULTS,
   theme: THEME_DEFAULTS,
   submenuHold: true,
@@ -558,6 +602,7 @@ const CRITTERS_KEY = 'dsh.ui-aqua.critters'
 const MESH_KEY = 'dsh.ui-aqua.mesh'
 const SPOTLIGHT_KEY = 'dsh.ui-aqua.spotlight'
 const PRESS_KEY = 'dsh.ui-aqua.press'
+const PRESS_SHARP_KEY = 'dsh.ui-aqua.pressSharp'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 
 /**
@@ -648,15 +693,8 @@ function readTypography(): TypographyTuning {
       dark: clampWeight(Number(slot.dark ?? spec.default), spec),
     }
   }
-  const opacity = (stored.hintOpacity ?? {}) as Partial<Record<EffectScheme, number>>
-  const one = (raw: unknown): number => {
-    const parsed = Number(raw)
-    if (!Number.isFinite(parsed)) return HINT_OPACITY.default
-    return Math.min(HINT_OPACITY.max, Math.max(HINT_OPACITY.min, Math.round(parsed)))
-  }
   return {
     weight: { body: weight('body'), heading: weight('heading'), hint: weight('hint') },
-    hintOpacity: { light: one(opacity.light), dark: one(opacity.dark) },
   }
 }
 
@@ -716,6 +754,7 @@ function readText(): TextSettings {
         family: '',
         weight: 0,
         size: 0,
+        opacity: 0,
       }
     }
     const carried: ReadonlyArray<[InkRole, Partial<Record<EffectScheme, unknown>>]> = [
@@ -726,7 +765,7 @@ function readText(): TextSettings {
       const light = keep(source.light)
       const dark = keep(source.dark)
       if (light === '' && dark === '') continue
-      layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0 }
+      layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0 }
     }
   }
   return {
@@ -1211,6 +1250,30 @@ function writeSpotlight(value: boolean): void {
   }
 }
 
+/**
+ * Read "keep the text crisp while pressed" (absent means on).
+ *
+ * The default is on because the halo exists to help legibility AT REST, and a press is
+ * the one moment it works against that.
+ */
+function readPressSharp(): boolean {
+  try {
+    const raw = localStorage.getItem(PRESS_SHARP_KEY)
+    return raw === null ? true : raw === 'true'
+  } catch {
+    return true
+  }
+}
+
+/** Persist "keep the text crisp while pressed". */
+function writePressSharp(value: boolean): void {
+  try {
+    localStorage.setItem(PRESS_SHARP_KEY, String(value))
+  } catch {
+    /* in-memory state still applies for this tab */
+  }
+}
+
 /** Read the hover-press flag (absent means on). */
 /** Read the page-edge-fade flag (absent means on, matching the shipped look). */
 function readEdgeFade(): boolean {
@@ -1318,6 +1381,7 @@ export class AquaLayer {
           || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
+          || key === PRESS_SHARP_KEY
           || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY || key === THEME_KEY
         if (settingsChanged) {
           this.reloadSettings()
@@ -1480,6 +1544,7 @@ export class AquaLayer {
       mesh: readMesh(),
       spotlight: readSpotlight(),
       press: readPress(),
+    pressSharp: readPressSharp(),
         edgeFade: readEdgeFade(),
       tuning: {
         critters: readTuning('critters'),
@@ -1721,7 +1786,7 @@ export class AquaLayer {
    * @param id - which pane.
    * @param value - true to keep the glyphs sharp under a press.
    */
-  setRegionSharp(id: PressRegion, value: boolean): void {
+  setRegionSharp(id: PressRegion, value: boolean | null): void {
     const current = this.settings.regions[id]
     if (current.sharp === value) return
     this.commitRegion(id, { ...current, sharp: value })
@@ -1805,17 +1870,6 @@ export class AquaLayer {
    * @param value - percent.
    * @param scheme - which scheme's slot to write.
    */
-  setHintOpacity(value: number, scheme: EffectScheme): void {
-    const current = this.settings.typography
-    const next = Number.isFinite(value)
-      ? Math.min(HINT_OPACITY.max, Math.max(HINT_OPACITY.min, Math.round(value)))
-      : HINT_OPACITY.default
-    if (current.hintOpacity[scheme] === next) return
-    const typography: TypographyTuning = { ...current, hintOpacity: { ...current.hintOpacity, [scheme]: next } }
-    this.settings = { ...this.settings, typography }
-    writeTypography(typography)
-    this.applyTypography()
-  }
 
   /* The conversation's ink and the two step inks used to have four setters here, each
      writing a document-wide token. They are the ink tree's now: a colour belongs to a
@@ -1862,6 +1916,55 @@ export class AquaLayer {
     const current = this.settings.text.regions[id]
     if (current.roles[role].mode === mode) return
     this.commitRegionInk(id, { ...current, roles: { ...current.roles, [role]: { ...current.roles[role], mode } } })
+  }
+
+  /**
+   * Give one role of one pane its own face, weight, size and strength.
+   *
+   * The same four answers a layer's card offers, one depth in. Writing any of them makes
+   * the source 自定义, for the same reason a colour write does: a face stored under
+   * 跟随上层 is a value nothing reads.
+   * @param id - which pane.
+   * @param role - which text role.
+   * @param family - a font-family stack, or '' for the palette's.
+   * @param weight - a stop from WEIGHTS, or 0 for the palette's.
+   * @param size - a px size from SIZE_RANGE, or 0 for the palette's.
+   * @param opacity - a strength from OPACITY_RANGE, or 0 for full ink.
+   */
+  setRegionInkFace(
+    id: InkRegion,
+    role: InkRole,
+    family: string,
+    weight: number,
+    size: number,
+    opacity: number,
+  ): void {
+    const current = this.settings.text.regions[id]
+    const own = current.roles[role]
+    const nextWeight = WEIGHTS.includes(weight) ? weight : 0
+    const nextSize = SIZE_RANGE.includes(size) ? size : 0
+    const nextOpacity = OPACITY_RANGE.includes(opacity) ? opacity : 0
+    if (
+      own.family === family
+      && own.weight === nextWeight
+      && own.size === nextSize
+      && own.opacity === nextOpacity
+      && own.mode === 'custom'
+    ) return
+    this.commitRegionInk(id, {
+      ...current,
+      roles: {
+        ...current.roles,
+        [role]: {
+          ...own,
+          mode: 'custom',
+          family,
+          weight: nextWeight,
+          size: nextSize,
+          opacity: nextOpacity,
+        },
+      },
+    })
   }
 
   /**
@@ -1948,16 +2051,36 @@ export class AquaLayer {
    * @param weight - a weight stop, or 0 for the palette's.
    * @param size - a size in px, or 0 for the palette's.
    */
-  setLayerInkFace(layer: InkLayer, role: InkRole, family: string, weight: number, size: number): void {
+  setLayerInkFace(
+    layer: InkLayer,
+    role: InkRole,
+    family: string,
+    weight: number,
+    size: number,
+    opacity: number,
+  ): void {
     const current = this.settings.text.layers[layer][role]
     const nextWeight = WEIGHTS.includes(weight) ? weight : 0
     const nextSize = SIZE_RANGE.includes(size) ? size : 0
-    if (current.family === family && current.weight === nextWeight && current.size === nextSize) return
+    const nextOpacity = OPACITY_RANGE.includes(opacity) ? opacity : 0
+    if (
+      current.family === family
+      && current.weight === nextWeight
+      && current.size === nextSize
+      && current.opacity === nextOpacity
+    ) return
     const layers = {
       ...this.settings.text.layers,
       [layer]: {
         ...this.settings.text.layers[layer],
-        [role]: { ...current, mode: 'custom' as const, family, weight: nextWeight, size: nextSize },
+        [role]: {
+          ...current,
+          mode: 'custom' as const,
+          family,
+          weight: nextWeight,
+          size: nextSize,
+          opacity: nextOpacity,
+        },
       },
     }
     this.commitLayers(layers)
@@ -2244,6 +2367,20 @@ export class AquaLayer {
   }
 
   /** Set the hover-press flag (pane sinks a touch under the cursor). */
+  /**
+   * Set the answer every pane follows for "keep the text crisp while pressed".
+   *
+   * The per-pane cards read this through their 跟随全局 state; a pane with an override of
+   * its own ignores it, which is what its own switch is for.
+   * @param value - whether pressed text drops its glyph halo.
+   */
+  setPressSharp(value: boolean): void {
+    if (this.settings.pressSharp === value) return
+    this.settings = { ...this.settings, pressSharp: value }
+    writePressSharp(value)
+    if (this.enabled) this.applyEffectTuning()
+  }
+
   setPress(value: boolean): void {
     if (value === this.settings.press) return
     this.settings.press = value
@@ -2665,9 +2802,26 @@ export class AquaLayer {
         // `pane-` and not just the id: `sidebar` and `rightbar` are BOTH a layer of the
         // tree and a pane inside the window, so one property name would carry two
         // meanings and the last writer would win on both.
+        const strength = own.mode === 'custom' && own.opacity > 0 ? own.opacity : 100
         const name = `--dsh-aqua-pane-ink-${id}-${role}`
-        if (ink === '') style.removeProperty(name)
-        else style.setProperty(name, ink)
+        if (ink === '' && strength === 100) style.removeProperty(name)
+        else style.setProperty(name, tinted(ink === '' ? PALETTE_INK[role] : ink, strength))
+      }
+      // The pane's own face, weight and size, one property each per role. A pane at
+      // 跟随上层 writes nothing, which is what lets its layer's values show through: the
+      // stylesheet reads these with the layer's property as the fallback.
+      for (const role of INK_ROLE_IDS) {
+        const own = record.roles[role]
+        const byOwn = own.mode === 'custom'
+        const faceName = paneFaceProperty(id, role)
+        if (byOwn && own.family !== '') style.setProperty(faceName, own.family)
+        else style.removeProperty(faceName)
+        const weightName = paneWeightProperty(id, role)
+        if (byOwn && own.weight > 0) style.setProperty(weightName, String(own.weight))
+        else style.removeProperty(weightName)
+        const sizeName = paneSizeProperty(id, role)
+        if (byOwn && own.size > 0) style.setProperty(sizeName, `${own.size}px`)
+        else style.removeProperty(sizeName)
       }
     }
     // The ink tree: one property per layer and role, written only when the tree
@@ -2687,16 +2841,25 @@ export class AquaLayer {
       for (const layer of INK_LAYER_IDS) {
         const themed = channelColour(this.settings.theme, ROLE_CHANNEL[role], scheme)
         const ink = resolveLayerInk(text.layers, layer, role, scheme, themed)
+        const face = resolveLayerFace(text.layers, layer, role)
+        // The strength is folded into the colour rather than carried by a property of its
+        // own. `opacity` on the layer's element would fade the glass and the children with
+        // the text, and a second property would need a rule per role per layer on top of
+        // the four that already exist — a `color-mix` says the same thing in the one place
+        // the colour is already written.
         const name = layerInkProperty(layer, role)
-        if (ink === '') style.removeProperty(name)
+        const strength = face.opacity > 0 ? face.opacity : 100
+        if (ink === '' && strength === 100) style.removeProperty(name)
         else {
-          style.setProperty(name, ink)
+          // With no colour of its own the role is still the palette's, so the mix starts
+          // from the palette's token: setting a strength alone has to dim something.
+          const base = ink === '' ? PALETTE_INK[role] : ink
+          style.setProperty(name, tinted(base, strength))
           painted = true
         }
         // The face and the weight follow the same walk, and both are expressed by the
         // ABSENCE of a property: '' and 0 mean "keep the palette's", and an empty family
         // or a 0 weight would be a declaration the browser drops.
-        const face = resolveLayerFace(text.layers, layer, role)
         const faceName = layerFaceProperty(layer, role)
         if (face.family === '') style.removeProperty(faceName)
         else style.setProperty(faceName, face.family)
@@ -2875,7 +3038,6 @@ export class AquaLayer {
     for (const role of WEIGHT_ROLES) {
       root.setProperty(WEIGHT_SPECS[role].variable, String(tuning.weight[role][scheme]))
     }
-    root.setProperty('--dsh-aqua-hint-opacity', String(tuning.hintOpacity[scheme] / 100))
 
     const text = this.settings.text
     // The global pair is what a region without an override falls back to; the
@@ -2969,7 +3131,14 @@ export class AquaLayer {
       // is dropped on the pane being pressed, and which pane that is only the controller
       // knows. Written as 0/1 rather than as an attribute so one property feed keeps
       // every per-pane press answer in the same place.
-      style.setProperty(`--dsh-aqua-press-sharp-${id}`, this.settings.regions[id].sharp === false ? '0' : '1')
+      //
+      // The pane's own switch is tri-state and the middle state is 跟随全局, so what is
+      // written here is the RESOLVED answer — the global switch when the pane has no
+      // opinion. Writing the raw tri-state would leave the controller reading "absent"
+      // as "on" and the global switch would then govern nothing.
+      const own = this.settings.regions[id].sharp
+      const keepSharp = own === null ? this.settings.pressSharp : own
+      style.setProperty(`--dsh-aqua-press-sharp-${id}`, keepSharp ? '1' : '0')
     }
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
     // is invalid, and an invalid gradient paints NOTHING — which is why the sample

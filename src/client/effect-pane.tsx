@@ -49,6 +49,15 @@ export interface EffectPaneProps extends AquaPageComponentProps {
    * called in it would run outside the component that owns it.
    */
   sample: (tuning: SampleTuning, dark: boolean) => ReactElement
+  /**
+   * A control that belongs to the effect but not to 自定义.
+   *
+   * The press has one: whether a pressed pane keeps its glyphs sharp. It is a quality
+   * answer rather than a number, it applies whichever source the pane's angle comes
+   * from, and it is the DEFAULT the per-pane switches resolve against — so it has to be
+   * reachable without first choosing 自定义 here.
+   */
+  extra?: ReactElement
 }
 
 /** The two half-filled halves: the scheme's own pair of inks. */
@@ -100,7 +109,7 @@ function CloseIcon(): ReactElement {
  */
 export function EffectPane(props: EffectPaneProps): ReactElement {
   const {
-    t, useStore, open, onClose, id, title, hint, sample, showColour = true,
+    t, useStore, open, onClose, id, title, hint, sample, showColour = true, extra,
     scaleLabel, scaleRange, densityLabel, densityRange,
     setEffectMode, setEffectColour, setEffectScale, setEffectDensity,
     setThemeChannel,
@@ -227,6 +236,7 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
           </section>
         )}
+        {extra}
       </div>
     </SideSheet>
   )

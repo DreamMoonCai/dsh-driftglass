@@ -100,9 +100,22 @@ const REGION_ATTR = 'data-dsh-aqua-region'
  */
 const SHARP_ATTR = 'data-dsh-aqua-sharp'
 
-/** Write, or drop, the document-level sharp flag. */
+/**
+ * Write, or drop, the document-level sharp flag.
+ *
+ * The halo is read through a custom property, and custom properties inherit — so one write
+ * on `<html>` reaches the scroller's own `text-shadow` declaration even though the scroller
+ * is not a descendant of the pressed pane. That inheritance is the only mechanism that
+ * works here, which is why the flag is document-wide while the DECISION stays per pane.
+ * @param on - whether the pressed pane keeps its glyphs sharp.
+ */
 function applySharp(on: boolean): void {
   document.documentElement.toggleAttribute(SHARP_ATTR, on)
+}
+
+/** Drop the flag unconditionally — the release paths do not know which pane set it. */
+function clearSharp(): void {
+  document.documentElement.removeAttribute(SHARP_ATTR)
 }
 
 /**
@@ -128,6 +141,28 @@ function pressTuning(spot: HTMLElement): PressTuning {
     // Absent means on: an install that never opened this pane keeps the sharp press.
     sharp: sharp !== '0',
   }
+}
+
+/**
+ * The angle quantum a press is snapped to, in degrees.
+ *
+ * Dropping the halo is only half of "keep the text sharp": the other half is how often the
+ * layer has to be re-rasterised. A pointer that moves a pixel at a time rewrites the matrix
+ * on every frame, and each rewrite re-draws every glyph at a slightly different subpixel
+ * offset — which is the shimmer a reader calls soft. Snapping the angle to a tenth of a
+ * degree makes the matrix repeat across many frames, so the rasterised glyphs are reused
+ * instead of redrawn.
+ */
+const TILT_QUANTUM_DEG = 0.1
+
+/**
+ * Snap a tilt to the quantum, in radians.
+ * @param radians - the raw tilt.
+ * @returns the tilted snapped to TILT_QUANTUM_DEG.
+ */
+function quantiseTilt(radians: number): number {
+  const step = TILT_QUANTUM_DEG * (Math.PI / 180)
+  return Math.round(radians / step) * step
 }
 
 /** Tilt magnitude at the pane edge, radians (≈1° — perceptible but gentle). */
@@ -412,6 +447,9 @@ const glowFade = new WeakMap<HTMLElement, number>()
     // Neutral transform lets the CSS transition glide the pane home; the
     // inline transform is removed after the flight (a residual transform
     // would keep the pane a containing block for fixed descendants).
+    // The inline `transition: none` the tracking path wrote has to go first, or the
+    // glide would be a snap.
+    spot.style.removeProperty('transition')
     spot.style.transform =
       `perspective(${TILT_PERSPECTIVE}px) rotateX(0rad) rotateY(0rad) scale(1)`
     const id = window.setTimeout(() => {
@@ -429,7 +467,7 @@ const glowFade = new WeakMap<HTMLElement, number>()
       spot.style.removeProperty('transform-origin')
       // The halo comes back with the geometry, in the same frame the transform is
       // dropped: leaving it off would keep the text drawn without it until the next press.
-      applySharp(false)
+      clearSharp()
       void spot.offsetWidth
       spot.style.removeProperty('transition')
       // Only this pane's guests: a timer can fire while another pane has already
@@ -453,7 +491,7 @@ const GLOW_FADE_MS = 320
   /** Drop every effect this controller wrote onto a pane. */
   const clearSpot = (spot: HTMLElement): void => {
     spot.removeAttribute(ON_ATTR)
-    applySharp(false)
+    clearSharp()
     if (current === spot) {
       current = null
       session = null
@@ -552,7 +590,7 @@ const GLOW_FADE_MS = 320
         const halfWidth = Math.max(1, visual.width / 2)
         const need = halfWidth * (Math.sin(base) + SCALE_GROWTH)
         const fit = Math.min(1, TILT_LIFT_BUDGET / Math.max(1, need))
-        const tiltMax = base * fit
+        const tiltMax = quantiseTilt(base * fit)
         // Any `position: fixed` guest inside this pane is re-anchored BEFORE the
         // first transform lands, so it never has a frame in which to jump.
         liftFixedGuests(spot)
@@ -560,6 +598,15 @@ const GLOW_FADE_MS = 320
         // wrapper never saw a `pointerover` to cancel it, so it is cancelled here,
         // on the write that re-applies the press. Without this the pane snaps home
         // in one frame right after it was touched again.
+        // No transition while the press TRACKS the pointer.
+        //
+        // The stylesheet gives the press a 300ms transform transition so the GLIDE HOME is
+        // soft. The tracking path writes a new matrix every frame, so a live transition
+        // means every write restarts an interpolation: the rendered matrix never settles on
+        // any of them, changes continuously, and the layer is re-rasterised every frame,
+        // which is what reads as soft glyphs for as long as the pointer moves. Killed here
+        // and restored on release, so only the way home is animated.
+        spot.style.setProperty('transition', 'none')
         cancelSettle(spot)
         // Rotate about the visible glass center (spot-local, untransformed).
         spot.style.transformOrigin =

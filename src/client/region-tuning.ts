@@ -49,31 +49,29 @@ export interface RegionTuning {
   /**
    * Whether this pane drops its glyph halo while it is pressed.
    *
-   * A halo has to be re-rasterised when the layer under it is transformed, so a rotated
-   * pane draws its text at a slightly different rate and the glyphs read as soft for
-   * the length of the press. Clearing the halo costs nothing at rest, so the switch is
-   * on by default — but it belongs to ONE pane's card, because whether a soft edge is
-   * visible depends on what that pane holds: a column of prose shows it, a rail of
-   * icon-sized labels does not.
+   * Three answers, not two: this pane drops it, this pane keeps it, or this pane follows
+   * the press pane's own switch. `null` is the third, and it is the default — the global
+   * card has to be the value a pane follows, or 跟随全局 would be following nothing. The
+   * resolved answer is what reaches the controller.
    */
-  sharp: boolean
+  sharp: boolean | null
 }
 
 /** The shipped values: nothing overridden, every region on the global pair. */
 export const REGION_DEFAULTS: Readonly<Record<PressRegion, RegionTuning>> = {
-  sidebar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  rightbar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  sidebar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: null },
+  rightbar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: null },
+  composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: null },
+  header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: null },
+  env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: null },
   // The sheets are their own region: a dialog plate is a third the width of the
   // window and floats over a dim, so the angle that reads on the rail throws its
   // corners much further than the margin it has.
-  dialog: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  dialog: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: null },
   // The image viewer's picture, not its mask: the mask IS the viewport, so it is
   // never pressable (see `tiltable`), and the picture is the pane the pointer
   // answers.
-  viewer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  viewer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: null },
 }
 
 /** Range of the tip knob, degrees. */
@@ -124,9 +122,10 @@ export function normaliseRegion(id: PressRegion, stored: unknown): RegionTuning 
     // flag existed must not come back switched off.
     enabled: record.enabled !== false,
     mode,
-    // Anything but an explicit `false` is on: a record stored before this existed must
-    // not come back with the switch off.
-    sharp: record.sharp !== false,
+    // Three states, and the third is the default. A record stored before the global
+    // switch existed holds a plain boolean, which stays an override: a reader who turned
+    // the halo back on for one pane keeps that answer.
+    sharp: record.sharp === true ? true : record.sharp === false ? false : null,
     angle: per(record.angle, base.angle, REGION_ANGLE_RANGE.min, REGION_ANGLE_RANGE.max),
     strength: per(record.strength, base.strength, REGION_STRENGTH_RANGE.min, REGION_STRENGTH_RANGE.max),
   }

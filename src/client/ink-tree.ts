@@ -103,6 +103,15 @@ export interface RoleInk {
    * face and the weight, on the role that actually uses it.
    */
   size: number
+  /**
+   * The ink's own strength, percent, when the mode is `custom`; 0 means the palette's.
+   *
+   * This is the knob the font page called 说明文字浓度. It dims a role without changing
+   * its colour, which is how a hint stays the same hue as the prose while reading
+   * quieter than it — and it belongs to the role, because how quiet a hint reads is a
+   * property of being a hint, not of the page it is on.
+   */
+  opacity: number
 }
 
 /** One layer: three roles, each with its own source. */
@@ -113,7 +122,9 @@ export function layerInkDefaults(layer: InkLayer): LayerInk {
   // The window layer has no parent, so its default is the theme rather than an
   // inheritance that would resolve to nothing.
   const mode: InkMode = INK_LAYER_PARENT[layer] === null ? 'preset' : 'inherit'
-  const role = (): RoleInk => ({ mode, light: '', dark: '', family: '', weight: 0, size: 0 })
+  const role = (): RoleInk => ({
+    mode, light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0,
+  })
   return { heading: role(), body: role(), hint: role(), caption: role() }
 }
 
@@ -140,6 +151,16 @@ export const WEIGHTS: readonly number[] = [300, 400, 500, 600, 700, 800]
  * host spec.
  */
 export const SIZE_RANGE: readonly number[] = Array.from({ length: 13 }, (_, index) => 10 + index)
+
+/**
+ * The strengths a role may be dimmed to, in percent, with the shipped step.
+ *
+ * 100 is "the palette's own", and it is stored as 0 rather than as 100 so the stylesheet
+ * can tell "kept at full ink" from "set to full ink": the first writes no property at all.
+ * The floor is 40% — below that a hint stops reading as quieter ink and starts reading as
+ * a disabled control.
+ */
+export const OPACITY_RANGE: readonly number[] = Array.from({ length: 13 }, (_, index) => 40 + index * 5)
 
 /**
  * Read one stored layer, clamped and defaulted.
@@ -172,6 +193,7 @@ export function normaliseLayerInk(layer: InkLayer, stored: unknown): LayerInk {
       family: typeof raw.family === 'string' ? raw.family : '',
       weight: WEIGHTS.includes(Number(raw.weight)) ? Number(raw.weight) : 0,
       size: SIZE_RANGE.includes(Number(raw.size)) ? Number(raw.size) : 0,
+      opacity: OPACITY_RANGE.includes(Number(raw.opacity)) ? Number(raw.opacity) : 0,
     }
   }
   return {
@@ -219,17 +241,20 @@ export function resolveLayerFace(
   layers: Record<InkLayer, LayerInk>,
   layer: InkLayer,
   role: InkRole,
-): { family: string; weight: number; size: number } {
+): { family: string; weight: number; size: number; opacity: number } {
+  const none = { family: '', weight: 0, size: 0, opacity: 0 }
   let current: InkLayer | null = layer
   for (let depth = 0; depth < INK_LAYER_IDS.length && current !== null; depth += 1) {
     const ink = layers[current]?.[role]
-    if (ink === undefined) return { family: '', weight: 0, size: 0 }
-    if (ink.mode === 'custom') return { family: ink.family, weight: ink.weight, size: ink.size }
+    if (ink === undefined) return none
+    if (ink.mode === 'custom') {
+      return { family: ink.family, weight: ink.weight, size: ink.size, opacity: ink.opacity }
+    }
     // `preset` means the theme's own type, which is the palette's: nothing to write.
-    if (ink.mode === 'preset') return { family: '', weight: 0, size: 0 }
+    if (ink.mode === 'preset') return none
     current = INK_LAYER_PARENT[current]
   }
-  return { family: '', weight: 0, size: 0 }
+  return none
 }
 
 export function resolveLayerInk(
@@ -368,4 +393,43 @@ export function layerWeightProperty(layer: InkLayer, role: InkRole): string {
  */
 export function layerSizeProperty(layer: InkLayer, role: InkRole): string {
   return `--dsh-aqua-font-size-${layer}-${role}`
+}
+
+/**
+ * Which custom property carries one role's ink strength.
+ * @param layer - which layer.
+ * @param role - which role.
+ * @returns the property name.
+ */
+export function layerOpacityProperty(layer: InkLayer, role: InkRole): string {
+  return `--dsh-aqua-ink-strength-${layer}-${role}`
+}
+
+/*
+ * The same four answers for a PANE, which sits one depth inside its layer.
+ *
+ * A pane's card carries the same rows a layer's does, so a pane that stores a face has
+ * to paint it or the row does nothing. The names are kept apart from the layer's because
+ * `sidebar` and `rightbar` are both a layer and the pane that fills it: one name would
+ * carry two meanings and the last writer would win on both.
+ */
+
+/** Which custom property carries one role's face inside a pane. */
+export function paneFaceProperty(id: string, role: InkRole): string {
+  return `--dsh-aqua-face-${id}-${role}`
+}
+
+/** Which custom property carries one role's weight inside a pane. */
+export function paneWeightProperty(id: string, role: InkRole): string {
+  return `--dsh-aqua-font-weight-${id}-${role}`
+}
+
+/** Which custom property carries one role's size inside a pane. */
+export function paneSizeProperty(id: string, role: InkRole): string {
+  return `--dsh-aqua-font-size-${id}-${role}`
+}
+
+/** Which custom property carries one role's ink strength inside a pane. */
+export function paneOpacityProperty(id: string, role: InkRole): string {
+  return `--dsh-aqua-ink-strength-${id}-${role}`
 }

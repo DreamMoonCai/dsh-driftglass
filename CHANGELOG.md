@@ -1,6 +1,31 @@
 # Changelog
 
 ## Unreleased
+- Each role card carries its own size, weight and strength. The 字号 and 字重
+  cards left the font page in the last round, and the three fields they owned went
+  with them: the role cards kept only the colour and the face, so a reader who
+  wanted a 15px body had nowhere to say it. Every role card now reads five rows --
+  colour, face, weight, size and strength -- on both sides of the tree, the layer
+  card and the seven pane cards, because a pane that keeps its own ink keeps all of
+  it. The strength row is the old 说明文字浓度: it moves 40..100 in steps of five and
+  folds into the colour as a `color-mix` against transparent, so the glyphs lighten
+  while the glass behind them keeps the density set on its own card. `0` on either
+  row means the palette's own answer and writes nothing.
+- 下压时保持文字清晰 is back, and a pane can now follow it. The switch left with the
+  per-pane card last round and took the field it read with it, so the control was
+  gone everywhere and every pane's 「跟随全局」 pointed at nothing. The document-wide
+  switch sits on the press pane again, outside 自定义, and each of the seven regions
+  answers it with a three-way choice -- follow the global switch, always keep the
+  glyphs sharp, never -- written to the sheet as the resolved answer, so the
+  controller reads one boolean per pane.
+- The glyphs stay sharp while a pane is being tilted. The press writes a new matrix
+  every frame, and the stylesheet runs `transition: transform` at 300ms so the glide
+  home is soft; a live transition with a write per frame restarts the interpolation
+  every time, so the rendered matrix never lands on any of them, changes
+  continuously, and the layer is rasterised again each frame. That is the blur: it
+  lasts exactly as long as the pointer moves, and it leaves with the pointer. The
+  transition is disabled for the length of the tracking and put back on release, so
+  the way home is still the one animation in the gesture.
 - The outlines follow the theme. Every card hairline and every drop shadow this skin
   draws stated one fixed navy on the light board and one fixed pale blue on the dark
   one — 138 declarations in the page sheet alone — so a magenta theme recoloured the

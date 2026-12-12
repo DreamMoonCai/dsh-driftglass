@@ -1,34 +1,19 @@
 /**
- * The font sections.
+ * The font sections: the faces this machine can draw, and the imported ones.
  *
- * Three roles, each with a family picker and a size knob; three weight channels
- * plus the explanatory-text opacity; the imported-font list with its import button.
+ * Only the two monospace roles are here — 代码 and 终端 — because a face is a
+ * per-role answer and the two prose roles take theirs from the 文字 page, where every
+ * role's card carries its own family, weight, size and ink strength next to its colour.
  *
- * The split of ownership is the design here. Font SIZES and the family LIST belong
- * to the host — its theme service owns `setFontSize` and `setFontFamily`, and the
- * same two values are what 设置 → 外观 edits. This page therefore keeps no second
- * copy of the sizes: a size knob calls the host, and the store mirrors what the
- * host answered. The WEIGHTS have no host equivalent, so they live here and land as
- * custom properties the skin reads.
+ * A family still belongs to the host: its theme service owns `setFontFamily`, and the
+ * stack this page writes is the same value 设置 → 外观 edits.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
-import {
-  FONT_ROLES,
-  FONT_SIZE_SPECS,
-  HINT_OPACITY,
-  WEIGHT_ROLES,
-  WEIGHT_SPECS,
-  clampWeight,
-  presetsFor,
-  weightStops,
-  type FontRole,
-  type ImportedFont,
-  type WeightRole,
-} from './typography.ts'
+import { FONT_ROLES, presetsFor, type FontRole, type ImportedFont } from './typography.ts'
 import { FontPicker, Knob, StopKnob } from './AquaControls.tsx'
 import {
   FontImportError,
@@ -44,20 +29,6 @@ const ROLE_COPY: Record<FontRole, { label: AquaLocaleKey; hint: AquaLocaleKey }>
   text: { label: 'aqua.fontText', hint: 'aqua.fontTextHint' },
   code: { label: 'aqua.fontCode', hint: 'aqua.fontCodeHint' },
   terminal: { label: 'aqua.fontTerminal', hint: 'aqua.fontTerminalHint' },
-}
-
-/** What each weight channel is called. */
-const WEIGHT_COPY: Record<WeightRole, AquaLocaleKey> = {
-  body: 'aqua.weightBody',
-  heading: 'aqua.weightHeading',
-  hint: 'aqua.weightHint',
-}
-
-/** What each size role is called. */
-const SIZE_COPY: Record<FontRole, AquaLocaleKey> = {
-  text: 'aqua.sizeText',
-  code: 'aqua.sizeCode',
-  terminal: 'aqua.sizeTerminal',
 }
 
 /** Why an import failed, in words the reader can act on. */
@@ -78,12 +49,9 @@ const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
  * @returns the cards.
  */
 export function FontSections(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setFontPick, setHintOpacity } = props
+  const { t, useStore, setFontPick } = props
   const fonts = useStore(s => s.fonts)
   const fontSizes = useStore(s => s.fontSizes)
-  const typography = useStore(s => s.typography)
-  const dark = useStore(s => s.dark)
-  const scheme: EffectScheme = dark ? 'dark' : 'light'
 
   const [imported, setImported] = useState<readonly ImportedFont[]>([])
   const [failure, setFailure] = useState<FontImportFailure | null>(null)
@@ -207,22 +175,11 @@ export function FontSections(props: AquaPageComponentProps): ReactElement {
         )}
       </section>
 
-      {/* The 字号 and 字重 cards are gone: a size, a weight and a face are fields of each
-          text role's own card on the ink page, and a second copy here is a page that can
-          show a value while the stylesheet paints another. What remains is the one knob
-          that belongs to no single role: how strongly the explanatory copy is dimmed. */}
-      <section className={css.section} data-dsh-theme-card>
-        <div className={css.sectionTitle}>{t('aqua.hintOpacity')}</div>
-        <Knob
-          label={t('aqua.hintOpacity')}
-          value={typography.hintOpacity[scheme]}
-          min={HINT_OPACITY.min}
-          max={HINT_OPACITY.max}
-          step={HINT_OPACITY.step}
-          unit="%"
-          onChange={(value) => { setHintOpacity(value, scheme) }}
-        />
-      </section>
+      {/* 字号, 字重 and 说明文字浓度 are all gone from this page. Each of them is a field
+          of a text role's own card on the 文字 page now — a face, a weight, a size and an
+          ink strength per role — because all four are answered per role, and a second copy
+          here could show a number while the sheet painted another. This page is about
+          FACES: which family this machine can actually draw, and importing one. */}
     </>
   )
 }

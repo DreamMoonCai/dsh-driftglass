@@ -67,7 +67,7 @@ describe('reading a stored layer', () => {
     // A role carries a face and a weight as well as a colour: the two it does not have
     // come back as the palette's ('' and 0), which is what their absence means.
     expect(partial.body).toEqual({
-      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0, size: 0,
+      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0, size: 0, opacity: 0,
     })
     expect(partial.hint).toEqual(INK_LAYERS_DEFAULTS.sidebar.hint)
   })

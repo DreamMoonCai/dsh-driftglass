@@ -5220,23 +5220,23 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    palette does. */
 
 [data-dsh-aqua] body {
-  font-family: var(--dsh-aqua-face-window-body, inherit);
-  font-weight: var(--dsh-aqua-font-weight-window-body, inherit);
+  font-family: var(--dsh-aqua-pane-face-window-body, var(--dsh-aqua-face-window-body, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-window-body, var(--dsh-aqua-font-weight-window-body, inherit));
 }
 
 [data-dsh-aqua] [data-conversation-scroll] {
-  font-family: var(--dsh-aqua-face-session-body, inherit);
-  font-weight: var(--dsh-aqua-font-weight-session-body, inherit);
+  font-family: var(--dsh-aqua-pane-face-session-body, var(--dsh-aqua-face-session-body, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-session-body, var(--dsh-aqua-font-weight-session-body, inherit));
 }
 
 [data-dsh-aqua] [class*='sidebarCol'] {
-  font-family: var(--dsh-aqua-face-sidebar-body, inherit);
-  font-weight: var(--dsh-aqua-font-weight-sidebar-body, inherit);
+  font-family: var(--dsh-aqua-pane-face-sidebar-body, var(--dsh-aqua-face-sidebar-body, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-sidebar-body, var(--dsh-aqua-font-weight-sidebar-body, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-details] {
-  font-family: var(--dsh-aqua-face-rightbar-body, inherit);
-  font-weight: var(--dsh-aqua-font-weight-rightbar-body, inherit);
+  font-family: var(--dsh-aqua-pane-face-rightbar-body, var(--dsh-aqua-face-rightbar-body, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-rightbar-body, var(--dsh-aqua-font-weight-rightbar-body, inherit));
 }
 
 /* The heading role. A heading is not a bold body: it is a different size at a different
@@ -5246,43 +5246,43 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    30px heading. The plain `font-size` wins over the shorthand's size and the shorthand's
    leading keeps applying, which is why the ratio is written separately. */
 [data-dsh-aqua] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-face-window-heading, inherit);
-  font-weight: var(--dsh-aqua-font-weight-window-heading, inherit);
+  font-family: var(--dsh-aqua-pane-face-window-heading, var(--dsh-aqua-face-window-heading, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-window-heading, var(--dsh-aqua-font-weight-window-heading, inherit));
 }
 
 [data-dsh-aqua] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-font-size-window-heading, inherit);
+  font-size: var(--dsh-aqua-pane-size-window-heading, var(--dsh-aqua-font-size-window-heading, inherit));
 }
 
 [data-dsh-aqua] :is([data-conversation-scroll], [data-dsh-aqua-region='header'], [data-dsh-inputbar])
   :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-face-session-heading, inherit);
-  font-weight: var(--dsh-aqua-font-weight-session-heading, inherit);
+  font-family: var(--dsh-aqua-pane-face-session-heading, var(--dsh-aqua-face-session-heading, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-session-heading, var(--dsh-aqua-font-weight-session-heading, inherit));
 }
 
 [data-dsh-aqua] :is([data-conversation-scroll], [data-dsh-aqua-region='header'], [data-dsh-inputbar])
   :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-font-size-session-heading, inherit);
+  font-size: var(--dsh-aqua-pane-size-session-heading, var(--dsh-aqua-font-size-session-heading, inherit));
 }
 
 [data-dsh-aqua] [class*='sidebarCol']
   :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-face-sidebar-heading, inherit);
-  font-weight: var(--dsh-aqua-font-weight-sidebar-heading, inherit);
+  font-family: var(--dsh-aqua-pane-face-sidebar-heading, var(--dsh-aqua-face-sidebar-heading, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-sidebar-heading, var(--dsh-aqua-font-weight-sidebar-heading, inherit));
 }
 
 [data-dsh-aqua] [class*='sidebarCol'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-font-size-sidebar-heading, inherit);
+  font-size: var(--dsh-aqua-pane-size-sidebar-heading, var(--dsh-aqua-font-size-sidebar-heading, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-details]
   :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-face-rightbar-heading, inherit);
-  font-weight: var(--dsh-aqua-font-weight-rightbar-heading, inherit);
+  font-family: var(--dsh-aqua-pane-face-rightbar-heading, var(--dsh-aqua-face-rightbar-heading, inherit));
+  font-weight: var(--dsh-aqua-pane-weight-rightbar-heading, var(--dsh-aqua-font-weight-rightbar-heading, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-details] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-font-size-rightbar-heading, inherit);
+  font-size: var(--dsh-aqua-pane-size-rightbar-heading, var(--dsh-aqua-font-size-rightbar-heading, inherit));
 }
 
 /* The two small steps, per layer. `small`, the host's own step classes and the plugin's
@@ -5291,29 +5291,29 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    layer and a descendant selector cannot read "the layer I am in". */
 
 [data-dsh-aqua] body :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-face-window-hint, var(--dsh-aqua-face-window-caption, inherit));
-  font-weight: var(--dsh-aqua-font-weight-window-hint, var(--dsh-aqua-font-weight-window-caption, inherit));
-  font-size: var(--dsh-aqua-font-size-window-hint, var(--dsh-aqua-font-size-window-caption, inherit));
+  font-family: var(--dsh-aqua-pane-face-window-hint, var(--dsh-aqua-face-window-hint, var(--dsh-aqua-pane-face-window-caption, var(--dsh-aqua-face-window-caption, inherit))));
+  font-weight: var(--dsh-aqua-pane-weight-window-hint, var(--dsh-aqua-font-weight-window-hint, var(--dsh-aqua-pane-weight-window-caption, var(--dsh-aqua-font-weight-window-caption, inherit))));
+  font-size: var(--dsh-aqua-pane-size-window-hint, var(--dsh-aqua-font-size-window-hint, var(--dsh-aqua-pane-size-window-caption, var(--dsh-aqua-font-size-window-caption, inherit))));
 }
 
 [data-dsh-aqua] [data-conversation-scroll] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint),
 [data-dsh-aqua] [data-dsh-aqua-region='header'] :is(small, [class*='caption'], [class*='tertiary']),
 [data-dsh-aqua] [data-dsh-inputbar] :is(small, [class*='caption'], [class*='tertiary']) {
-  font-family: var(--dsh-aqua-face-session-hint, var(--dsh-aqua-face-session-caption, inherit));
-  font-weight: var(--dsh-aqua-font-weight-session-hint, var(--dsh-aqua-font-weight-session-caption, inherit));
-  font-size: var(--dsh-aqua-font-size-session-hint, var(--dsh-aqua-font-size-session-caption, inherit));
+  font-family: var(--dsh-aqua-pane-face-session-hint, var(--dsh-aqua-face-session-hint, var(--dsh-aqua-pane-face-session-caption, var(--dsh-aqua-face-session-caption, inherit))));
+  font-weight: var(--dsh-aqua-pane-weight-session-hint, var(--dsh-aqua-font-weight-session-hint, var(--dsh-aqua-pane-weight-session-caption, var(--dsh-aqua-font-weight-session-caption, inherit))));
+  font-size: var(--dsh-aqua-pane-size-session-hint, var(--dsh-aqua-font-size-session-hint, var(--dsh-aqua-pane-size-session-caption, var(--dsh-aqua-font-size-session-caption, inherit))));
 }
 
 [data-dsh-aqua] [class*='sidebarCol'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-face-sidebar-hint, var(--dsh-aqua-face-sidebar-caption, inherit));
-  font-weight: var(--dsh-aqua-font-weight-sidebar-hint, var(--dsh-aqua-font-weight-sidebar-caption, inherit));
-  font-size: var(--dsh-aqua-font-size-sidebar-hint, var(--dsh-aqua-font-size-sidebar-caption, inherit));
+  font-family: var(--dsh-aqua-pane-face-sidebar-hint, var(--dsh-aqua-face-sidebar-hint, var(--dsh-aqua-pane-face-sidebar-caption, var(--dsh-aqua-face-sidebar-caption, inherit))));
+  font-weight: var(--dsh-aqua-pane-weight-sidebar-hint, var(--dsh-aqua-font-weight-sidebar-hint, var(--dsh-aqua-pane-weight-sidebar-caption, var(--dsh-aqua-font-weight-sidebar-caption, inherit))));
+  font-size: var(--dsh-aqua-pane-size-sidebar-hint, var(--dsh-aqua-font-size-sidebar-hint, var(--dsh-aqua-pane-size-sidebar-caption, var(--dsh-aqua-font-size-sidebar-caption, inherit))));
 }
 
 [data-dsh-aqua] [data-dsh-details] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-face-rightbar-hint, var(--dsh-aqua-face-rightbar-caption, inherit));
-  font-weight: var(--dsh-aqua-font-weight-rightbar-hint, var(--dsh-aqua-font-weight-rightbar-caption, inherit));
-  font-size: var(--dsh-aqua-font-size-rightbar-hint, var(--dsh-aqua-font-size-rightbar-caption, inherit));
+  font-family: var(--dsh-aqua-pane-face-rightbar-hint, var(--dsh-aqua-face-rightbar-hint, var(--dsh-aqua-pane-face-rightbar-caption, var(--dsh-aqua-face-rightbar-caption, inherit))));
+  font-weight: var(--dsh-aqua-pane-weight-rightbar-hint, var(--dsh-aqua-font-weight-rightbar-hint, var(--dsh-aqua-pane-weight-rightbar-caption, var(--dsh-aqua-font-weight-rightbar-caption, inherit))));
+  font-size: var(--dsh-aqua-pane-size-rightbar-hint, var(--dsh-aqua-font-size-rightbar-hint, var(--dsh-aqua-pane-size-rightbar-caption, var(--dsh-aqua-font-size-rightbar-caption, inherit))));
 }
 
 /* ---------- The conversation's own ink.

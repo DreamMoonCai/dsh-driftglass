@@ -52,7 +52,8 @@ export interface AquaPageInjected {
   setSpotlight: (value: boolean) => void
   /** Set the hover-press flag. */
   setPress: (value: boolean) => void
-  /** Keep the text crisp while a pane is pressed (drops its glyph halo). */
+  /** Keep the text crisp while a pane is pressed — the answer panes follow. */
+  setPressSharp: (value: boolean) => void
   /** Set the page edge-fade flag. */
   setEdgeFade: (value: boolean) => void
   /** Set a scheme's wallpaper blur radius, px. */
@@ -83,24 +84,38 @@ export interface AquaPageInjected {
   setFontPick: (role: FontRole, pick: string, imported: readonly ImportedFont[]) => void
   /** Set one scheme's weight for a channel. */
   setWeight: (role: WeightRole, value: number, scheme: EffectScheme) => void
-  /** Set one scheme's opacity for the explanatory text, percent. */
-  setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
-  /** Whether one region keeps its glyphs sharp under a press. */
-  setRegionSharp: (id: PressRegion, value: boolean) => void
+  /** One region's own answer for sharp glyphs: true, false, or null for 跟随全局. */
+  setRegionSharp: (id: PressRegion, value: boolean | null) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
   /** Choose where one role of one pane takes its ink. */
   setRegionInkMode: (id: InkRegion, role: InkRole, mode: InkMode) => void
   /** Give one role of one pane a colour of its own. */
   setRegionInkColour: (id: InkRegion, role: InkRole, value: string, scheme: EffectScheme) => void
+  /** Give one role of one pane its own face, weight, size and ink strength. */
+  setRegionInkFace: (
+    id: InkRegion,
+    role: InkRole,
+    family: string,
+    weight: number,
+    size: number,
+    opacity: number,
+  ) => void
   /** Choose where one role of one layer takes its ink. */
   setLayerInkMode: (layer: InkLayer, role: InkRole, mode: InkMode) => void
   /** Give one role of one layer a colour of its own. */
   setLayerInkColour: (layer: InkLayer, role: InkRole, value: string, scheme: EffectScheme) => void
-  /** Give one role of one layer its own face and weight. */
-  setLayerInkFace: (layer: InkLayer, role: InkRole, family: string, weight: number, size: number) => void
+  /** Give one role of one layer its own face, weight, size and ink strength. */
+  setLayerInkFace: (
+    layer: InkLayer,
+    role: InkRole,
+    family: string,
+    weight: number,
+    size: number,
+    opacity: number,
+  ) => void
   /** Choose the theme preset ('' for none). */
   setThemePreset: (id: string) => void
   /** Switch one of the preset's channels on or off. */

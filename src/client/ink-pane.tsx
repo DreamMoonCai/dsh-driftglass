@@ -15,7 +15,7 @@ import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
-import { REGION_WEIGHT_STOPS, TEXT_DEFAULTS } from './text-tuning.ts'
+import { TEXT_DEFAULTS } from './text-tuning.ts'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
 import {
   INK_MODE_HINT,
@@ -29,7 +29,7 @@ import {
   type InkMode,
   type RoleInk,
 } from './ink-tree.ts'
-import { LayerRoles } from './layer-ink.tsx'
+import { LayerRoles, RoleRows } from './layer-ink.tsx'
 import { channelOn } from './theme-preset.ts'
 import { SideSheet } from './side-sheet.tsx'
 import { ColourRow } from './AquaControls.tsx'
@@ -67,9 +67,6 @@ function CloseIcon(): ReactElement {
   )
 }
 
-/** The two weight columns. The three inks are not among them. */
-type WeightColumn = 'body' | 'heading'
-
 /**
  * Whether this pane is also a LAYER of the window.
  *
@@ -91,17 +88,13 @@ function layerOf(id: InkRegion): InkLayer | undefined {
 export function InkPane(props: InkPaneProps): ReactElement {
   const {
     t, useStore, open, onClose, id, title, hint,
-    setRegionWeight, setRegionInkMode, setRegionInkColour,
+    setRegionInkMode, setRegionInkColour, setRegionInkFace,
   } = props
   const dark = useStore(s => s.dark)
   // Same fallback as the press pane: a region this build added has no stored record.
   const record = useStore(s => s.text.regions[id]) ?? TEXT_DEFAULTS.regions[id]
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   const parent = PANE_LAYER[id]
-  const columns: ReadonlyArray<{ id: WeightColumn; label: string }> = [
-    { id: 'body', label: t('aqua.inkColumnBody') },
-    { id: 'heading', label: t('aqua.inkColumnHeading') },
-  ]
 
   return (
     <SideSheet open={open} onClose={onClose} label={title}>
@@ -117,24 +110,9 @@ export function InkPane(props: InkPaneProps): ReactElement {
 
       <div className={css.paneSection} aria-label={title}>
         <section className={css.paneCard} data-dsh-theme-card>
-          {columns.map(column => (
-            <label key={column.id} className={css.inkRow}>
-              <span className={css.inkLabel}>{column.label}</span>
-              <select
-                className={css.fontSelect}
-                aria-label={`${title} ${column.label}`}
-                value={record[column.id]}
-                onChange={(event) => { setRegionWeight(id, column.id, Number(event.target.value)) }}
-              >
-                {/* 0 is a real value: it means "follow the global pair", and the
-                    stylesheet reads it by the absence of the property. */}
-                <option value={0}>{t('aqua.inkFollowGlobal')}</option>
-                {REGION_WEIGHT_STOPS.map(stop => (
-                  <option key={stop} value={stop}>{stop}</option>
-                ))}
-              </select>
-            </label>
-          ))}
+          {/* The 正文粗细 / 标题粗细 pair that used to sit here is gone: each role card
+              below owns its own weight, and a second pair of selects editing a second
+              pair of properties was two answers to one question. */}
           <div className={css.sectionHint}>
             {parent === undefined ? t('aqua.inkPaneNoLayer') : t('aqua.inkPaneLayerHint')}
           </div>
@@ -148,17 +126,8 @@ export function InkPane(props: InkPaneProps): ReactElement {
             const current = scheme === 'dark' ? own.dark : own.light
             return (
               <div key={role} className={css.colourBlock}>
-                <div className={css.inkRow}>
-                  <span className={css.inkLabel}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</span>
-                  <input
-                    type="color"
-                    className={css.inkSwatch}
-                    aria-label={t(INK_ROLE_LABEL[role] as AquaLocaleKey)}
-                    value={current === '' ? '#808080' : current}
-                    disabled={chosen !== 'custom'}
-                    onChange={(event) => { setRegionInkColour(id, role, event.target.value, scheme) }}
-                  />
-                </div>
+                <div className={css.sectionTitle}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</div>
+                <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
                 <div className={css.choices}>
                   {INK_MODE_IDS.map(mode => (
                     <button
@@ -176,7 +145,21 @@ export function InkPane(props: InkPaneProps): ReactElement {
                     </button>
                   ))}
                 </div>
-                <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
+                {/* The same four rows the layer's card carries. A pane's card used to have
+                    only a colour, which is why 字号, 字重 and 浓度 read as deleted rather
+                    than moved: they had no place on the card that owns a pane's text. */}
+                {chosen === 'custom' && (
+                  <RoleRows
+                    t={t}
+                    role={role}
+                    record={own}
+                    colour={current}
+                    onColour={(value) => { setRegionInkColour(id, role, value, scheme) }}
+                    onFace={(family, weight, size, opacity) => {
+                      setRegionInkFace(id, role, family, weight, size, opacity)
+                    }}
+                  />
+                )}
               </div>
             )
           })}

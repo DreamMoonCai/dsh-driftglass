@@ -24,7 +24,7 @@ import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
 import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
 import { REGION_IDS } from './region-tuning.ts'
-import { RegionPane } from './region-pane.tsx'
+import { RegionPane, PressSharpCard } from './region-pane.tsx'
 import { MediaLibraryPane } from './media-pane.tsx'
 import { TextPage } from './text-page.tsx'
 import { InkPane } from './ink-pane.tsx'
@@ -281,6 +281,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             scaleRange={{ min: 0.2, max: 3, step: 0.1, unit: 'x' }}
             densityLabel={t('aqua.pressDensity')}
             densityRange={{ min: 0, max: 1.5, step: 0.1, unit: 'x' }}
+            extra={<PressSharpCard {...props} />}
           />
           {REGION_IDS.map(id => (
             <RegionPane

@@ -15,7 +15,6 @@ import {
   CODE_FONT_PRESETS,
   FONT_ROLES,
   FONT_SIZE_SPECS,
-  HINT_OPACITY,
   TEXT_FONT_PRESETS,
   TYPOGRAPHY_DEFAULTS,
   WEIGHT_ROLES,
@@ -24,6 +23,7 @@ import {
   presetsFor,
   weightStops,
 } from '../src/client/typography.ts'
+import { INK_LAYERS_DEFAULTS } from '../src/client/ink-tree.ts'
 
 const page = readFileSync(resolve(process.cwd(), 'src/client/font-page.tsx'), 'utf8')
 const textPage = readFileSync(resolve(process.cwd(), 'src/client/text-page.tsx'), 'utf8')
@@ -101,10 +101,10 @@ describe('the weights', () => {
   it('defaults to the shipped look', () => {
     expect(TYPOGRAPHY_DEFAULTS.weight.body.light).toBe(400)
     expect(TYPOGRAPHY_DEFAULTS.weight.heading.light).toBe(600)
-    // 100%, not 80: a knob that dims every explanatory line the moment it lands
-    // is a change nobody asked for.
-    expect(TYPOGRAPHY_DEFAULTS.hintOpacity.light).toBe(100)
-    expect(HINT_OPACITY.default).toBe(100)
+    // The strength of a role's ink is 0 in the shipped record, which means "the palette's
+    // own": a value that dimmed every hint the moment it landed is a change nobody asked
+    // for, and the absent property is what makes an untouched install paint what it did.
+    expect(INK_LAYERS_DEFAULTS.window.hint.opacity).toBe(0)
   })
 
   it('reaches the transcript through the shorthands, not the per-part tokens', () => {
@@ -130,12 +130,13 @@ describe('the page', () => {
     expect(textPage).toContain('<FontSections {...props} />')
   })
 
-  it('keeps the size and weight cards off this page', () => {
-    // Every size and every weight is a field of a text role's own card on the ink page.
-    // A second copy here could show a number the stylesheet never reads.
+  it('keeps the size, weight and strength cards off this page', () => {
+    // Every size, every weight and the ink strength are fields of a text role's own card
+    // on the 文字 page. A second copy here could show a number the sheet never reads.
     expect(page).not.toContain('setFontSize(role, value)')
     expect(page).not.toContain('setWeight(role, clampWeight(value, spec), scheme)')
-    expect(page).toContain('setHintOpacity(value, scheme)')
+    expect(page).not.toContain('setHintOpacity')
+    expect(page).not.toContain('hintOpacity')
   })
 
   it('says why an import failed instead of swallowing it', () => {

@@ -12,6 +12,7 @@
 import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
+import type { AquaLocaleKey } from './locales.ts'
 import {
   REGION_ANGLE_RANGE,
   REGION_DEFAULTS,
@@ -88,6 +89,56 @@ function CloseIcon(): ReactElement {
     </svg>
   )
 }
+
+/**
+ * The press pane's own copy of the "keep the text crisp" switch.
+ *
+ * It is the DEFAULT the per-pane cards resolve their 跟随全局 against, so it has to sit
+ * outside 自定义 on the press pane: choosing where the pane's angle comes from has
+ * nothing to do with whether pressed text drops its halo. The card is rendered by the
+ * pane it belongs to, not by the effect pane's own body, because the effect pane is
+ * shared with three other effects that have no such switch.
+ */
+export function PressSharpCard(props: AquaPageComponentProps): ReactElement {
+  const { t, useStore, setPressSharp } = props
+  const on = useStore(s => s.pressSharp)
+  return (
+    <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.pressSharp')}>
+      <div className={css.rowHead}>
+        <span className={css.rowText}>
+          <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
+          <span className={css.sectionHint}>{t('aqua.pressSharpGlobalHint')}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on !== false}
+          aria-label={t('aqua.pressSharp')}
+          className={on === false ? css.switch : `${css.switch} ${css.switchOn}`}
+          onClick={() => { setPressSharp(on === false) }}
+        >
+          <span className={css.switchKnob} />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * The three answers for "does this pane keep its glyph halo while it is pressed".
+ *
+ * `null` is 跟随全局 and it is the default: the press pane's own switch is the value a
+ * pane follows, so it has to be reachable from here or that switch governs nothing.
+ */
+const SHARP_CHOICES: ReadonlyArray<{
+  value: boolean | null
+  label: AquaLocaleKey
+  desc: AquaLocaleKey
+}> = [
+  { value: null, label: 'aqua.sharpFollowGlobal', desc: 'aqua.sharpFollowGlobalDesc' },
+  { value: true, label: 'aqua.sharpOn', desc: 'aqua.sharpOnDesc' },
+  { value: false, label: 'aqua.sharpOff', desc: 'aqua.sharpOffDesc' },
+]
 
 /**
  * Render one region's pane.
@@ -202,27 +253,39 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
               onChange={(value) => { setRegionStrength(id, value, scheme) }}
             />
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
-            {/* Inside 自定义 with the two knobs, because it is one of this pane's own
-                answers: a pane that follows the global pair or the shipped preset takes
-                that source's behaviour whole, and the sharp switch rides with it. */}
-            <div className={css.rowHead}>
-              <span className={css.rowText}>
-                <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
-                <span className={css.sectionHint}>{t('aqua.pressSharpHint')}</span>
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={region.sharp !== false}
-                aria-label={t('aqua.pressSharp')}
-                className={region.sharp === false ? css.switch : `${css.switch} ${css.switchOn}`}
-                onClick={() => { setRegionSharp(id, region.sharp === false) }}
-              >
-                <span className={css.switchKnob} />
-              </button>
-            </div>
           </section>
         )}
+
+        {/* Sharp glyphs, one depth below the press pane's own switch.
+            Not inside 自定义: whether a pressed pane keeps its halo has nothing to do
+            with where its angle comes from, and a pane following the global pair
+            should still be able to say "keep mine". Three answers, because the middle
+            one is what makes the global switch mean anything. */}
+        <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.pressSharp')}>
+          <div className={css.sectionTitle}>{t('aqua.pressSharp')}</div>
+          <div className={css.sectionHint}>
+            {region.sharp === null
+              ? `${t('aqua.pressSharpHint')} · ${t('aqua.sharpFollowGlobalHint')}`
+              : t('aqua.pressSharpHint')}
+          </div>
+          <div className={css.choices} data-region-off={region.enabled === false ? '' : undefined}>
+            {SHARP_CHOICES.map(choice => (
+              <button
+                key={String(choice.value)}
+                type="button"
+                className={region.sharp === choice.value ? css.choiceActive : css.choice}
+                aria-pressed={region.sharp === choice.value}
+                onClick={() => { setRegionSharp(id, choice.value) }}
+              >
+                <span className={css.choiceText}>
+                  <span className={css.choiceTitle}>{t(choice.label)}</span>
+                  <span className={css.choiceDesc}>{t(choice.desc)}</span>
+                </span>
+                {region.sharp === choice.value && <span className={css.choiceMark}><TickIcon /></span>}
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
     </SideSheet>
   )
