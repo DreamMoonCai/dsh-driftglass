@@ -14,9 +14,21 @@
 import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
+import type { AquaLocaleKey } from './locales.ts'
 import { REGION_WEIGHT_STOPS, TEXT_DEFAULTS } from './text-tuning.ts'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
-import type { InkLayer } from './ink-tree.ts'
+import {
+  INK_MODE_HINT,
+  INK_MODE_IDS,
+  INK_MODE_LABEL,
+  INK_ROLE_HINT,
+  INK_ROLE_IDS,
+  INK_ROLE_LABEL,
+  PANE_LAYER,
+  type InkLayer,
+  type InkMode,
+  type RoleInk,
+} from './ink-tree.ts'
 import { LayerRoles } from './layer-ink.tsx'
 import { channelOn } from './theme-preset.ts'
 import { SideSheet } from './side-sheet.tsx'
@@ -37,6 +49,15 @@ export interface InkPaneProps extends AquaPageComponentProps {
   hint: string
 }
 
+/** A tick for the chosen source. */
+function TickIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none">
+      <path d="M3.5 8.4l3 3 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /** A closing cross. */
 function CloseIcon(): ReactElement {
   return (
@@ -46,21 +67,20 @@ function CloseIcon(): ReactElement {
   )
 }
 
-/** The two weight columns. `ink` is not one of them. */
-type WeightColumn = keyof Omit<RegionWeight, 'ink'>
+/** The two weight columns. The three inks are not among them. */
+type WeightColumn = 'body' | 'heading'
 
 /**
- * The layer whose roles a pane also edits, when it has one.
+ * Whether this pane is also a LAYER of the window.
  *
- * Only the two rails get this: a rail is a LAYER of the window (`sidebar`,
- * `rightbar`), so its pane shows both what the rail does as a whole and what one pane
- * inside it does. The header, the composer and the environment card are panes of the
- * conversation layer, and that layer's own editor is the session pane — repeating it
- * here would be three copies of one control set.
+ * The two rails are: a rail is both a depth the tree has and the pane that fills it, so
+ * its sheet carries the layer's roles as well as its own. The other five are panes
+ * inside a layer — the title row, the composer and the environment card sit in the
+ * conversation, the sheets over the window — and repeating their layer's editor here
+ * would be one control set printed in five places.
  */
-const PANE_LAYER: Partial<Record<InkRegion, InkLayer>> = {
-  sidebar: 'sidebar',
-  rightbar: 'rightbar',
+function layerOf(id: InkRegion): InkLayer | undefined {
+  return id === 'sidebar' || id === 'rightbar' ? id : undefined
 }
 
 /**
@@ -71,20 +91,13 @@ const PANE_LAYER: Partial<Record<InkRegion, InkLayer>> = {
 export function InkPane(props: InkPaneProps): ReactElement {
   const {
     t, useStore, open, onClose, id, title, hint,
-    setRegionWeight, setRegionInk, setThemeChannel, setThemeRegion,
+    setRegionWeight, setRegionInkMode, setRegionInkColour,
   } = props
   const dark = useStore(s => s.dark)
   // Same fallback as the press pane: a region this build added has no stored record.
   const record = useStore(s => s.text.regions[id]) ?? TEXT_DEFAULTS.regions[id]
-  const theme = useStore(s => s.theme)
   const scheme: EffectScheme = dark ? 'dark' : 'light'
-  // Two flags, and both are the theme page's own: the ink channel decides whether any
-  // pane takes the preset's ink, and this pane's switch decides whether THIS one
-  // does. The button below writes the second so a single pane can opt out without
-  // turning the channel off for the whole app — which is what the theme page's
-  // per-pane row lists.
-  const inkChannel = channelOn(theme, 'ink')
-  const following = inkChannel && theme.regions[id] !== false
+  const parent = PANE_LAYER[id]
   const columns: ReadonlyArray<{ id: WeightColumn; label: string }> = [
     { id: 'body', label: t('aqua.inkColumnBody') },
     { id: 'heading', label: t('aqua.inkColumnHeading') },
@@ -123,40 +136,55 @@ export function InkPane(props: InkPaneProps): ReactElement {
             </label>
           ))}
           <div className={css.sectionHint}>
-            {theme.preset === ''
-              ? t('aqua.followNeedsTheme')
-              : inkChannel
-                ? t(following ? 'aqua.inkRegionThemed' : 'aqua.followFreeHint')
-                : t('aqua.followChannelOff')}
+            {parent === undefined ? t('aqua.inkPaneNoLayer') : t('aqua.inkPaneLayerHint')}
           </div>
 
-          {/* One colour, one switch. The switch is this pane's own opt-out under the
-              theme page's text master, which is exactly the row that page lists by
-              pane — the two are one flag, so neither view can disagree. */}
-          <ColourRow
-            label={t('aqua.inkRegionInkOwn')}
-            value={record.ink[scheme] === '' ? '#808080' : record.ink[scheme]}
-            following={following}
-            onChange={(value) => { setRegionInk(id, value, scheme) }}
-            onToggleFollow={() => { setThemeRegion(id, !following) }}
-            followable={theme.preset !== '' && inkChannel}
-            followingLabel={t('aqua.unfollowTheme')}
-            followingOffLabel={t('aqua.followTheme')}
-          />
-          {record.ink[scheme] !== '' && !following && (
-            <button
-              type="button"
-              className={css.footToggle}
-              onClick={() => { setRegionInk(id, '', scheme) }}
-            >
-              {t('aqua.resetToPalette')}
-            </button>
-          )}
+          {/* One row per text role, the same shape as the layer's editor. A pane's
+              跟随上层 means "whatever my layer paints", which is why a pane and a layer
+              can both hold a colour without one silently winning. */}
+          {INK_ROLE_IDS.map(role => {
+            const own: RoleInk = record.roles[role]
+            const chosen = own.mode as InkMode
+            const current = scheme === 'dark' ? own.dark : own.light
+            return (
+              <div key={role} className={css.colourBlock}>
+                <div className={css.inkRow}>
+                  <span className={css.inkLabel}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</span>
+                  <input
+                    type="color"
+                    className={css.inkSwatch}
+                    aria-label={t(INK_ROLE_LABEL[role] as AquaLocaleKey)}
+                    value={current === '' ? '#808080' : current}
+                    disabled={chosen !== 'custom'}
+                    onChange={(event) => { setRegionInkColour(id, role, event.target.value, scheme) }}
+                  />
+                </div>
+                <div className={css.choices}>
+                  {INK_MODE_IDS.map(mode => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={chosen === mode ? css.choiceActive : css.choice}
+                      aria-pressed={chosen === mode}
+                      title={t(INK_MODE_HINT[mode] as AquaLocaleKey)}
+                      onClick={() => { setRegionInkMode(id, role, mode) }}
+                    >
+                      <span className={css.choiceText}>
+                        <span className={css.choiceTitle}>{t(INK_MODE_LABEL[mode] as AquaLocaleKey)}</span>
+                      </span>
+                      {chosen === mode && <span className={css.choiceMark}><TickIcon /></span>}
+                    </button>
+                  ))}
+                </div>
+                <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
+              </div>
+            )
+          })}
         </section>
-        {/* A rail is also a LAYER, so its pane carries the layer's three roles under
-            the pane's own ink. Two depths in one sheet, in the order they apply: the
-            layer paints first, the pane's own colour out-ranks it. */}
-        {PANE_LAYER[id] !== undefined && <LayerRoles {...props} layer={PANE_LAYER[id] as InkLayer} />}
+        {/* A rail is also a LAYER, so its sheet carries the layer's three roles after
+            the pane's. Two depths in one place, in the order they apply: the layer
+            paints first, the pane's own colour out-ranks it. */}
+        {layerOf(id) !== undefined && <LayerRoles {...props} layer={layerOf(id) as InkLayer} />}
       </div>
     </SideSheet>
   )

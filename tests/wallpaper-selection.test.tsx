@@ -85,20 +85,57 @@ function renderBackdrop(
       hintOpacity: { light: 100, dark: 100 },
     },
     text: {
-      chatInk: 'follow',
-      chatInkLight: '#13243E',
-      chatInkDark: '#EAF2FC',
-      hintInk: { light: '', dark: '' },
-    captionInk: { light: '', dark: '' },
       hintFamily: '',
       regions: {
-        sidebar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        rightbar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        composer: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        header: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        env: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        sidebar: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        rightbar: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        composer: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        header: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        env: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
       },
       lineHeight: 1.5,
+      layers: {
+        window: {
+          body: { mode: 'preset', light: '', dark: '' },
+          hint: { mode: 'preset', light: '', dark: '' },
+          caption: { mode: 'preset', light: '', dark: '' },
+        },
+        session: {
+          body: { mode: 'inherit', light: '', dark: '' },
+          hint: { mode: 'inherit', light: '', dark: '' },
+          caption: { mode: 'inherit', light: '', dark: '' },
+        },
+        sidebar: {
+          body: { mode: 'inherit', light: '', dark: '' },
+          hint: { mode: 'inherit', light: '', dark: '' },
+          caption: { mode: 'inherit', light: '', dark: '' },
+        },
+        rightbar: {
+          body: { mode: 'inherit', light: '', dark: '' },
+          hint: { mode: 'inherit', light: '', dark: '' },
+          caption: { mode: 'inherit', light: '', dark: '' },
+        },
+      },
     },
     theme: {
       preset: '',

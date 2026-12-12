@@ -86,6 +86,7 @@ import {
 import {
   INK_LAYER_IDS,
   INK_ROLE_IDS,
+  PANE_LAYER,
   layerInkProperty,
   normaliseLayers,
   resolveLayerInk,
@@ -1855,19 +1856,44 @@ export class AquaLayer {
   }
 
   /**
-   * Give one region its own ink, or hand it back to the palette.
-   * @param id - which region.
-   * @param value - a #rrggbb colour, or '' to follow.
+   * Choose where one role of one pane takes its ink.
+   * @param id - which pane.
+   * @param role - which text role.
+   * @param mode - the source.
+   */
+  setRegionInkMode(id: InkRegion, role: InkRole, mode: InkMode): void {
+    const current = this.settings.text.regions[id]
+    if (current.roles[role].mode === mode) return
+    this.commitRegionInk(id, { ...current, roles: { ...current.roles, [role]: { ...current.roles[role], mode } } })
+  }
+
+  /**
+   * Give one role of one pane a colour of its own.
+   *
+   * Writing a colour is also how the source becomes 自定义: a colour stored under any
+   * other source is a value nothing reads.
+   * @param id - which pane.
+   * @param role - which text role.
+   * @param value - a #rrggbb colour.
    * @param scheme - whose slot to write.
    */
-  setRegionInk(id: InkRegion, value: string, scheme: EffectScheme): void {
+  setRegionInkColour(id: InkRegion, role: InkRole, value: string, scheme: EffectScheme): void {
     const current = this.settings.text.regions[id]
-    if (current.ink[scheme] === value) return
-    const regions = {
-      ...this.settings.text.regions,
-      [id]: { ...current, ink: { ...current.ink, [scheme]: value } },
+    const key = scheme === 'dark' ? 'dark' : 'light'
+    const role_ = current.roles[role]
+    if (role_[key] === value && role_.mode === 'custom') return
+    this.commitRegionInk(id, {
+      ...current,
+      roles: { ...current.roles, [role]: { ...role_, mode: 'custom', [key]: value } },
+    })
+  }
+
+  /** Store one pane's ink record and repaint the inks. */
+  private commitRegionInk(id: InkRegion, record: RegionWeight): void {
+    const text: TextSettings = {
+      ...this.settings.text,
+      regions: { ...this.settings.text.regions, [id]: record },
     }
-    const text: TextSettings = { ...this.settings.text, regions }
     this.settings = { ...this.settings, text }
     writeText(text)
     if (this.enabled) this.applyText()
@@ -2612,18 +2638,28 @@ export class AquaLayer {
         if (value > 0) style.setProperty(name, String(value))
         else style.removeProperty(name)
       }
-      // The region's own ink, removed when that scheme follows the palette. The
-      // stylesheet reads it with the palette's own value as the fallback, so a
-      // missing property IS "follow".
-      // The pane's ink has two sources and an order: the theme preset (if the ink
-      // channel and this pane's switch are both on) beats the colour set by hand,
-      // and the hand-picked colour is preserved underneath so switching the theme
-      // off restores it.
-      const themed = regionInkOf(this.settings.theme, id, scheme)
-      const ink = themed !== '' ? themed : record.ink[scheme]
-      const inkName = `--dsh-aqua-ink-${id}`
-      if (ink === '') style.removeProperty(inkName)
-      else style.setProperty(inkName, ink)
+      // The pane's three roles, resolved one depth further in than its layer. The
+      // pane's own colour wins over its layer's, and the stylesheet reads the layer's
+      // as the fallback — which is why a role left at 跟随上层 writes nothing here.
+      const parent = PANE_LAYER[id]
+      for (const role of INK_ROLE_IDS) {
+        const themed = channelColour(this.settings.theme, ROLE_CHANNEL[role], scheme)
+        const own = record.roles[role]
+        const inherited = parent === undefined
+          ? ''
+          : resolveLayerInk(text.layers, parent, role, scheme, themed)
+        const ink = own.mode === 'custom'
+          ? (scheme === 'dark' ? own.dark : own.light)
+          : own.mode === 'preset'
+            ? themed
+            : inherited
+        // `pane-` and not just the id: `sidebar` and `rightbar` are BOTH a layer of the
+        // tree and a pane inside the window, so one property name would carry two
+        // meanings and the last writer would win on both.
+        const name = `--dsh-aqua-pane-ink-${id}-${role}`
+        if (ink === '') style.removeProperty(name)
+        else style.setProperty(name, ink)
+      }
     }
     // The ink tree: one property per layer and role, written only when the tree
     // resolves to a colour. The window layer's `preset` resolves to the theme's own

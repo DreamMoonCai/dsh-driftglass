@@ -180,6 +180,25 @@ export const INK_LAYER_LABEL: Readonly<Record<InkLayer, string>> = {
   rightbar: 'aqua.inkLayerRightbar',
 }
 
+/**
+ * Which layer a pane belongs to.
+ *
+ * A pane is the next depth in after a layer, so its 跟随上层 means "whatever my layer
+ * paints": the title row and the composer are panes OF the conversation, the rails are
+ * both a layer and the pane that fills it, and the sheets open over the whole window so
+ * they follow it. A pane's own colour out-ranks its layer's, which is the only reason
+ * this map exists at all.
+ */
+export const PANE_LAYER: Readonly<Record<string, InkLayer>> = {
+  sidebar: 'sidebar',
+  rightbar: 'rightbar',
+  header: 'session',
+  composer: 'session',
+  env: 'session',
+  dialog: 'window',
+  viewer: 'window',
+}
+
 /** One line under each layer's name, as a locale key. */
 export const INK_LAYER_HINT: Readonly<Record<InkLayer, string>> = {
   window: 'aqua.inkWindowHint',

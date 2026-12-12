@@ -104,21 +104,57 @@ function state() {
       hintOpacity: { light: 80, dark: 80 },
     },
     text: {
-      palette: 'theme',
-      chatInk: 'follow',
-      chatInkLight: '#13243E',
-      chatInkDark: '#EAF2FC',
-      hintInk: { light: '', dark: '' },
-    captionInk: { light: '', dark: '' },
       hintFamily: '',
       regions: {
-        sidebar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        rightbar: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        composer: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        header: { body: 0, heading: 0, ink: { light: '', dark: '' } },
-        env: { body: 0, heading: 0, ink: { light: '', dark: '' } },
+        sidebar: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        rightbar: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        composer: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        header: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
+        env: { body: 0, heading: 0, roles: {
+            body: { mode: 'inherit', light: '', dark: '' },
+            hint: { mode: 'inherit', light: '', dark: '' },
+            caption: { mode: 'inherit', light: '', dark: '' },
+          } },
       },
       lineHeight: 1.5,
+      layers: {
+        window: {
+          body: { mode: 'preset', light: '', dark: '' },
+          hint: { mode: 'preset', light: '', dark: '' },
+          caption: { mode: 'preset', light: '', dark: '' },
+        },
+        session: {
+          body: { mode: 'inherit', light: '', dark: '' },
+          hint: { mode: 'inherit', light: '', dark: '' },
+          caption: { mode: 'inherit', light: '', dark: '' },
+        },
+        sidebar: {
+          body: { mode: 'inherit', light: '', dark: '' },
+          hint: { mode: 'inherit', light: '', dark: '' },
+          caption: { mode: 'inherit', light: '', dark: '' },
+        },
+        rightbar: {
+          body: { mode: 'inherit', light: '', dark: '' },
+          hint: { mode: 'inherit', light: '', dark: '' },
+          caption: { mode: 'inherit', light: '', dark: '' },
+        },
+      },
     },
     theme: { preset: '', channels: { ink: false, glass: false, fluid: false, glow: false, critters: false, mesh: false }, regions: { sidebar: true, rightbar: true, composer: true, header: true, env: true } },
     library: { images: [], videos: [] },

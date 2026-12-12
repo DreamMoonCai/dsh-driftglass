@@ -235,8 +235,12 @@ export function apply(ctx: ClientContext): void {
         layer.setRegionWeight(id, column, value)
         sync()
       },
-      setRegionInk: (id, value, scheme) => {
-        layer.setRegionInk(id, value, scheme)
+      setRegionInkMode: (id, role, mode) => {
+        layer.setRegionInkMode(id, role, mode)
+        sync()
+      },
+      setRegionInkColour: (id, role, value, scheme) => {
+        layer.setRegionInkColour(id, role, value, scheme)
         sync()
       },
       setLayerInkMode: (layerId, role, mode) => {

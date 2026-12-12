@@ -22,7 +22,14 @@
  */
 import type { EffectScheme } from './effect-tuning.ts'
 import { REGION_IDS, type PressRegion } from './region-tuning.ts'
-import { INK_LAYERS_DEFAULTS, type InkLayer, type LayerInk } from './ink-tree.ts'
+import {
+  INK_LAYERS_DEFAULTS,
+  type InkLayer,
+  type InkMode,
+  type InkRole,
+  type LayerInk,
+  type RoleInk,
+} from './ink-tree.ts'
 
 /** Line rhythm: a multiple of the host's own 24px body leading. */
 export interface LineHeightSpec {
@@ -54,18 +61,33 @@ export type InkRegion = PressRegion
 /** Every region, in the order the map and this page list them. */
 export const INK_REGIONS: readonly InkRegion[] = REGION_IDS
 
-/** One region's two weight columns and its own ink, if any. */
+/**
+ * One region's two weight columns and its three roles.
+ *
+ * The roles are the same three the ink tree has, and they answer the same question one
+ * depth further in: a pane can paint its prose, its hints and its captions differently
+ * from its layer, or follow that layer, or take the theme. The layer is what the pane's
+ * `inherit` resolves to — see {@link PANE_LAYER} for which layer a pane belongs to.
+ */
 export interface RegionWeight {
   /** Body weight, or 0 to follow the global one. */
   body: number
   /** Heading weight, or 0 to follow the global one. */
   heading: number
-  /** The region's own ink, per scheme; '' follows the palette. */
-  ink: Record<EffectScheme, string>
+  /** The pane's own three inks. */
+  roles: Record<InkRole, RoleInk>
 }
 
-/** Nothing overridden: every region follows the global pair and the palette. */
-export const REGION_WEIGHT_DEFAULTS: RegionWeight = { body: 0, heading: 0, ink: { light: '', dark: '' } }
+/** Nothing overridden: every region follows the global pair and its layer's ink. */
+export const REGION_WEIGHT_DEFAULTS: RegionWeight = {
+  body: 0,
+  heading: 0,
+  roles: {
+    body: { mode: 'inherit', light: '', dark: '' },
+    hint: { mode: 'inherit', light: '', dark: '' },
+    caption: { mode: 'inherit', light: '', dark: '' },
+  },
+}
 
 /** The stops the two columns offer, in order. */
 export const REGION_WEIGHT_STOPS: readonly number[] = [300, 400, 500, 600, 700, 800]
@@ -79,21 +101,31 @@ export const REGION_WEIGHT_STOPS: readonly number[] = [300, 400, 500, 600, 700, 
  * @returns a record whose fields are 0 or a legal stop.
  */
 export function normaliseRegionWeight(stored: unknown): RegionWeight {
-  const record = (stored ?? {}) as Partial<RegionWeight>
+  const record = (stored ?? {}) as Partial<RegionWeight> & { ink?: Partial<Record<EffectScheme, string>> }
   const stop = (value: unknown): number => {
     const parsed = Number(value)
     return REGION_WEIGHT_STOPS.includes(parsed) ? parsed : 0
   }
-  const ink = (record.ink ?? {}) as Partial<Record<EffectScheme, string>>
   const colour = (value: unknown): string =>
-    typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : ''
-  return {
-    body: stop(record.body),
-    heading: stop(record.heading),
-    // An empty half means that scheme keeps the palette's own ink, which is the
-    // only way to say "follow" with a value a colour input can be given.
-    ink: { light: colour(ink.light), dark: colour(ink.dark) },
+    (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : '')
+  const raw = (record.roles ?? {}) as Partial<Record<InkRole, Partial<RoleInk>>>
+  const role = (id: InkRole): RoleInk => {
+    const slot = raw[id] ?? {}
+    const mode: InkMode = slot.mode === 'inherit' || slot.mode === 'preset' || slot.mode === 'custom'
+      ? slot.mode
+      : 'inherit'
+    return { mode, light: colour(slot.light), dark: colour(slot.dark) }
   }
+  const roles: Record<InkRole, RoleInk> = { body: role('body'), hint: role('hint'), caption: role('caption') }
+  // A pane coloured before the three-role shape existed had one colour, and it was its
+  // prose: carry it into the body role so nobody's rail goes back to the palette.
+  const legacy = record.ink
+  if (record.roles === undefined && legacy !== undefined) {
+    const light = colour(legacy.light)
+    const dark = colour(legacy.dark)
+    if (light !== '' || dark !== '') roles.body = { mode: 'custom', light, dark }
+  }
+  return { body: stop(record.body), heading: stop(record.heading), roles }
 }
 
 /** A region's effective weight: its own stop, or the global one when it has none. */
@@ -176,16 +208,29 @@ export interface TextSettings {
   layers: Record<InkLayer, LayerInk>
 }
 
+/** One region at its shipped setting, with its own role records rather than a shared one. */
+function freshRegion(): RegionWeight {
+  return {
+    body: 0,
+    heading: 0,
+    roles: {
+      body: { mode: 'inherit', light: '', dark: '' },
+      hint: { mode: 'inherit', light: '', dark: '' },
+      caption: { mode: 'inherit', light: '', dark: '' },
+    },
+  }
+}
+
 /** The shipped text settings: every knob at the value that changes nothing. */
 export const TEXT_DEFAULTS: TextSettings = {
   regions: {
-    sidebar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
-    rightbar: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
-    composer: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
-    header: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
-    env: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
-    dialog: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
-    viewer: { ...REGION_WEIGHT_DEFAULTS, ink: { ...REGION_WEIGHT_DEFAULTS.ink } },
+    sidebar: freshRegion(),
+    rightbar: freshRegion(),
+    composer: freshRegion(),
+    header: freshRegion(),
+    env: freshRegion(),
+    dialog: freshRegion(),
+    viewer: freshRegion(),
   },
   lineHeight: LINE_HEIGHT.default,
   hintFamily: '',

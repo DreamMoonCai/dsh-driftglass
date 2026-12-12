@@ -173,10 +173,14 @@ describe('per-pane ink', () => {
     expect(regionInkOf(settings, 'composer', 'light')).toBe('')
   })
 
-  it('preserves the manual colour: the layer prefers the preset and keeps both', () => {
-    expect(layer).toContain('const themed = regionInkOf(this.settings.theme, id, scheme)')
-    expect(layer).toContain("const ink = themed !== '' ? themed : record.ink[scheme]")
-    expect(css).toContain('var(--dsh-aqua-ink-sidebar, var(--dsh-aqua-ink-sidebar-body, inherit))')
+  it('resolves a pane role through its source, and keeps the hand-picked colour underneath', () => {
+    // Three sources, one order: a colour of its own, then the theme, then the layer the
+    // pane sits in. The hand-picked colour stays stored under the other two, so turning
+    // the theme off or following the layer restores it rather than losing it.
+    expect(layer).toContain("own.mode === 'custom'")
+    expect(layer).toContain("own.mode === 'preset'")
+    expect(layer).toContain('resolveLayerInk(text.layers, parent, role, scheme, themed)')
+    expect(css).toContain('var(--dsh-aqua-ink-sidebar, inherit)')
   })
 })
 

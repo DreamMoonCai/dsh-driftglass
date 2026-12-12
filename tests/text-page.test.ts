@@ -98,14 +98,27 @@ describe('the line rhythm', () => {
 
 describe('the region weights', () => {
   it('reads 0 as follow rather than as falsy', () => {
-    const none = { body: 0, heading: 0, ink: { light: '', dark: '' } }
+    const roles = {
+      body: { mode: 'inherit', light: '', dark: '' },
+      hint: { mode: 'inherit', light: '', dark: '' },
+      caption: { mode: 'inherit', light: '', dark: '' },
+    }
+    const none = { body: 0, heading: 0, roles }
     expect(normaliseRegionWeight(undefined)).toEqual(none)
     // A stored value that is not a legal stop collapses to follow instead of
     // reaching the stylesheet as a weight the face cannot show.
     expect(normaliseRegionWeight({ body: 437, heading: 900 })).toEqual(none)
     expect(normaliseRegionWeight({ body: 500, heading: 700 })).toEqual({
-      body: 500, heading: 700, ink: { light: '', dark: '' },
+      body: 500, heading: 700, roles,
     })
+  })
+
+  it('reads a pane coloured before this shape as its prose role', () => {
+    // One colour used to be the whole pane. It was the prose, so that is where it
+    // goes; dropping it would send the rail back to the palette for no reason.
+    const carried = normaliseRegionWeight({ ink: { light: '#112233', dark: '#445566' } })
+    expect(carried.roles.body).toEqual({ mode: 'custom', light: '#112233', dark: '#445566' })
+    expect(carried.roles.hint.mode).toBe('inherit')
   })
 
   it('falls back to the global pair', () => {
@@ -119,7 +132,7 @@ describe('the region weights', () => {
     // declaration instead of falling back to the global value. The same is true of
     // an empty colour, so the ink is removed too.
     expect(layer).toMatch(/if \(value > 0\) style\.setProperty\(name, String\(value\)\)\s*\n\s*else style\.removeProperty\(name\)/)
-    expect(layer).toContain("if (ink === '') style.removeProperty(inkName)")
+    expect(layer).toContain('if (ink === \'\') style.removeProperty(name)')
     expect(css).toContain('var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-weight-body, 400))')
   })
 
@@ -129,10 +142,10 @@ describe('the region weights', () => {
     expect(INK_REGIONS).toEqual(['sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer'])
     for (const id of INK_REGIONS) {
       expect(css).toContain(`[data-dsh-aqua-region='${id}']`)
-      // The pane's own colour, then its layer's. A pane inside a layer reads the
+      // The pane's own prose colour, then its layer's. A pane inside a layer reads the
       // layer's colour as the fallback, which is how "the whole conversation is blue"
       // reaches the composer without the composer having a colour of its own.
-      expect(css).toContain(`color: var(--dsh-aqua-ink-${id},`)
+      expect(css).toContain(`var(--dsh-aqua-pane-ink-${id}-body,`)
     }
   })
 
@@ -141,10 +154,10 @@ describe('the region weights', () => {
     // and the composer to the conversation's. The other three are layers of their own
     // or open outside the tree (the sheets, the picture viewer), so they fall straight
     // through to the palette.
-    expect(css).toContain('var(--dsh-aqua-ink-sidebar, var(--dsh-aqua-ink-sidebar-body, inherit))')
-    expect(css).toContain('var(--dsh-aqua-ink-rightbar, var(--dsh-aqua-ink-rightbar-body, inherit))')
-    expect(css).toContain('var(--dsh-aqua-ink-composer, var(--dsh-aqua-ink-session-body, inherit))')
-    expect(css).toContain('var(--dsh-aqua-ink-header, var(--dsh-aqua-ink-session-body, inherit))')
+    expect(css).toContain('var(--dsh-aqua-pane-ink-sidebar-body, var(--dsh-aqua-ink-sidebar, inherit))')
+    expect(css).toContain('var(--dsh-aqua-pane-ink-rightbar-body, var(--dsh-aqua-ink-rightbar, inherit))')
+    expect(css).toContain('var(--dsh-aqua-pane-ink-composer-body, var(--dsh-aqua-ink-session, inherit))')
+    expect(css).toContain('var(--dsh-aqua-pane-ink-header-body, var(--dsh-aqua-ink-session, inherit))')
   })
 })
 

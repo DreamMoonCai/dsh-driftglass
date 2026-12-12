@@ -145,9 +145,23 @@ describe('the stylesheet', () => {
         expect(layerInkProperty(id, role)).toBe(`--dsh-aqua-ink-${id}-${role}`)
       }
     }
+    // A layer's body role is read by its panes under the shorter name, which is what
+    // the pane's fallback points at.
     for (const id of INK_LAYER_IDS) {
       expect(css).toContain(`--dsh-aqua-ink-${id}-body`)
     }
+    expect(css).toContain('--dsh-aqua-ink-window: var(--dsh-aqua-ink-window-body, inherit)')
+    expect(css).toContain('--dsh-aqua-ink-session: var(--dsh-aqua-ink-session-body, inherit)')
+    expect(css).toContain('--dsh-aqua-ink-sidebar: var(--dsh-aqua-ink-sidebar-body, inherit)')
+    expect(css).toContain('--dsh-aqua-ink-rightbar: var(--dsh-aqua-ink-rightbar-body, inherit)')
+  })
+
+  it('keeps the pane properties apart from the layer ones', () => {
+    // `sidebar` is both a layer and a pane, so one property name would carry two
+    // meanings and the last writer would win on both.
+    expect(layer).toContain('`--dsh-aqua-pane-ink-${id}-${role}`')
+    expect(css).toContain('var(--dsh-aqua-pane-ink-sidebar-body, var(--dsh-aqua-ink-sidebar, inherit))')
+    expect(css).toContain('var(--dsh-aqua-pane-ink-composer-body, var(--dsh-aqua-ink-session, inherit))')
   })
 
   it('gates the two step tokens, because they are the palette', () => {
@@ -157,8 +171,8 @@ describe('the stylesheet', () => {
     expect(css).toContain('[data-dsh-aqua][data-dsh-aqua-ink-hint] body')
     expect(css).toContain('[data-dsh-aqua][data-dsh-aqua-ink-caption] body')
     expect(layer).toContain("document.documentElement.toggleAttribute(`data-dsh-aqua-ink-${role}`, painted)")
-    // And the body role needs no gate: it is a plain colour whose fallback is inherit.
-    expect(css).toContain('color: var(--dsh-aqua-ink-window-body, inherit)')
+    // The body role needs no gate: it is a plain colour whose fallback is inherit.
+    expect(css).toContain('--dsh-aqua-ink-window: var(--dsh-aqua-ink-window-body, inherit)')
   })
 
   it('scopes the conversation to the three things it is', () => {

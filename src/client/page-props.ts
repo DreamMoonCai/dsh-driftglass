@@ -90,8 +90,10 @@ export interface AquaPageInjected {
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
-  /** Give one region its own ink ('' follows the palette). */
-  setRegionInk: (id: InkRegion, value: string, scheme: EffectScheme) => void
+  /** Choose where one role of one pane takes its ink. */
+  setRegionInkMode: (id: InkRegion, role: InkRole, mode: InkMode) => void
+  /** Give one role of one pane a colour of its own. */
+  setRegionInkColour: (id: InkRegion, role: InkRole, value: string, scheme: EffectScheme) => void
   /** Choose where one role of one layer takes its ink. */
   setLayerInkMode: (layer: InkLayer, role: InkRole, mode: InkMode) => void
   /** Give one role of one layer a colour of its own. */

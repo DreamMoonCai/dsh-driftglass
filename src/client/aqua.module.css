@@ -5034,7 +5034,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-sidebar, var(--dsh-aqua-ink-sidebar-body, inherit));
+  color: var(--dsh-aqua-pane-ink-sidebar-body, var(--dsh-aqua-ink-sidebar, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5047,7 +5047,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-rightbar, var(--dsh-aqua-ink-rightbar-body, inherit));
+  color: var(--dsh-aqua-pane-ink-rightbar-body, var(--dsh-aqua-ink-rightbar, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='rightbar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5060,7 +5060,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-composer, var(--dsh-aqua-ink-session-body, inherit));
+  color: var(--dsh-aqua-pane-ink-composer-body, var(--dsh-aqua-ink-session, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5073,7 +5073,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-header, var(--dsh-aqua-ink-session-body, inherit));
+  color: var(--dsh-aqua-pane-ink-header-body, var(--dsh-aqua-ink-session, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5086,7 +5086,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      descendant list: a colour declared on the pane reaches exactly the text that
      has not declared one of its own, so hints and links keep the tones that make
      them readable as hints and links. */
-  color: var(--dsh-aqua-ink-env, inherit);
+  color: var(--dsh-aqua-pane-ink-env-body, var(--dsh-aqua-ink-session, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='env'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5098,7 +5098,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    the press uses, so one hook covers both effects. */
 [data-dsh-aqua] [data-dsh-aqua-region='dialog'] {
   font-weight: var(--dsh-aqua-wb-dialog, var(--dsh-aqua-weight-body, 400));
-  color: var(--dsh-aqua-ink-dialog, inherit);
+  color: var(--dsh-aqua-pane-ink-dialog-body, var(--dsh-aqua-ink-window, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='dialog'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5107,7 +5107,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-aqua] [data-dsh-aqua-region='viewer'] {
   font-weight: var(--dsh-aqua-wb-viewer, var(--dsh-aqua-weight-body, 400));
-  color: var(--dsh-aqua-ink-viewer, inherit);
+  color: var(--dsh-aqua-pane-ink-viewer-body, var(--dsh-aqua-ink-window, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='viewer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
@@ -5134,11 +5134,25 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    inherits from before its own colour applies. */
 
 [data-dsh-aqua] body {
-  color: var(--dsh-aqua-ink-window-body, inherit);
+  --dsh-aqua-ink-window: var(--dsh-aqua-ink-window-body, inherit);
+  color: var(--dsh-aqua-ink-window);
 }
 
 [data-dsh-aqua] [data-conversation-scroll] {
-  color: var(--dsh-aqua-ink-session-body, inherit);
+  --dsh-aqua-ink-session: var(--dsh-aqua-ink-session-body, inherit);
+  color: var(--dsh-aqua-ink-session);
+}
+
+/* The two rails are a layer AND the pane that fills them, so their layer colour is
+   declared on the same element their pane colour is. The pane's rule above reads
+   `--dsh-aqua-ink-sidebar`, which is what this sets: a rail's own colour wins, and a
+   rail with no colour of its own takes the window's, which is what its `inherit` means. */
+[data-dsh-aqua] [class*='sidebarCol'] {
+  --dsh-aqua-ink-sidebar: var(--dsh-aqua-ink-sidebar-body, inherit);
+}
+
+[data-dsh-aqua] [data-dsh-details] {
+  --dsh-aqua-ink-rightbar: var(--dsh-aqua-ink-rightbar-body, inherit);
 }
 
 [data-dsh-aqua][data-dsh-aqua-ink-hint] body {
