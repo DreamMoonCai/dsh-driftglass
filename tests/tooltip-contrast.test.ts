@@ -102,7 +102,7 @@ describe('the chat bubbles are unaffected', () => {
   it('still takes the frosted fill', () => {
     const body = blockOf("[data-dsh-float] [class*='bubble']:not([role='tooltip'])")
     expect(body).not.toBeNull()
-    expect(body).toMatch(/background: color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background: color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/backdrop-filter:\s*blur\(var\(--dsh-aqua-blur/)
   })
 })

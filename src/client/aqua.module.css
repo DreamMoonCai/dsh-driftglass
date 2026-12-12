@@ -68,8 +68,8 @@
   );
   /* Sticky title bands sit ON a card and must hide rows scrolling beneath
      them, so they are denser than the card fill they frost over. */
-  --dsh-aqua-glass-sticky-light: color-mix(in srgb, rgb(255 255 255) calc(88% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsh-aqua-glass-sticky-dark: color-mix(in srgb, rgb(34 38 47) calc(88% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-glass-sticky-light: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(88% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-glass-sticky-dark: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(88% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---------- The menu surface family. Declared on `body`, NOT on `<html>`.
@@ -94,9 +94,9 @@
   --dsw-menu-backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 1.5)) saturate(140%);
   --dsw-elevation-prominent: 0 16px 44px rgba(19, 45, 83, 0.2);
   --dsw-elevation-panel: 0 8px 28px rgba(19, 45, 83, 0.16);
-  --dsw-menu-surface-fill: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-menu-surface-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-specific-menu: var(--dsw-menu-surface-fill);
-  --dsw-alias-menu-group-header-fill: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-menu-group-header-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
   /* A second alias with the same trap. The host declares
      `--dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-2)` on `body`, so
      the reference is substituted right there — against the OPAQUE `#fff` the body
@@ -104,16 +104,16 @@
      no matter what its own scope does with layer-2. Re-declaring the alias at the
      same level, with a literal fill, is what finally makes those cards
      translucent: the plugin market's cards and tiles ask for exactly this token. */
-  --dsw-alias-settings-card-fill: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] {
   --dsw-elevation-prominent: 0 16px 44px rgba(2, 6, 14, 0.55);
   --dsw-elevation-panel: 0 8px 28px rgba(2, 6, 14, 0.45);
-  --dsw-menu-surface-fill: color-mix(in srgb, rgb(28 32 42) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-menu-surface-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-specific-menu: var(--dsw-menu-surface-fill);
-  --dsw-alias-menu-group-header-fill: color-mix(in srgb, rgb(28 32 42) calc(56% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-settings-card-fill: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-menu-group-header-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(56% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-aqua] [data-dsh-frame] {
@@ -564,10 +564,10 @@
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-details] [data-sidebar-right-panel='fullscreen'][data-sidebar-right-open] [data-dockkit-pane-body],
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-details] [data-sidebar-right-panel='fullscreen'][data-sidebar-right-open] [data-dockkit-host='dock'] > section {
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(226 236 250) calc(13% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(226 236 250) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(13% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The pane surfaces carry the host's opaque base fill, which would sit on top
@@ -604,18 +604,18 @@
 [data-dsh-float] [data-dsh-details] [data-dockkit-pane-body],
 [data-dsh-float] [data-dsh-details] [data-dockkit-host='dock'] > section {
   --dsw-alias-bg-base: transparent;
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(255 255 255) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-details] [data-dockkit-pane-body],
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-details] [data-dockkit-host='dock'] > section {
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(226 236 250) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* `--dsw-alias-bg-layer-3` is a SURFACE token by name but the host also reads it
@@ -686,7 +686,7 @@
 }
 
 [data-dsh-float] [data-dsh-details] [data-dockkit-strip] [role='tab'][aria-selected='true'] {
-  background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 0 0 1px rgba(19, 45, 83, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
@@ -695,7 +695,7 @@
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-details] [data-dockkit-strip] [role='tab'][aria-selected='true'] {
-  background: color-mix(in srgb, rgb(34 38 47) calc(66% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(66% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 0 0 1px rgba(148, 180, 220, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
@@ -705,11 +705,11 @@
 /* An idle chip stays transparent so the card's own glass is what it reads as;
    hovering lifts it just enough to answer the pointer. */
 [data-dsh-float] [data-dsh-details] [data-dockkit-strip] [role='tab']:hover:not([aria-selected='true']) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-details] [data-dockkit-strip] [role='tab']:hover:not([aria-selected='true']) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The header card floats ABOVE the transcript: the scroll body slides up
@@ -759,10 +759,10 @@
 [data-dsh-float] :global(.md-code-block) {
   --dsw-alias-markdown-code-block: transparent;
   --dsw-alias-bg-base: transparent;
-  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, rgb(255 255 255) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.12);
   border-radius: 16px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 0 1px rgba(255, 255, 255, 0.14);
@@ -775,9 +775,9 @@
 }
 
 [data-dsh-float] body[data-ds-dark-theme] :global(.md-code-block) {
-  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.16);
-  background: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -795,7 +795,7 @@
    141px, so the plate reads as a well in the row. */
 [data-dsh-float] [data-context-injection-body] {
   --dsw-alias-markdown-code-block: transparent;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   border: 0;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.44),
@@ -804,7 +804,7 @@
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-context-injection-body] {
-  background: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     inset 0 0 0 1px rgba(148, 180, 220, 0.14);
@@ -1161,18 +1161,18 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
    (the frost knob + 20 points, written by the layer), so it always reads
    noticeably frosted relative to the cards around it. */
 [data-dsh-float] [data-dsh-surface] {
-  background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-surface-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-surface-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
 
 [data-dsh-float] [data-dsh-surface]:hover:not(:disabled) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(74% * var(--dsh-aqua-surface-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(74% * var(--dsh-aqua-surface-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-surface] {
-  background: color-mix(in srgb, rgb(42 46 56) calc(62% * var(--dsh-aqua-surface-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(42 46 56)) calc(62% * var(--dsh-aqua-surface-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.2);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -1210,7 +1210,7 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
    the opaque `#f1f3f5` wash: over the pointer, the bead went solid. One element
    compound lifts it to (0,3,1) and the hover rule to (0,4,1), which clears both. */
 [data-dsh-float] [data-dsh-inputbar] button[data-dsh-add] {
-  background: color-mix(in srgb, rgb(255 255 255) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
@@ -1218,7 +1218,7 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
 }
 
 [data-dsh-float] [data-dsh-inputbar] button[data-dsh-add]:hover:not(:disabled) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.26);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.58),
@@ -1226,13 +1226,13 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] button[data-dsh-add] {
-  background: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] button[data-dsh-add]:hover:not(:disabled) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.3);
 }
 
@@ -1258,7 +1258,7 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
   background: color-mix(
     in srgb,
     var(--dsw-alias-button-info-fill) calc(16% * var(--dsh-aqua-frost, 1)),
-    color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent)
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent)
   );
   border: 1px solid color-mix(in srgb, var(--dsw-alias-button-info-fill) 34%, transparent);
   color: var(--dsw-alias-button-info-fill);
@@ -1273,7 +1273,7 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
   background: color-mix(
     in srgb,
     var(--dsw-alias-button-info-fill) calc(24% * var(--dsh-aqua-frost, 1)),
-    color-mix(in srgb, rgb(255 255 255) calc(72% * var(--dsh-aqua-frost, 1)), transparent)
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(72% * var(--dsh-aqua-frost, 1)), transparent)
   );
   border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 48%, transparent);
   box-shadow:
@@ -1291,7 +1291,7 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
   background: color-mix(
     in srgb,
     var(--dsw-alias-button-info-fill) calc(22% * var(--dsh-aqua-frost, 1)),
-    color-mix(in srgb, rgb(226 236 250) calc(10% * var(--dsh-aqua-frost, 1)), transparent)
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(10% * var(--dsh-aqua-frost, 1)), transparent)
   );
   border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 38%, transparent);
   box-shadow:
@@ -1303,7 +1303,7 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
   background: color-mix(
     in srgb,
     var(--dsw-alias-button-info-fill) calc(30% * var(--dsh-aqua-frost, 1)),
-    color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent)
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(16% * var(--dsh-aqua-frost, 1)), transparent)
   );
   border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 52%, transparent);
 }
@@ -1319,7 +1319,7 @@ html[data-dsh-aqua-media] body[data-ds-dark-theme] [data-aqua-critter='fish-left
 [data-dsh-float] [class*='bubble']:not([role='tooltip']) {
   border-radius: 14px;
   border: 1px solid rgba(19, 45, 83, 0.14);
-  background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
 
@@ -1834,9 +1834,9 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] :global(.dsh-timeline) {
   --dsw-alias-bg-base: transparent;
-  --dsw-specific-sidebar-fill: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(255 255 255) calc(32% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-specific-sidebar-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(32% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] :global(.dsh-timeline) {
@@ -1845,9 +1845,9 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 8px 30px rgba(2, 6, 14, 0.32);
-  --dsw-specific-sidebar-fill: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-specific-sidebar-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The board's own blocks and chips sit ON the card, so they keep a fill — one
@@ -1859,11 +1859,11 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] :global(.dsh-timeline) :global(.timeline-block[data-source='no-activity']) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] :global(.dsh-timeline) :global(.timeline-block[data-source='no-activity']) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---------- Scheduled tasks: the second main panel. The stock page paints
@@ -1964,19 +1964,19 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    card, so a card the page draws for itself is secondary glass. ---------- */
 [data-dsh-float] [class*='mainPanel'][data-global-panel] {
   --dsw-alias-bg-base: transparent;
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(255 255 255) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-settings-card-fill: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(24% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [class*='mainPanel'][data-global-panel] {
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(226 236 250) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-settings-card-fill: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The page root itself is a full-bleed plate. Clearing the token makes it
@@ -2093,32 +2093,32 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] [data-dsh-market-root],
 [data-dsh-float] [data-dsh-market-portal],
 [data-dsh-float] body :global(dialog.cm-stat-dialog) {
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(255 255 255) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(255 255 255) calc(36% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(36% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   /* The market's cards and tiles read `--dsw-alias-settings-card-fill`, whose
      body-level declaration is `var(--dsw-alias-bg-layer-2)` — expanded where it
      is declared, so it hands down an opaque pixel and no re-point of layer-2
      reaches it. Declared here as a literal again, the same way the body block
      does it. */
-  --dsw-alias-settings-card-fill: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   /* The market's own sticky band would otherwise fall through to the canvas
      colour it names as a fallback. */
-  --dshm-sticky-bg: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
-  --dshm-stuck-bg: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  --dshm-sticky-bg: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  --dshm-stuck-bg: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-market-root],
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-market-portal],
 [data-dsh-float] body[data-ds-dark-theme] :global(dialog.cm-stat-dialog) {
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(226 236 250) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-settings-card-fill: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
-  --dshm-sticky-bg: color-mix(in srgb, rgb(226 236 250) calc(13% * var(--dsh-aqua-frost, 1)), transparent);
-  --dshm-stuck-bg: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --dshm-sticky-bg: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(13% * var(--dsh-aqua-frost, 1)), transparent);
+  --dshm-stuck-bg: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The market's sheet keeps its sticky head legible over rows sliding under it,
@@ -2158,11 +2158,11 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    layer-2, and it has to stay a step denser than the panel it sits in, or the
    grouping it marks disappears. The alert row keeps its own red. */
 [data-dsh-float] [class*='opPanel'] [class*='opAggregate'] {
-  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [class*='opPanel'] [class*='opAggregate'] {
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The cost sheet paints its own plate from layer-2, so the token above is not
@@ -2283,12 +2283,12 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    are declared with. `--cm-bg` is left alone on purpose: the treemap uses it for
    label fills and strokes, and a transparent value would erase them. */
 [data-dsh-float] body [role='dialog']:not([class*='backdrop']) :global(.cm-stat) {
-  --cm-surface: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  --cm-surface: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   background: transparent !important;
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop']) :global(.cm-stat) {
-  --cm-surface: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  --cm-surface: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
   background: transparent !important;
 }
 
@@ -2350,7 +2350,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   :global(.cm-input),
   :global(.cm-pricing-nav-item.active)
 ) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] :is(
@@ -2361,7 +2361,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   :global(.cm-input),
   :global(.cm-pricing-nav-item.active)
 ) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* Popovers that hang OFF a control inside a sheet — the archive manager's date
@@ -2737,12 +2737,12 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    white in float mode; they read as stickers on the dock. Same treatment as the
    inline code chip: the card material, kept just bright enough to separate. */
 [data-dsh-float] [data-queue-dock] :is([class*='file'], [class*='thumb']) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.14);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-queue-dock] :is([class*='file'], [class*='thumb']) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.18);
 }
 
@@ -2755,7 +2755,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    The host's own `max-height: 127px` and auto-growing height script are left
    alone: they are geometry, not paint. */
 [data-dsh-float] [data-queue-dock] textarea {
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.2);
   border-radius: 10px;
   color: rgba(22, 33, 51, 0.92);
@@ -2769,7 +2769,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-queue-dock] textarea {
-  background: color-mix(in srgb, rgb(34 38 47) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.28);
   color: rgba(232, 240, 252, 0.94);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -2960,7 +2960,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop']) nav button[aria-current='true'] {
-  background: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     inset 0 0 0 1px rgba(148, 180, 220, 0.16),
@@ -3002,7 +3002,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   :is([class$='Card'], [class$='_card']):not(
     :has([role='listbox'], [role='menu'], [aria-expanded='true'])
   ) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.12);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.64),
@@ -3015,7 +3015,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   :is([class$='Card'], [class$='_card']):not(
     :has([role='listbox'], [role='menu'], [aria-expanded='true'])
   ) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.18);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
@@ -3027,7 +3027,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    a button or a link inside, so this never puts a lift on a static read-out. */
 [data-dsh-aqua] body [role='dialog']:not([class*='backdrop'])
   :is([class$='Card'], [class$='_card']):is(:hover, :focus-within) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(64% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(64% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.74),
     inset 0 0 0 1px rgba(255, 255, 255, 0.28),
@@ -3039,7 +3039,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop'])
   :is([class$='Card'], [class$='_card']):is(:hover, :focus-within) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.11),
     inset 0 0 0 1px rgba(255, 255, 255, 0.07),
@@ -3129,7 +3129,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] *:hover::-webkit-scrollbar-track {
-  background: color-mix(in srgb, rgb(226 236 250) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* Styling any `::-webkit-scrollbar-*` part switches Chromium from the native overlay
@@ -3168,8 +3168,8 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   /* The header band is its own token pair: `--changes-fill` on the card, which
      the host declares as `var(--dsw-alias-card-fill)`. Re-pointing the alias
      alone leaves the band sitting on the resolved value, so both are written. */
-  --changes-fill: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
-  --changes-hover: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  --changes-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  --changes-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.16);
   background: var(--dsh-aqua-glass-card-light);
   box-shadow:
@@ -3177,22 +3177,22 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
     0 6px 20px rgba(19, 45, 83, 0.1);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
   --dsw-alias-bg-layer-1: transparent;
-  --dsw-alias-card-fill: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(255 255 255) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-card-tile-fill: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-fill-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-tile-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-changed-files] {
   border-color: rgba(148, 180, 220, 0.22);
-  --changes-fill: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
-  --changes-hover: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  --changes-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --changes-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
   background: var(--dsh-aqua-glass-card-dark);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 6px 20px rgba(2, 6, 14, 0.34);
-  --dsw-alias-card-fill: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-card-fill-hover: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-card-tile-fill: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-fill-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-tile-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* Its header is a button that expands the list, so it answers the pointer on
@@ -3225,7 +3225,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   --dsw-alias-code-diff-deleted: color-mix(in srgb, rgb(186, 39, 35) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.12);
   border-radius: 16px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 0 1px rgba(255, 255, 255, 0.14);
@@ -3242,7 +3242,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] body[data-ds-dark-theme] :is([data-diff], [data-read], [data-terminal]) {
   border-color: rgba(148, 180, 220, 0.16);
-  background: color-mix(in srgb, rgb(226 236 250) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -3259,12 +3259,12 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] [data-tool] [class*='ioCard'] {
   --dsw-alias-markdown-code-block: transparent;
   border-color: rgba(19, 45, 83, 0.1);
-  background: color-mix(in srgb, rgb(255 255 255) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-tool] [class*='ioCard'] {
   border-color: rgba(148, 180, 220, 0.14);
-  background: color-mix(in srgb, rgb(226 236 250) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---------- The transcript's own chrome.
@@ -3309,8 +3309,8 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] [data-presented-file] {
-  --deliverable-fill: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
-  --deliverable-hover: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  --deliverable-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  --deliverable-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.12);
   background: var(--deliverable-fill);
   box-shadow:
@@ -3324,8 +3324,8 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-presented-file] {
-  --deliverable-fill: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
-  --deliverable-hover: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  --deliverable-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  --deliverable-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.14);
   background: var(--deliverable-fill);
   box-shadow:
@@ -3334,17 +3334,17 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] [data-presented-file] [class*='fileIcon'] {
-  --dsw-alias-card-tile-fill: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-tile-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-presented-file] [class*='fileIcon'] {
-  --dsw-alias-card-tile-fill: color-mix(in srgb, rgb(226 236 250) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-tile-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] [data-tool] [class*='detailsBodyWrap'] [class*='_root'] {
   --dsw-alias-markdown-code-block: transparent;
   border-color: rgba(19, 45, 83, 0.12);
-  background: color-mix(in srgb, rgb(255 255 255) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -3353,14 +3353,14 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] body[data-ds-dark-theme] [data-tool] [class*='detailsBodyWrap'] [class*='_root'] {
   border-color: rgba(148, 180, 220, 0.14);
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     inset 0 0 0 1px rgba(255, 255, 255, 0.03);
 }
 
 [data-dsh-float] [data-chat-history] > button {
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
@@ -3368,20 +3368,20 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] [data-chat-history] > button:not(:disabled):hover {
-  background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.62),
     0 1px 3px rgba(19, 45, 83, 0.1);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-chat-history] > button {
-  background: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-chat-history] > button:not(:disabled):hover {
-  background: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The picture tiles on a user message.
@@ -3397,7 +3397,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] [data-message-attachments] [class*='frame'],
 [data-dsh-float] [data-message-attachments] [class*='error'] {
   border-color: rgba(19, 45, 83, 0.12);
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -3407,7 +3407,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] body[data-ds-dark-theme] [data-message-attachments] [class*='frame'],
 [data-dsh-float] body[data-ds-dark-theme] [data-message-attachments] [class*='error'] {
   border-color: rgba(148, 180, 220, 0.14);
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     inset 0 0 0 1px rgba(255, 255, 255, 0.03);
@@ -3415,7 +3415,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] [data-message-attachments] [class*='fileCard'] {
   border-color: rgba(19, 45, 83, 0.12);
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -3424,7 +3424,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] body[data-ds-dark-theme] [data-message-attachments] [class*='fileCard'] {
   border-color: rgba(148, 180, 220, 0.14);
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     inset 0 0 0 1px rgba(255, 255, 255, 0.03);
@@ -3443,7 +3443,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    ---------- */
 [data-dsh-float] [data-phase='hero'] [class*='previewBadge'] {
   border-color: rgba(19, 45, 83, 0.16);
-  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary-bluish);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
@@ -3451,7 +3451,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] body[data-ds-dark-theme] [data-phase='hero'] [class*='previewBadge'] {
   border-color: rgba(148, 180, 220, 0.22);
-  background: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -3495,7 +3495,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    would be a change of shape, not of material. */
 [data-dsh-float] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']),
 [data-dsh-float] [data-inspect-scope] [class*='bodyWrap'] > button {
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.4));
@@ -3505,7 +3505,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] button[class*='inspectButton']:hover,
 [data-dsh-float] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']):hover,
 [data-dsh-float] [data-inspect-scope] [class*='bodyWrap'] > button:hover {
-  background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.62),
     0 1px 3px rgba(19, 45, 83, 0.1);
@@ -3514,7 +3514,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton'],
 [data-dsh-float] body[data-ds-dark-theme] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']),
 [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='bodyWrap'] > button {
-  background: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
@@ -3522,7 +3522,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] body[data-ds-dark-theme] button[class*='inspectButton']:hover,
 [data-dsh-float] body[data-ds-dark-theme] button:has(> svg[data-icon='dsw-icon-inspect-outline-regular']):not([class*='inspect']):hover,
 [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='bodyWrap'] > button:hover {
-  background: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 1px 3px rgba(2, 6, 14, 0.3);
@@ -3546,8 +3546,8 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    The body's `max-height: 240px` scroll container keeps its own geometry; only
    the plate changes. ---------- */
 [data-dsh-float] [data-turn-trigger] {
-  --dsw-alias-turn-trigger-bg: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-turn-trigger-bg-hover: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-turn-trigger-bg: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-turn-trigger-bg-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.12);
   background: var(--dsw-alias-turn-trigger-bg);
   box-shadow:
@@ -3561,8 +3561,8 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-turn-trigger] {
-  --dsw-alias-turn-trigger-bg: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-turn-trigger-bg-hover: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-turn-trigger-bg: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-turn-trigger-bg-hover: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.14);
   background: var(--dsw-alias-turn-trigger-bg);
   box-shadow:
@@ -3595,7 +3595,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    the grey plate would stay. `html[data-dsh-float][data-dsh-aqua]` is also two
    attributes and adds the element count, which wins. ---------- */
 html[data-dsh-float][data-dsh-aqua] :not(pre) > code {
-  background-color: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   /* NO `backdrop-filter` here, deliberately. A chip is an inline element and it
@@ -3607,7 +3607,7 @@ html[data-dsh-float][data-dsh-aqua] :not(pre) > code {
 }
 
 html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
-  background-color: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
@@ -3717,7 +3717,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] [data-changes-hover-preview] {
   border: 1px solid rgba(19, 45, 83, 0.16);
   border-radius: 16px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 0 1px rgba(255, 255, 255, 0.14),
@@ -3747,7 +3747,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-float] body[data-ds-dark-theme] [data-changes-hover-preview] {
   border-color: rgba(148, 180, 220, 0.18);
-  background: color-mix(in srgb, rgb(226 236 250) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
@@ -3817,7 +3817,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    capsule came out white while the rest were glass. The ghost rule outranks the
    capsule rule by one compound, so it always wins. ---------- */
 [data-dsh-float] [data-sidebar-right-guide] :is(button, [data-sidebar-right-guide-entry]) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.12);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.52),
@@ -3841,7 +3841,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 @media (hover: hover) {
   [data-dsh-float] [data-sidebar-right-guide] :is(button, [data-sidebar-right-guide-entry]):hover {
-    background: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
     border-color: rgba(19, 45, 83, 0.18);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.62),
@@ -3852,7 +3852,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-sidebar-right-guide] :is(button, [data-sidebar-right-guide-entry]) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.18);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
@@ -3861,7 +3861,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 @media (hover: hover) {
   [data-dsh-float] body[data-ds-dark-theme] [data-sidebar-right-guide] :is(button, [data-sidebar-right-guide-entry]):hover {
-    background: color-mix(in srgb, rgb(226 236 250) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
     border-color: rgba(148, 180, 220, 0.26);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.1),
@@ -3972,14 +3972,14 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]):has(> span[aria-hidden='true']) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 0 0 1px rgba(148, 180, 220, 0.14);
 }
 
 /* The sliding indicator. It is the container's first `aria-hidden` span in both
    components, and the only absolutely positioned child either of them renders. */
 [data-dsh-float] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
-  background: color-mix(in srgb, rgb(255 255 255) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     inset 0 0 0 1px rgba(19, 45, 83, 0.1),
@@ -3987,7 +3987,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
-  background: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     inset 0 0 0 1px rgba(148, 180, 220, 0.16),
@@ -4031,7 +4031,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    the primitive's own marker — it puts `data-menu-material="translucent"` on the
    surface element itself — so lists that paint themselves are untouched. */
 [data-dsh-float] [role='menu']:not([data-menu-material]) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
 
@@ -4057,14 +4057,14 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] [role='dialog'][style*='position-anchor']:not([class*='backdrop']),
 [data-dsh-float] [role='dialog'][style*='positionAnchor']:not([class*='backdrop']),
 [data-dsh-float] [role='listbox']:not([data-menu-material] *):not([class*='backdrop']) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [role='dialog'][style*='position-anchor']:not([class*='backdrop']),
 [data-dsh-float] body[data-ds-dark-theme] [role='dialog'][style*='positionAnchor']:not([class*='backdrop']),
 [data-dsh-float] body[data-ds-dark-theme] [role='listbox']:not([data-menu-material] *):not([class*='backdrop']) {
-  background: color-mix(in srgb, rgb(28 32 42) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---------- Checkboxes.
@@ -4095,7 +4095,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   flex: none;
   border: 1px solid rgba(19, 45, 83, 0.24);
   border-radius: 5px;
-  background-color: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   background-image: none;
   background-position: center;
   background-repeat: no-repeat;
@@ -4109,7 +4109,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-float] [class*='checkbox'] input[type='checkbox']:hover:not(:disabled):not(:checked),
 [data-dsh-float] input[type='checkbox'][class*='checkbox']:hover:not(:disabled):not(:checked) {
-  background-color: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.32);
 }
 
@@ -4129,7 +4129,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] body[data-ds-dark-theme] [class*='checkbox'] input[type='checkbox'],
 [data-dsh-float] body[data-ds-dark-theme] input[type='checkbox'][class*='checkbox'] {
   border-color: rgba(148, 180, 220, 0.28);
-  background-color: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     inset 0 -1px 2px rgba(2, 6, 14, 0.28);
@@ -4137,7 +4137,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-float] body[data-ds-dark-theme] [class*='checkbox'] input[type='checkbox']:hover:not(:disabled):not(:checked),
 [data-dsh-float] body[data-ds-dark-theme] input[type='checkbox'][class*='checkbox']:hover:not(:disabled):not(:checked) {
-  background-color: color-mix(in srgb, rgb(226 236 250) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [class*='checkbox'] input[type='checkbox']:checked,
@@ -4216,7 +4216,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   flex: none;
   border: 1px solid rgba(19, 45, 83, 0.24);
   border-radius: 5px;
-  background-color: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   background-image: none;
   background-position: center;
   background-repeat: no-repeat;
@@ -4229,7 +4229,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] [data-forge-diff-file] input[type='checkbox']:hover:not(:disabled):not(:checked) {
-  background-color: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.32);
 }
 
@@ -4244,14 +4244,14 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-float] body[data-ds-dark-theme] [data-forge-diff-file] input[type='checkbox'] {
   border-color: rgba(148, 180, 220, 0.28);
-  background-color: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     inset 0 -1px 2px rgba(2, 6, 14, 0.28);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-forge-diff-file] input[type='checkbox']:hover:not(:disabled):not(:checked) {
-  background-color: color-mix(in srgb, rgb(226 236 250) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
+  background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-forge-diff-file] input[type='checkbox']:checked {
@@ -4266,35 +4266,35 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 /* One card per changed file, and the plate every row inside it sits on. */
 [data-dsh-float] [data-forge-diff-file] {
   border-color: rgba(19, 45, 83, 0.14);
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.44),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
   --forge-changes-bg: transparent;
-  --forge-fill: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  --forge-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   --forge-diff-empty: color-mix(in srgb, rgb(19 45 83) calc(4% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-forge-diff-file] {
   border-color: rgba(148, 180, 220, 0.18);
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   --forge-changes-bg: transparent;
-  --forge-fill: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
-  --forge-diff-empty: color-mix(in srgb, rgb(226 236 250) calc(4% * var(--dsh-aqua-frost, 1)), transparent);
+  --forge-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  --forge-diff-empty: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(4% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The sticky header band of each card. The host paints it with a doubled
    `--dsw-alias-interactive-bg-hover` gradient over the card fill, which reads
    as a grey stripe once the fill under it is glass. */
 [data-dsh-float] [data-forge-diff-file] > div:first-child {
-  background: color-mix(in srgb, rgb(255 255 255) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [data-forge-diff-file] > div:first-child {
-  background: color-mix(in srgb, rgb(226 236 250) calc(5% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(5% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The added/deleted row tints. The tokens are pastel solids (`#e6f4e7` /
@@ -4337,7 +4337,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    rewritten `.tk-change` matches nothing at all. ---------- */
 [data-dsh-float] :global(.tk-change) {
   border-radius: 14px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.44),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -4397,7 +4397,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] body[data-ds-dark-theme] :global(.tk-change) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -4434,7 +4434,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    paint. ---------- */
 [data-dsh-float] :global(.tk-dv) {
   background: transparent;
-  --dsw-alias-card-fill: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-file-diff-added-bg: color-mix(in srgb, rgb(1, 162, 65) calc(13% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-file-diff-deleted-bg: color-mix(in srgb, rgb(186, 39, 35) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-file-diff-added-gutter: color-mix(in srgb, rgb(1, 162, 65) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
@@ -4442,7 +4442,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] body[data-ds-dark-theme] :global(.tk-dv) {
-  --dsw-alias-card-fill: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-card-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-file-diff-added-bg: color-mix(in srgb, rgb(65, 201, 119) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-file-diff-deleted-bg: color-mix(in srgb, rgb(250, 66, 62) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-file-diff-added-gutter: color-mix(in srgb, rgb(65, 201, 119) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
@@ -4453,7 +4453,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    and stays; what is added is the fill, the top highline and the inset ring. */
 [data-dsh-float] :global(.tk-dv-file) {
   border-color: rgba(19, 45, 83, 0.14);
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.44),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -4461,7 +4461,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-float] body[data-ds-dark-theme] :global(.tk-dv-file) {
   border-color: rgba(148, 180, 220, 0.18);
-  background: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -4471,11 +4471,11 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    `--dsw-alias-interactive-bg-hover` gradient over the card fill, which reads as
    a grey stripe once the fill under it is glass. */
 [data-dsh-float] :global(.tk-dv-file-head) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(20% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] body[data-ds-dark-theme] :global(.tk-dv-file-head) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(5% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(5% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The file tree on the left is the same list the forge panel draws, so its rows
@@ -4510,7 +4510,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] [data-forge-file-tree] [class*='searchInput'],
 [data-dsh-float] :global(.tk-dv-tree-input) {
   border-color: rgba(19, 45, 83, 0.16);
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.48),
     inset 0 -1px 2px rgba(19, 45, 83, 0.06);
@@ -4525,7 +4525,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] [data-forge-file-tree] [class*='searchInput']:focus-within,
 [data-dsh-float] :global(.tk-dv-tree-input):focus-within {
   border-color: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, rgb(255 255 255) calc(64% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(64% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.56),
     0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) calc(18% * var(--dsh-aqua-frost, 1)), transparent);
@@ -4534,7 +4534,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] body[data-ds-dark-theme] [data-forge-file-tree] [class*='searchInput'],
 [data-dsh-float] body[data-ds-dark-theme] :global(.tk-dv-tree-input) {
   border-color: rgba(148, 180, 220, 0.22);
-  background: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 -1px 2px rgba(2, 6, 14, 0.24);
@@ -4548,7 +4548,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] body[data-ds-dark-theme] [data-forge-file-tree] [class*='searchInput']:focus-within,
 [data-dsh-float] body[data-ds-dark-theme] :global(.tk-dv-tree-input):focus-within {
   border-color: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, rgb(226 236 250) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(15% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
@@ -4574,7 +4574,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    and the hover behaviour stay the host's, since `--dsw-alias-button-floating-hover`
    is re-pointed at the same place the resting fill is. ---------- */
 [data-dsh-float] button[class*='toBottom'] {
-  background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.18);
   color: var(--dsw-alias-label-primary);
   box-shadow:
@@ -4585,7 +4585,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] button[class*='toBottom']:hover:not(:disabled) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(76% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(76% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 8px 22px rgba(19, 45, 83, 0.2);
@@ -4598,7 +4598,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] body[data-ds-dark-theme] button[class*='toBottom'] {
-  background: color-mix(in srgb, rgb(226 236 250) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.2);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
@@ -4606,7 +4606,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 [data-dsh-float] body[data-ds-dark-theme] button[class*='toBottom']:hover:not(:disabled) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(17% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(17% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.11),
     0 8px 22px rgba(2, 6, 14, 0.52);
@@ -4620,7 +4620,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    that `fixed` against the sheet instead of the viewport, so it rendered off the
    window edge. ---------- */
 [data-dsh-float] body[data-ds-dark-theme] [role='menu'] {
-  background: color-mix(in srgb, rgb(28 32 42) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---------- Native `<select>`: the popup is an OS-drawn menu, so no CSS rule
@@ -4634,8 +4634,8 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    schemes and the frost knob move together. ---------- */
 [data-dsh-aqua] {
   --dsh-aqua-select-hairline: rgba(19, 45, 83, 0.22);
-  --dsh-aqua-select-fill: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsh-aqua-select-panel: color-mix(in srgb, rgb(255 255 255) calc(76% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-select-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-select-panel: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(76% * var(--dsh-aqua-frost, 1)), transparent);
   --dsh-aqua-select-shadow: rgba(19, 45, 83, 0.22);
   --dsh-aqua-select-shadow-pressed: rgba(19, 45, 83, 0.28);
   --dsh-aqua-select-chevron: rgba(19, 45, 83, 0.62);
@@ -4645,8 +4645,8 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-aqua] body[data-ds-dark-theme] {
   --dsh-aqua-select-hairline: rgba(226, 236, 250, 0.18);
-  --dsh-aqua-select-fill: color-mix(in srgb, rgb(34 38 47) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsh-aqua-select-panel: color-mix(in srgb, rgb(28 32 42) calc(80% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-select-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsh-aqua-select-panel: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(80% * var(--dsh-aqua-frost, 1)), transparent);
   --dsh-aqua-select-shadow: rgba(0, 0, 0, 0.48);
   --dsh-aqua-select-shadow-pressed: rgba(0, 0, 0, 0.62);
   --dsh-aqua-select-chevron: rgba(226, 236, 250, 0.72);
@@ -5171,7 +5171,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] [data-terminal-banner] [class*='pill'],
 [data-dsh-float] [data-inspect-scope] [class*='pill'],
 [data-dsh-float] [data-inspect-scope] [class*='_badge']:has([class*='_dot']) {
-  background: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
   border: 1px solid rgba(19, 45, 83, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
@@ -5179,7 +5179,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] body[data-ds-dark-theme] [data-terminal-banner] [class*='pill'],
 [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='pill'],
 [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='_badge']:has([class*='_dot']) {
-  background: color-mix(in srgb, rgb(226 236 250) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(148, 180, 220, 0.22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }

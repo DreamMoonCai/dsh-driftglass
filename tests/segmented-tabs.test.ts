@@ -58,7 +58,7 @@ describe('the shared segmented control is glass', () => {
     // its own hairline, so it reads as a piece of glass in a groove.
     const body = blockOf(INDICATOR)
     expect(body).not.toBeNull()
-    expect(body).toMatch(/background: color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background: color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/inset 0 1px 0 rgba\(255, 255, 255, 0\.7\)/)
     expect(body).toMatch(/inset 0 0 0 1px rgba\(19, 45, 83/)
   })

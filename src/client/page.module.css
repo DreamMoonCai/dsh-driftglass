@@ -260,7 +260,7 @@
   overflow: hidden;
   border: 1px solid rgba(19, 45, 83, 0.26);
   border-radius: 18px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 10px 30px rgba(19, 45, 83, 0.16);
@@ -331,7 +331,7 @@
   padding: 12px;
   border: 1px solid rgba(19, 45, 83, 0.18);
   border-radius: 13px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
@@ -359,7 +359,7 @@
 }
 
 .paneClose:hover {
-  background: color-mix(in srgb, rgb(255 255 255) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -390,7 +390,7 @@
   padding: 2px;
   border: 1px solid rgba(19, 45, 83, 0.2);
   border-radius: 8px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
@@ -462,7 +462,7 @@
 
 .openPane:hover {
   border-color: rgba(19, 45, 83, 0.2);
-  background: color-mix(in srgb, rgb(255 255 255) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-state-business-primary);
 }
 
@@ -478,7 +478,7 @@
   position: relative;
   box-sizing: border-box;
   border: 1px solid rgba(19, 45, 83, 0.26);
-  background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 10px 30px rgba(19, 45, 83, 0.14);
@@ -534,7 +534,7 @@
   padding: 4px;
   border: 1px solid rgba(19, 45, 83, 0.18);
   border-radius: 14px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.8));
 }
@@ -572,7 +572,7 @@
 }
 
 .tabActive {
-  background: color-mix(in srgb, rgb(255 255 255) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-state-business-primary);
   font-weight: 600;
   box-shadow:
@@ -640,7 +640,7 @@
   padding: 14px 16px;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 14px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
     0 10px 30px rgba(19, 45, 83, 0.18);
@@ -686,7 +686,7 @@
   padding: 12px;
   border: 1px solid rgba(19, 45, 83, 0.18);
   border-radius: 13px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   text-align: left;
   cursor: pointer;
@@ -701,7 +701,7 @@
 }
 
 .choice:hover {
-  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.3);
 }
 
@@ -741,7 +741,7 @@
   height: 32px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
   color: var(--dsw-alias-state-business-primary);
 }
@@ -811,7 +811,7 @@
   padding: 12px 8px;
   border: 1px solid rgba(19, 45, 83, 0.18);
   border-radius: 13px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   font-size: 12px;
   line-height: 18px;
@@ -828,7 +828,7 @@
 }
 
 .appearance:hover {
-  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.3);
 }
 
@@ -844,7 +844,7 @@
   height: 32px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
@@ -894,7 +894,7 @@
   height: 168px;
   border-radius: 10px;
   overflow: hidden;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.16);
 }
 
@@ -969,7 +969,7 @@
   padding: 0 12px;
   border: 1px solid rgba(19, 45, 83, 0.2);
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   font-size: 12px;
   line-height: 18px;
@@ -985,7 +985,7 @@
 }
 
 .pickButton:hover {
-  background: color-mix(in srgb, rgb(255 255 255) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.3);
 }
 
@@ -1065,7 +1065,7 @@
   inset: 10px 0;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.55);
-  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.55)) saturate(130%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
@@ -1268,7 +1268,7 @@
   padding: 0 6px;
   border: 1px solid rgba(19, 45, 83, 0.2);
   border-radius: 8px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   font-size: 12px;
   line-height: 18px;
@@ -1322,7 +1322,7 @@
      let the 180px glow escape a 140px card. */
   align-items: stretch;
   color: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, rgb(255 255 255) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.1);
   pointer-events: none;
 }
@@ -1470,7 +1470,7 @@
   padding: 14px 16px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.5);
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   overflow: hidden;
 }
 
@@ -1602,7 +1602,7 @@
   padding: 0 16px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.55);
-  background: color-mix(in srgb, rgb(255 255 255) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
   transform-style: preserve-3d;
   animation: dsh-aqua-sample-press 5.4s ease-in-out infinite;
 }
@@ -1652,7 +1652,7 @@
   background:
     radial-gradient(60% 70% at 18% 12%, rgba(126, 176, 236, 0.28), transparent 70%),
     radial-gradient(70% 80% at 88% 88%, rgba(96, 160, 236, 0.22), transparent 72%),
-    color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
@@ -1677,7 +1677,7 @@
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: 5px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 .uiMapDot {
@@ -1709,7 +1709,7 @@
   padding: 4px 6px;
   border-radius: 10px;
   border: 1px dashed rgba(19, 45, 83, 0.16);
-  background: color-mix(in srgb, rgb(255 255 255) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
   color: rgba(22, 33, 51, 0.62);
   font: inherit;
   cursor: pointer;
@@ -1719,7 +1719,7 @@
 
 .uiMapSession:hover {
   border-color: rgba(19, 45, 83, 0.4);
-  background: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 .uiMapSessionLabel {
@@ -1785,7 +1785,7 @@
   padding: 5px 6px;
   border-radius: 8px;
   border: 1px solid rgba(19, 45, 83, 0.2);
-  background: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   color: rgba(22, 33, 51, 0.7);
   font: inherit;
   cursor: pointer;
@@ -1795,7 +1795,7 @@
 
 .uiMapBlock:hover {
   border-color: rgba(19, 45, 83, 0.44);
-  background: color-mix(in srgb, rgb(255 255 255) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   transform: translateY(-1px);
 }
 
@@ -2060,7 +2060,7 @@
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid rgba(19, 45, 83, 0.2);
-  background: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
   color: rgba(22, 33, 51, 0.78);
   font: inherit;
   font-size: 12px;
@@ -2070,7 +2070,7 @@
 
 .footToggle:hover {
   border-color: rgba(19, 45, 83, 0.4);
-  background: color-mix(in srgb, rgb(255 255 255) calc(56% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(56% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .footToggle {
@@ -2093,7 +2093,7 @@
   padding: 0;
   border: 1px solid rgba(19, 45, 83, 0.24);
   border-radius: 12px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 3px rgba(19, 45, 83, 0.18);
   cursor: pointer;
   transition: background 0.22s ease, border-color 0.22s ease;
@@ -2170,7 +2170,7 @@
    the reader cannot tell 500 from 600 at a glance. */
 .stopTickOn {
   color: var(--dsw-alias-label-primary);
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
@@ -2266,7 +2266,7 @@
   padding: 0 4px 0 10px;
   border: 1px solid rgba(19, 45, 83, 0.16);
   border-radius: 8px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 .importName {
@@ -2301,19 +2301,19 @@
 }
 
 :global(body[data-ds-dark-theme]) .stopTickOn {
-  background: color-mix(in srgb, rgb(255 255 255) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 :global(body[data-ds-dark-theme]) .number {
   border-color: rgba(148, 180, 220, 0.28);
-  background: color-mix(in srgb, rgb(255 255 255) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 :global(body[data-ds-dark-theme]) .importItem {
   border-color: rgba(148, 180, 220, 0.22);
-  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .importRemove:hover {
@@ -2349,7 +2349,7 @@
   padding: 6px 8px;
   border: 1px solid rgba(19, 45, 83, 0.2);
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 12px;
@@ -2365,7 +2365,7 @@
 
 .swatchOn {
   border-color: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, rgb(255 255 255) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -2463,7 +2463,7 @@
 :global(body[data-ds-dark-theme]) .swatch,
 :global(body[data-ds-dark-theme]) .swatchOn {
   border-color: rgba(148, 180, 220, 0.24);
-  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .swatchOn {
@@ -2505,7 +2505,7 @@
   box-sizing: border-box;
   border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.5);
-  background: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
   /* The row lights up as the pointer arrives; that is the hover the host itself
      answers, so the sample has to show it before it shows the click. */
   animation: dsh-aqua-submenu-row 5.2s ease-in-out infinite;
@@ -2541,7 +2541,7 @@
   box-sizing: border-box;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.42);
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   transform-origin: top center;
   animation: dsh-aqua-submenu-panel 5.2s ease-in-out infinite;
 }
@@ -2589,7 +2589,7 @@
 
 @keyframes dsh-aqua-submenu-row {
   0%, 8% { background: transparent; }
-  18%, 92% { background: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent); }
+  18%, 92% { background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent); }
   100% { background: transparent; }
 }
 
@@ -2649,7 +2649,7 @@
   padding: 6px;
   border: 1px solid rgba(19, 45, 83, 0.2);
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 12px;
@@ -2670,7 +2670,7 @@
   padding: 6px;
   border: 1px solid var(--dsw-alias-state-business-primary);
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
@@ -2693,7 +2693,7 @@
 .themeSwatch[data-none] {
   background:
     linear-gradient(135deg, rgba(19, 45, 83, 0.14) 25%, transparent 25% 75%, rgba(19, 45, 83, 0.14) 75%),
-    color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   background-size: 10px 10px;
 }
 
@@ -2769,7 +2769,7 @@
 
 :global(body[data-ds-dark-theme]) .themeCard {
   border-color: rgba(148, 180, 220, 0.24);
-  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .themeCardOn {
@@ -2783,7 +2783,7 @@
 :global(body[data-ds-dark-theme]) .themeSwatch[data-none] {
   background:
     linear-gradient(135deg, rgba(148, 180, 220, 0.2) 25%, transparent 25% 75%, rgba(148, 180, 220, 0.2) 75%),
-    color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
   background-size: 10px 10px;
 }
 
@@ -2830,7 +2830,7 @@
   display: flex;
   border: 1px solid rgba(19, 45, 83, 0.18);
   border-radius: 9px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
   overflow: hidden;
 }
 
@@ -2839,7 +2839,7 @@
   display: flex;
   border: 1px solid var(--dsw-alias-state-business-primary);
   border-radius: 9px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
   overflow: hidden;
 }
@@ -2912,7 +2912,7 @@
   padding: 0;
   border: 0;
   border-radius: 5px;
-  background: color-mix(in srgb, rgb(255 255 255) 70%, transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 70%, transparent);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 12px;
@@ -2990,7 +2990,7 @@
 
 :global(body[data-ds-dark-theme]) .libCell {
   border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .libCellOn {
@@ -3041,7 +3041,7 @@
   padding: 0 8px;
   border: 1px solid rgba(19, 45, 83, 0.2);
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   font: inherit;
   font-size: 12px;
@@ -3057,7 +3057,7 @@
 
 :global(body[data-ds-dark-theme]) .libOpen {
   border-color: rgba(148, 180, 220, 0.26);
-  background: color-mix(in srgb, rgb(255 255 255) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---- the media library, wide -------------------------------------------- */
@@ -3085,7 +3085,7 @@
   padding: 5px;
   border: 1px solid rgba(19, 45, 83, 0.18);
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(28% * var(--dsh-aqua-frost, 1)), transparent);
   overflow: hidden;
 }
 
@@ -3100,7 +3100,7 @@
   padding: 5px;
   border: 1px solid var(--dsw-alias-state-business-primary);
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(255 255 255) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
   overflow: hidden;
 }
@@ -3187,7 +3187,7 @@
 
 :global(body[data-ds-dark-theme]) .libTile {
   border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(255 255 255) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .libTileOn {
@@ -3204,7 +3204,7 @@
   height: 100%;
   background:
     linear-gradient(135deg, rgba(96, 160, 236, 0.3), rgba(19, 45, 83, 0.14)),
-    color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 .slotPlate::after {

@@ -198,8 +198,11 @@ function build(seed: ThemeSeed): ThemePreset {
   const waterDark2 = hsl(h, 0.5, 0.33)
   // The glass: the board's own hue pushed almost to neutral, so a theme tints the
   // material without turning the card into a coloured slab.
-  const glassLight = hsl(h, 0.18, 0.975)
-  const glassDark = hsl(h, 0.14, 0.075)
+  // Saturation stays low so a card is never a coloured slab, but the shipped
+  // 0.18 / 0.975 was indistinguishable from white: every preset's glass looked
+  // identical, which read as "the settings sheet does not follow the theme".
+  const glassLight = hsl(h, 0.34, 0.93)
+  const glassDark = hsl(h, 0.3, 0.13)
   // The glow is a specular highlight, so it is a pale version of the accent rather
   // than the accent: a fully saturated glow reads as a lamp, not as light. It was
   // white on the light board for every theme, which is why the light half of the
@@ -498,19 +501,27 @@ export function accentTokens(settings: ThemeSettings): Record<string, Pair> {
  * aliases. Writing all four keeps the window bar, the pane bars and the plugin's
  * own bars in one colour — the alternative was the window following the theme while
  * the plugin's pages kept the shipped ink.
+ *
+ * One table per scheme, because the host swaps its whole palette on the `body`
+ * attribute and a bar written for one board is invisible on the other: the dark
+ * theme's ink is pale, so the same colour at 26% reads as a light smear on a dark
+ * bar. The caller that wants the current board takes one of the two.
  * @param settings - the stored theme settings.
- * @param scheme - which scheme is painting.
- * @returns the four values, empty when the channel is off.
+ * @returns the four values for each scheme, empty when the channel is off.
  */
-export function scrollbarTokens(settings: ThemeSettings, scheme: EffectScheme): Record<string, string> {
-  const ink = channelColour(settings, 'scrollbar', scheme)
-  if (ink === '') return {}
-  // A theme states one colour; the four tokens are that colour at two opacities,
-  // which is what keeps the thumb reading as thickness rather than as a chip.
-  return {
-    '--dsw-alias-scrollbar-bg-l1': `color-mix(in srgb, ${ink} 26%, transparent)`,
-    '--dsw-alias-scrollbar-hover-l1': `color-mix(in srgb, ${ink} 46%, transparent)`,
-    '--dsw-alias-scrollbar-bg-l2': `color-mix(in srgb, ${ink} 32%, transparent)`,
-    '--dsw-alias-scrollbar-hover-l2': `color-mix(in srgb, ${ink} 54%, transparent)`,
+export function scrollbarTokens(settings: ThemeSettings): Record<EffectScheme, Record<string, string>> {
+  const out = { light: {}, dark: {} } as Record<EffectScheme, Record<string, string>>
+  for (const scheme of ['light', 'dark'] as const) {
+    const ink = channelColour(settings, 'scrollbar', scheme)
+    if (ink === '') continue
+    // A theme states one colour; the four tokens are that colour at two opacities,
+    // which is what keeps the thumb reading as thickness rather than as a chip.
+    out[scheme] = {
+      '--dsw-alias-scrollbar-bg-l1': `color-mix(in srgb, ${ink} 26%, transparent)`,
+      '--dsw-alias-scrollbar-hover-l1': `color-mix(in srgb, ${ink} 46%, transparent)`,
+      '--dsw-alias-scrollbar-bg-l2': `color-mix(in srgb, ${ink} 32%, transparent)`,
+      '--dsw-alias-scrollbar-hover-l2': `color-mix(in srgb, ${ink} 54%, transparent)`,
+    }
   }
+  return out
 }

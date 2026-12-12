@@ -65,8 +65,8 @@ describe('the inline code chip is a pane of the same glass', () => {
 
   it('replaces the opaque fill with the frost family', () => {
     const bodies = chips.map(rule => rule.body).join(' ')
-    expect(bodies).toMatch(/background-color:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
-    expect(bodies).toMatch(/background-color:\s*color-mix\(in srgb, rgb\(226 236 250\)/)
+    expect(bodies).toMatch(/background-color:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
+    expect(bodies).toMatch(/background-color:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(226 236 250\)\)/)
   })
 
   it('out-specifies the host rule it replaces', () => {
@@ -114,8 +114,8 @@ describe('the 查看 pill is a pane of the glass too', () => {
 
   it('gives it the frost fill and keeps the host shape', () => {
     const bodies = pills.map(rule => rule.body).join(' ')
-    expect(bodies).toMatch(/background:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
-    expect(bodies).toMatch(/background:\s*color-mix\(in srgb, rgb\(226 236 250\)/)
+    expect(bodies).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
+    expect(bodies).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(226 236 250\)\)/)
     // Shape, padding and the hover-reveal opacity belong to the host.
     expect(bodies).not.toMatch(/border-radius/)
     expect(bodies).not.toMatch(/padding/)

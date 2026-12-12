@@ -83,22 +83,33 @@ describe('the theme owns the bar colour', () => {
     const settings = normaliseTheme({ preset: 'crimson' })
     const ink = channelColour(settings, 'scrollbar', 'light')
     expect(ink).toBe(presetOf('crimson')!.channels.scrollbar.primary.light)
-    const tokens = scrollbarTokens(settings, 'light')
-    expect(Object.keys(tokens).sort()).toEqual([
+    const tokens = scrollbarTokens(settings)
+    expect(Object.keys(tokens.light).sort()).toEqual([
       '--dsw-alias-scrollbar-bg-l1',
       '--dsw-alias-scrollbar-bg-l2',
       '--dsw-alias-scrollbar-hover-l1',
       '--dsw-alias-scrollbar-hover-l2',
     ])
-    for (const value of Object.values(tokens)) expect(value).toContain(ink)
+    for (const value of Object.values(tokens.light)) expect(value).toContain(ink)
+  })
+
+  it('writes both boards, not just the one on screen', () => {
+    // The host swaps its whole palette on the body attribute, so a single resolved
+    // colour is the wrong ink on the other board — and the layer used to resolve it
+    // for whichever scheme was active and never rewrite it.
+    const tokens = scrollbarTokens(normaliseTheme({ preset: 'crimson' }))
+    const darkInk = channelColour(normaliseTheme({ preset: 'crimson' }), 'scrollbar', 'dark')
+    expect(Object.keys(tokens.dark).length).toBe(4)
+    for (const value of Object.values(tokens.dark)) expect(value).toContain(darkInk)
+    expect(tokens.dark['--dsw-alias-scrollbar-bg-l1']).not.toBe(tokens.light['--dsw-alias-scrollbar-bg-l1'])
   })
 
   it('writes nothing with no theme, so the skin keeps its neutral ink', () => {
-    expect(scrollbarTokens(THEME_DEFAULTS, 'light')).toEqual({})
+    expect(scrollbarTokens(THEME_DEFAULTS)).toEqual({ light: {}, dark: {} })
   })
 
   it('is registered as a layer, not as inline properties', () => {
-    expect(themeLayer).toContain('scrollbarTokens(this.settings.theme, this.scheme())')
+    expect(themeLayer).toContain('scrollbarTokens(this.settings.theme)')
     expect(themeLayer).toContain('this.scrollbarTokenPairs()')
   })
 })

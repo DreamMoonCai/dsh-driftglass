@@ -42,7 +42,7 @@ describe('the market task panel is a popover, not a card', () => {
 
   it('keeps the running aggregate a step denser than the panel', () => {
     const body = ruleBody("[data-dsh-float] [class*='opPanel'] [class*='opAggregate']")
-    expect(body).toMatch(/background:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).not.toMatch(/opRow/)
   })
 
@@ -68,12 +68,12 @@ describe('a context injection body is its own plate', () => {
     // the new background is painted over an opaque sibling value.
     const body = ruleBody('[data-dsh-float] [data-context-injection-body]')
     expect(body).toMatch(/--dsw-alias-markdown-code-block:\s*transparent/)
-    expect(body).toMatch(/background:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/backdrop-filter:\s*blur\(calc\(var\(--dsh-aqua-blur, 14px\) \* 0\.6\)\)/)
   })
 
   it('has a dark counterpart', () => {
     const body = ruleBody('[data-dsh-float] body[data-ds-dark-theme] [data-context-injection-body]')
-    expect(body).toMatch(/background:\s*color-mix\(in srgb, rgb\(226 236 250\)/)
+    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(226 236 250\)\)/)
   })
 })

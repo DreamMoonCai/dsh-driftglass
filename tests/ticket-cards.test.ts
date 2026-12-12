@@ -24,7 +24,7 @@ describe("the ticket assistant's session cards", () => {
   it('puts the card on the secondary glass', () => {
     const rule = flat.slice(flat.indexOf(':global(.tk-change) {'))
     const body = rule.slice(rule.indexOf('{') + 1, rule.indexOf('}'))
-    expect(body).toMatch(/background: color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background: color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toContain('border-radius: 14px')
     expect(body).toMatch(/inset 0 1px 0 rgba\(255, 255, 255, 0\.44\)/)
     // A `border` would eat into the 36px header row the host sized for content.
@@ -121,7 +121,7 @@ describe("the ticket assistant's diff viewer", () => {
   it('puts each file card on the same glass as the forge panel next door', () => {
     const rule = flat.slice(flat.indexOf(':global(.tk-dv-file) {'))
     const body = rule.slice(rule.indexOf('{') + 1, rule.indexOf('}'))
-    expect(body).toMatch(/background: color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background: color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/inset 0 1px 0 rgba\(255, 255, 255, 0\.44\)/)
   })
 
@@ -152,7 +152,7 @@ describe('the filter field in both file trees', () => {
   it('turns the opaque fill into a well of the glass', () => {
     const rule = flat.slice(flat.indexOf("[data-forge-file-tree] [class*='searchInput'],"))
     const body = rule.slice(rule.indexOf('{') + 1, rule.indexOf('}'))
-    expect(body).toMatch(/background: color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background: color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/inset 0 1px 0 rgba\(255, 255, 255, 0\.48\)/)
   })
 

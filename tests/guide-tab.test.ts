@@ -81,7 +81,7 @@ describe('the guide capsules are glass on glass', () => {
   it('replaces the opaque layer fill with a translucent one', () => {
     const body = declarationsOf(entry)
     expect(body).not.toMatch(/background:\s*var\(--dsw-alias-bg-layer-1\)/)
-    expect(body).toMatch(/background:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
   })
 
   it('scales the fill by the frost knob', () => {
@@ -100,7 +100,7 @@ describe('the guide capsules are glass on glass', () => {
 
   it('lifts under the pointer on the shared clock', () => {
     const hover = declarationsOf(entryHover)
-    expect(hover).toMatch(/background:\s*color-mix\(in srgb, rgb\(255 255 255\) calc\(52%/)
+    expect(hover).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\) calc\(52%/)
     expect(hover).toMatch(/0 2px 10px rgba\(19, 45, 83, 0\.1\)/)
     expect(hover).toMatch(/scale:\s*1\.005/)
   })
@@ -110,7 +110,7 @@ describe('the guide capsules are glass on glass', () => {
   })
 
   it('takes the dark scheme on the fill, the border and the lift', () => {
-    expect(declarationsOf(darkEntry)).toMatch(/background:\s*color-mix\(in srgb, rgb\(226 236 250\)/)
+    expect(declarationsOf(darkEntry)).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(226 236 250\)\)/)
     expect(declarationsOf(darkEntry)).toMatch(/border-color:\s*rgba\(148, 180, 220, 0\.18\)/)
     expect(declarationsOf(darkHover)).toMatch(/0 2px 10px rgba\(2, 6, 14, 0\.36\)/)
   })

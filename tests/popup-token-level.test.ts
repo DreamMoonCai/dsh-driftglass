@@ -62,7 +62,7 @@ describe('the menu token family is declared where the host declares it', () => {
 
   it('answers the fill the primitive paints its material layer from', () => {
     const body = blockWith('--dsw-menu-surface-fill:')
-    expect(body).toMatch(/--dsw-menu-surface-fill:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/--dsw-menu-surface-fill:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/--dsw-specific-menu:\s*var\(--dsw-menu-surface-fill\)/)
     expect(body).toMatch(/--dsw-alias-menu-group-header-fill:/)
   })
@@ -77,7 +77,7 @@ describe('the menu token family is declared where the host declares it', () => {
     const dark = flat.indexOf('[data-dsh-aqua] body[data-ds-dark-theme] {')
     expect(dark).toBeGreaterThan(-1)
     const body = flat.slice(dark, flat.indexOf('}', dark))
-    expect(body).toMatch(/--dsw-menu-surface-fill:\s*color-mix\(in srgb, rgb\(28 32 42\)/)
+    expect(body).toMatch(/--dsw-menu-surface-fill:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(28 32 42\)\)/)
     expect(body).toMatch(/--dsw-elevation-prominent:\s*0 16px 44px rgba\(2, 6, 14, 0\.55\)/)
   })
 })
@@ -91,7 +91,7 @@ describe('the settings-card alias carries a literal fill', () => {
     // layer-2 the host also holds there — the exact bug this rule exists to
     // fix. `var(--dsh-aqua-frost)` is the local knob and is expected.
     expect(line![1]).not.toMatch(/var\(--dsw-/)
-    expect(line![1]).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(line![1]).toMatch(/color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
   })
 
   it('has a dark value with no theme token either', () => {

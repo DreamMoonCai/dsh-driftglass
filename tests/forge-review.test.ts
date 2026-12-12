@@ -84,7 +84,7 @@ describe('the forge review panel', () => {
       .find((entry) => entry.body.includes('--forge-changes-bg'))
     expect(rule).toBeDefined()
     expect(rule!.body).toContain('--forge-changes-bg: transparent')
-    expect(rule!.body).toMatch(/--forge-fill: color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(rule!.body).toMatch(/--forge-fill: color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(rule!.body).toContain('inset 0 1px 0 rgba(255, 255, 255, 0.44)')
   })
 

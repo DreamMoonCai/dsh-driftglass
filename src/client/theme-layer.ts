@@ -2455,12 +2455,15 @@ export class AquaLayer {
    * @returns the token table, empty when the channel is off.
    */
   private scrollbarTokenPairs(): ThemeTokenOverrides {
-    const inline = scrollbarTokens(this.settings.theme, this.scheme())
+    const both = scrollbarTokens(this.settings.theme)
     const out: ThemeTokenOverrides = {}
-    for (const [name, value] of Object.entries(inline)) {
-      // The theme states ONE colour, which is the same on both boards; only its
-      // opacity differs, and that is already inside the value.
-      out[name] = { light: value, dark: value }
+    // One colour per board. The host swaps its whole palette on the `body`
+    // attribute, so a bar resolved for the light board is the wrong ink on the dark
+    // one — and the layer used to resolve it for whichever scheme happened to be
+    // active at the time, then never rewrite it, which is why the dark bar kept the
+    // light thumb until the page was rebuilt.
+    for (const name of Object.keys(both.light)) {
+      out[name] = { light: both.light[name], dark: both.dark[name] ?? both.light[name] }
     }
     return out
   }

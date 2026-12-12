@@ -31,8 +31,8 @@ function ruleBody(selector: string): string {
 describe('the plugin market joins the glass', () => {
   it('re-points the layer tokens the market paints from', () => {
     const body = ruleBody("[data-dsh-float] [data-dsh-market-root],")
-    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
-    expect(body).toMatch(/--dsw-alias-bg-layer-2:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
+    expect(body).toMatch(/--dsw-alias-bg-layer-2:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/--dsw-alias-bg-module-platform/)
   })
 
@@ -63,7 +63,7 @@ describe('the plugin market joins the glass', () => {
     const body = ruleBody(
       '[data-dsh-float] body[data-ds-dark-theme] [data-dsh-market-root],'
     )
-    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, rgb\(226 236 250\)/)
+    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(226 236 250\)\)/)
     expect(body).toMatch(/--dshm-sticky-bg:/)
   })
 })
@@ -73,8 +73,8 @@ describe('the session cost sheet joins the glass', () => {
     // The dialog fills itself with layer-2; the budget cards, quota detail,
     // pricing nav, price cards and bbox readouts inside it fill with layer-1.
     const body = ruleBody('[data-dsh-float] body :global(dialog.cm-stat-dialog)')
-    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
-    expect(body).toMatch(/--dsw-alias-bg-layer-2:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
+    expect(body).toMatch(/--dsw-alias-bg-layer-2:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).not.toMatch(/--dsw-alias-bg-base:/)
   })
 
@@ -118,7 +118,7 @@ describe('the hooks survive a hash rename', () => {
     const line = /--dsw-alias-settings-card-fill:\s*([^;]+);/.exec(body)
     expect(line).not.toBeNull()
     expect(line![1]).not.toContain('var(--dsw-alias-bg-layer-2)')
-    expect(line![1]).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(line![1]).toMatch(/color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
   })
 
   it('clears the statistics wrapper the dialog body renders', () => {
@@ -131,7 +131,7 @@ describe('the hooks survive a hash rename', () => {
       "[data-dsh-float] body [role='dialog']:not([class*='backdrop']) :global(.cm-stat)"
     )
     expect(body).toMatch(/background:\s*transparent\s*!important/)
-    expect(body).toMatch(/--cm-surface:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/--cm-surface:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     // The treemap draws label fills and strokes from --cm-bg, so it must stay
     // a colour rather than become transparent.
     expect(body).not.toMatch(/--cm-bg:/)

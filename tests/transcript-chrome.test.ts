@@ -59,7 +59,7 @@ describe('a tool result card takes the glass', () => {
 
   it('gives it the frost, the highline and the blur', () => {
     const body = blockOf("[data-dsh-float] [data-tool] [class*='detailsBodyWrap'] [class*='_root'] {")
-    expect(body).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toContain('inset 0 1px 0')
     expect(body).toContain('backdrop-filter')
   })
@@ -80,7 +80,7 @@ describe('the load-earlier pill takes the glass', () => {
 
   it('paints it rather than leaving the host reset', () => {
     const body = blockOf('[data-dsh-float] [data-chat-history] > button {')
-    expect(body).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toContain('backdrop-filter')
   })
 
@@ -108,7 +108,7 @@ describe('the attachment tiles take the glass', () => {
 
   it('replaces the opaque input token', () => {
     const body = blockOf("[data-dsh-float] [data-message-attachments] [class*='fileCard'] {")
-    expect(body).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toContain('backdrop-filter')
   })
 
@@ -130,7 +130,7 @@ describe('a picture tile has the glass while it is still loading', () => {
     // the glass read as a flat grey chip.
     expect(code).toContain("[data-dsh-float] [data-message-attachments] [class*='frame']")
     const body = blockOf("[data-dsh-float] [data-message-attachments] [class*='frame']")
-    expect(body).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toContain('backdrop-filter')
   })
 
@@ -147,7 +147,7 @@ describe('the first-run eyebrow badge', () => {
     // `--dsw-alias-state-business-tertiary`, an opaque pale blue: the one 12px pill
     // in the app that was still a flat fill.
     const body = blockOf("[data-dsh-float] [data-phase='hero'] [class*='previewBadge']")
-    expect(body).toMatch(/color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toContain('backdrop-filter')
     // Its geometry is the host's: 20px tall, 999px radius, 12px/18px type.
     expect(body).not.toMatch(/(^|[\s;])border-radius\s*:/)

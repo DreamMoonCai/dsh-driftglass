@@ -34,14 +34,14 @@ describe('a page in the main slot joins the glass', () => {
     // conversation never matches it.
     const body = ruleBody("[data-dsh-float] [class*='mainPanel'][data-global-panel] {")
     expect(body).toMatch(/--dsw-alias-bg-base:\s*transparent/)
-    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, rgb\(255 255 255\)/)
+    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\)/)
     expect(body).toMatch(/--dsw-alias-bg-layer-2:/)
     expect(body).toMatch(/--dsw-alias-settings-card-fill:/)
   })
 
   it('has a dark counterpart', () => {
     const body = ruleBody("[data-dsh-float] body[data-ds-dark-theme] [class*='mainPanel'][data-global-panel] {")
-    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, rgb\(226 236 250\)/)
+    expect(body).toMatch(/--dsw-alias-bg-layer-1:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(226 236 250\)\)/)
   })
 
   it('clears the page roots that paint the canvas colour themselves', () => {
