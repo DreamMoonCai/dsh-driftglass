@@ -418,20 +418,20 @@ describe('the selected state follows the theme', () => {
   // theme therefore had a magenta page with a blue selected cell.
   it('takes the accent for the fill on both boards', () => {
     const light = bodyOf('.choiceActive')
-    expect(light).toContain('var(--dsw-alias-state-business-primary, rgb(120 175 245))')
+    expect(light).toContain('var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(120 175 245)))')
     const dark = bodyOf(':global(body[data-ds-dark-theme]) .choiceActive')
-    expect(dark).toContain('var(--dsw-alias-state-business-primary, rgb(56 92 148))')
+    expect(dark).toContain('var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(56 92 148)))')
   })
 
   it('takes the accent for the ring as well, not only the fill', () => {
     const dark = bodyOf(':global(body[data-ds-dark-theme]) .choiceActive')
-    expect(dark).toContain('var(--dsw-alias-state-business-primary, rgb(110 155 232)) 85%')
-    expect(dark).toContain('var(--dsw-alias-state-business-primary, rgb(110 155 232)) 50%')
+    expect(dark).toContain('var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(110 155 232))) 85%')
+    expect(dark).toContain('var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(110 155 232))) 50%')
   })
 
   it('gives the dark tab pill the accent too', () => {
     expect(bodyOf(':global(body[data-ds-dark-theme]) .tabActive'))
-      .toContain('var(--dsw-alias-state-business-primary, rgb(60 92 140))')
+      .toContain('var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(60 92 140)))')
   })
 })
 

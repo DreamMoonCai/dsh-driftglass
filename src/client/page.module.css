@@ -581,7 +581,7 @@
 }
 
 :global(body[data-ds-dark-theme]) .tabActive {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(60 92 140)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(60 92 140))) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary, #b9d3f5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
@@ -715,20 +715,24 @@
    inset one (`inset 0 0 0 1px`), so it follows the card's radius exactly, and
    the border only changes colour. */
 .choiceActive {
-  border-color: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(120 175 245)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  /* The theme's accent first: `--dsw-alias-state-business-primary` is a flat brand blue
+     in both schemes, so a crimson page showed a blue pill as its selected cell and the
+     glass under the tint disappeared. The host token stays as the last fallback, which is
+     why an install with no preset keeps exactly the pill it shipped with. */
+  border-color: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
+  background: color-mix(in srgb, var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(120 175 245))) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary)) 55%, transparent),
     0 8px 22px rgba(19, 45, 83, 0.16);
 }
 
 :global(body[data-ds-dark-theme]) .choiceActive {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(110 155 232)) 85%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(56 92 148)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: color-mix(in srgb, var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(110 155 232))) 85%, transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(56 92 148))) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(110 155 232)) 50%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary, rgb(110 155 232))) 50%, transparent),
     0 8px 22px rgba(2, 6, 14, 0.45);
 }
 
@@ -743,7 +747,7 @@
   border: 1px solid rgba(255, 255, 255, 0.45);
   background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
 }
 
 :global(body[data-ds-dark-theme]) .choiceIcon {
@@ -762,7 +766,7 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
 }
 
 :global(body[data-ds-dark-theme]) .choiceMark {
@@ -1137,13 +1141,22 @@
   pointer-events: none;
 }
 
+/* The dark board only changes the highlight and the inner shadow. Its three stops used
+   to be literal blues, which is why a crimson preset still had a blue slider on the
+   dark sheet: the properties below are written per scheme, so the same three `var()`s
+   already hold the colour for the board that is painting. */
 :global(body[data-ds-dark-theme]) .sliderWater {
   background:
-    radial-gradient(140% 220% at 8% 0%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 52%),
-    radial-gradient(120% 200% at 92% 100%, rgba(70, 130, 214, 0.6), rgba(70, 130, 214, 0) 60%),
-    linear-gradient(180deg, rgba(158, 200, 250, 0.88), rgba(96, 150, 226, 0.84) 48%, rgba(58, 106, 176, 0.9));
+    radial-gradient(140% 220% at 8% 0%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 52%),
+    radial-gradient(120% 200% at 92% 100%, var(--dsh-aqua-slider-tail, rgba(96, 160, 236, 0.55)), transparent 60%),
+    linear-gradient(
+      180deg,
+      var(--dsh-aqua-slider-head, rgba(158, 200, 250, 0.88)),
+      var(--dsh-aqua-slider-mid, rgba(96, 150, 226, 0.84)) 48%,
+      var(--dsh-aqua-slider-body, rgba(58, 106, 176, 0.9))
+    );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
     inset 0 -1px 0 rgba(6, 16, 30, 0.4);
 }
 
@@ -1666,6 +1679,7 @@
 
 /* The window's own title bar, above everything: three dots and a drag strip. */
 .uiMapChrome {
+  pointer-events: none;
   position: absolute;
   left: 1.4%;
   top: 0.8%;
@@ -1732,15 +1746,19 @@
   pointer-events: none;
 }
 
-/* The window layer: a dashed band around the whole frame, painted under the panes.
+/* The window layer: a dashed band around the WHOLE frame, painted under the panes.
    Only its border is visible, because a filled block would cover the window it is
-   meant to represent — the same reason the layer is behind the panes in the app. */
+   meant to represent — the same reason the layer is behind the panes in the app.
+
+   `inset: 0` and not a margin: the frame IS the window, so a band pulled in from the
+   edge would be a fourth pane sitting inside it. The radius matches the map's own, so
+   the two rings coincide instead of drawing one inside the other. */
 .uiMapWindow {
   position: absolute;
   box-sizing: border-box;
   padding: 0;
   border-radius: 12px;
-  border: 1px dashed rgba(19, 45, 83, 0.28);
+  border: 1px dashed rgba(19, 45, 83, 0.3);
   background: transparent;
   color: rgba(22, 33, 51, 0.62);
   font: inherit;
@@ -1776,8 +1794,8 @@
 
 .uiMapWindowLabel {
   position: absolute;
-  right: 10px;
-  bottom: 8px;
+  left: 10px;
+  top: 6px;
   font-size: 10px;
   line-height: 1.2;
   white-space: nowrap;
@@ -1786,6 +1804,7 @@
 
 /* The transcript, between the rails and above the composer. */
 .uiMapTranscript {
+  pointer-events: none;
   position: absolute;
   left: 22%;
   top: 20.6%;

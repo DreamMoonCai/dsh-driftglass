@@ -131,7 +131,9 @@ describe('the fixed guests survive the tilt', () => {
     expect(at).toBeGreaterThan(-1)
     const before = settle.slice(Math.max(0, at - 300), at)
     expect(before).toContain("spot.style.setProperty('transition', 'none')")
-    expect(settle.slice(at, at + 300)).toMatch(/void spot\.offsetWidth/)
+    // The halo attribute is cleared just before the forced reflow, so the window that
+    // looks for the reflow has to reach past it.
+    expect(settle.slice(at, at + 700)).toMatch(/void spot\.offsetWidth/)
   })
 
   it('cancels a queued paint frame before releasing', () => {

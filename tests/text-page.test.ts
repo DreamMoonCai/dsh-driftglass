@@ -60,7 +60,7 @@ describe('the ink', () => {
     expect(layer).toContain('if (stored.layers === undefined)')
     expect(layer).toContain("if (legacy.chatInk === 'custom')")
     expect(layer).toContain("layers.session.body = {")
-    expect(layer).toContain("layers.window[role] = { mode: 'custom', light, dark }")
+    expect(layer).toContain("layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0 }")
     expect(layer).toContain("document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')")
   })
 })
@@ -98,11 +98,8 @@ describe('the line rhythm', () => {
 
 describe('the region weights', () => {
   it('reads 0 as follow rather than as falsy', () => {
-    const roles = {
-      body: { mode: 'inherit', light: '', dark: '' },
-      hint: { mode: 'inherit', light: '', dark: '' },
-      caption: { mode: 'inherit', light: '', dark: '' },
-    }
+    const role = { mode: 'inherit', light: '', dark: '', family: '', weight: 0 }
+    const roles = { body: role, hint: role, caption: role }
     const none = { body: 0, heading: 0, roles }
     expect(normaliseRegionWeight(undefined)).toEqual(none)
     // A stored value that is not a legal stop collapses to follow instead of
@@ -117,7 +114,9 @@ describe('the region weights', () => {
     // One colour used to be the whole pane. It was the prose, so that is where it
     // goes; dropping it would send the rail back to the palette for no reason.
     const carried = normaliseRegionWeight({ ink: { light: '#112233', dark: '#445566' } })
-    expect(carried.roles.body).toEqual({ mode: 'custom', light: '#112233', dark: '#445566' })
+    expect(carried.roles.body).toEqual({
+      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0,
+    })
     expect(carried.roles.hint.mode).toBe('inherit')
   })
 

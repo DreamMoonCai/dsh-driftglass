@@ -1,14 +1,14 @@
 /**
- * The three text roles of one layer, and where each takes its colour from.
+ * One layer's three text roles, each as its own card.
  *
- * This is the editor behind 视窗, 会话, 左侧边栏 and 右侧边栏. It exists because the
- * old shape asked the wrong question: one colour row with a single 跟随 button, so a
- * rail could either take the theme or take a hand-picked colour, and "follow the
- * window instead" — the answer most readers want after they have coloured the window
- * — had nowhere to live.
+ * The card carries the three sources first, because that is the decision; the detail
+ * rows under it appear only for 自定义, because a colour, a face and a weight are what
+ * "a value of my own" means and none of them applies to a role that follows its layer or
+ * takes the preset. Showing the rows under every source is what let a reader set a colour
+ * the source then ignored.
  *
- * The outermost layer has no parent, so it shows two sources rather than three. That
- * is the only place the two editors differ; everything else is the same list.
+ * The outermost layer has no parent, so its cards offer two sources. That is the only
+ * place the two editors differ.
  */
 import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
@@ -22,10 +22,12 @@ import {
   INK_ROLE_HINT,
   INK_ROLE_IDS,
   INK_ROLE_LABEL,
+  WEIGHTS,
   type InkLayer,
   type InkMode,
   type InkRole,
 } from './ink-tree.ts'
+import { TEXT_FONT_PRESETS } from './typography.ts'
 import css from './page.module.css'
 
 /** What the editor needs beyond the page's own props. */
@@ -43,13 +45,54 @@ function TickIcon(): ReactElement {
   )
 }
 
+/** A globe: the layer above, which everything inside it shares. */
+function InheritIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <circle cx="9" cy="9" r="6.2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M9 2.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor" opacity="0.85" />
+    </svg>
+  )
+}
+
+/** A plate: the theme's own answer. */
+function PresetIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <rect x="2.6" y="4.2" width="12.8" height="9.6" rx="2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2.6 11.4h12.8" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  )
+}
+
+/** A droplet: a value of your own. */
+function CustomIcon(): ReactElement {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <path
+        d="M9 2.4c2.6 3.1 4.2 5.3 4.2 7.2A4.2 4.2 0 0 1 9 13.8a4.2 4.2 0 0 1-4.2-4.2c0-1.9 1.6-4.1 4.2-7.2z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** The glyph for each source. */
+const MODE_ICON: Readonly<Record<InkMode, () => ReactElement>> = {
+  inherit: InheritIcon,
+  preset: PresetIcon,
+  custom: CustomIcon,
+}
+
 /**
  * Render one layer's three roles.
  * @param props - the page's injected face and the layer.
  * @returns the editor.
  */
 export function LayerRoles(props: LayerRolesProps): ReactElement {
-  const { t, useStore, layer, setLayerInkMode, setLayerInkColour } = props
+  const { t, useStore, layer, setLayerInkMode, setLayerInkColour, setLayerInkFace } = props
   const dark = useStore(s => s.dark)
   const layers = useStore(s => s.text.layers)
   const scheme: EffectScheme = dark ? 'dark' : 'light'
@@ -59,24 +102,19 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
   const modes = INK_MODE_IDS.filter(mode => hasParent || mode !== 'inherit')
 
   return (
-    <section className={css.paneCard} data-dsh-theme-card>
+    <>
       {INK_ROLE_IDS.map(role => {
         const record = layers[layer][role]
         const chosen = record.mode as InkMode
         const custom = chosen === 'custom'
+        const current = scheme === 'dark' ? record.dark : record.light
         return (
-          <div key={role} className={css.colourBlock}>
-            <div className={css.inkRow}>
-              <span className={css.inkLabel}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</span>
-              <input
-                type="color"
-                className={css.inkSwatch}
-                aria-label={t(INK_ROLE_LABEL[role] as AquaLocaleKey)}
-                value={(scheme === 'dark' ? record.dark : record.light) === '' ? '#808080' : (scheme === 'dark' ? record.dark : record.light)}
-                disabled={!custom}
-                onChange={(event) => { setLayerInkColour(layer, role, event.target.value, scheme) }}
-              />
-            </div>
+          <section key={role} className={css.paneCard} data-dsh-theme-card>
+            <div className={css.sectionTitle}>{t(INK_ROLE_LABEL[role] as AquaLocaleKey)}</div>
+            <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
+
+            {/* The three sources. This is the whole decision, so it comes first and the
+                rows below exist only while the third one is chosen. */}
             <div className={css.choices}>
               {modes.map(mode => (
                 <button
@@ -87,6 +125,7 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
                   title={t(INK_MODE_HINT[mode] as AquaLocaleKey)}
                   onClick={() => { setLayerInkMode(layer, role, mode) }}
                 >
+                  <span className={css.choiceIcon}>{MODE_ICON[mode]()}</span>
                   <span className={css.choiceText}>
                     <span className={css.choiceTitle}>{t(INK_MODE_LABEL[mode] as AquaLocaleKey)}</span>
                   </span>
@@ -94,13 +133,58 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
                 </button>
               ))}
             </div>
-            <div className={css.sectionHint}>{t(INK_ROLE_HINT[role] as AquaLocaleKey)}</div>
-          </div>
+
+            {/* Only 自定义 has values of its own to show. A row under 跟随上层 would be
+                a field whose write changes nothing until the source moves. */}
+            {custom && (
+              <>
+                <div className={css.inkRow}>
+                  <span className={css.inkLabel}>{t('aqua.inkColour')}</span>
+                  <input
+                    type="color"
+                    className={css.inkSwatch}
+                    aria-label={`${t(INK_ROLE_LABEL[role] as AquaLocaleKey)} ${t('aqua.inkColour')}`}
+                    value={current === '' ? '#808080' : current}
+                    onChange={(event) => { setLayerInkColour(layer, role, event.target.value, scheme) }}
+                  />
+                </div>
+                <label className={css.inkRow}>
+                  <span className={css.inkLabel}>{t('aqua.inkFace')}</span>
+                  <select
+                    className={css.fontSelect}
+                    aria-label={`${t(INK_ROLE_LABEL[role] as AquaLocaleKey)} ${t('aqua.inkFace')}`}
+                    value={record.family}
+                    onChange={(event) => { setLayerInkFace(layer, role, event.target.value, record.weight) }}
+                  >
+                    {/* '' is "keep the palette's face", and it is why this list starts
+                        with a value no preset can carry. */}
+                    <option value="">{t('aqua.inkFacePalette')}</option>
+                    {TEXT_FONT_PRESETS.filter(preset => preset.stack !== '').map(preset => (
+                      <option key={preset.id} value={preset.stack}>{preset.label as AquaLocaleKey}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className={css.inkRow}>
+                  <span className={css.inkLabel}>{t('aqua.inkWeight')}</span>
+                  <select
+                    className={css.fontSelect}
+                    aria-label={`${t(INK_ROLE_LABEL[role] as AquaLocaleKey)} ${t('aqua.inkWeight')}`}
+                    value={record.weight}
+                    onChange={(event) => { setLayerInkFace(layer, role, record.family, Number(event.target.value)) }}
+                  >
+                    {/* 0 is a real value: it means "keep the palette's weight", and the
+                        stylesheet reads it by the absence of the property. */}
+                    <option value={0}>{t('aqua.inkWeightPalette')}</option>
+                    {WEIGHTS.map(weight => (
+                      <option key={weight} value={weight}>{weight}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+          </section>
         )
       })}
-    </section>
+    </>
   )
 }
-
-/** The type of the two setters, re-exported so the panes do not import the tree. */
-export type LayerRoleSetter = (layer: InkLayer, role: InkRole, mode: InkMode) => void

@@ -64,7 +64,11 @@ describe('reading a stored layer', () => {
     // A role stored before this existed has to come back whole: the editor reads all
     // three unconditionally.
     const partial = normaliseLayerInk('sidebar', { body: { mode: 'custom', light: '#112233', dark: '#445566' } })
-    expect(partial.body).toEqual({ mode: 'custom', light: '#112233', dark: '#445566' })
+    // A role carries a face and a weight as well as a colour: the two it does not have
+    // come back as the palette's ('' and 0), which is what their absence means.
+    expect(partial.body).toEqual({
+      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0,
+    })
     expect(partial.hint).toEqual(INK_LAYERS_DEFAULTS.sidebar.hint)
   })
 

@@ -97,7 +97,7 @@ function CloseIcon(): ReactElement {
 export function RegionPane(props: RegionPaneProps): ReactElement {
   const {
     t, useStore, open, onClose, id, title, hint,
-    setRegionEnabled, setRegionMode, setRegionAngle, setRegionStrength,
+    setRegionEnabled, setRegionMode, setRegionAngle, setRegionStrength, setRegionSharp,
   } = props
   const dark = useStore(s => s.dark)
   // A region added after the reader's settings were stored has no record yet, so
@@ -204,6 +204,29 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
           </section>
         )}
+
+        {/* The sharp switch is not under `custom`: it is not a number, so it does not
+            depend on where the angle comes from. It is off only for a pane whose answer
+            is "no", and it applies while the pane is pressed whichever source the angle
+            reads. */}
+        <section className={css.paneCard} data-dsh-theme-card>
+          <div className={css.rowHead}>
+            <span className={css.rowText}>
+              <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
+              <span className={css.sectionHint}>{t('aqua.pressSharpHint')}</span>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={region.sharp !== false}
+              aria-label={t('aqua.pressSharp')}
+              className={region.sharp === false ? css.switch : `${css.switch} ${css.switchOn}`}
+              onClick={() => { setRegionSharp(id, region.sharp === false) }}
+            >
+              <span className={css.switchKnob} />
+            </button>
+          </div>
+        </section>
       </div>
     </SideSheet>
   )

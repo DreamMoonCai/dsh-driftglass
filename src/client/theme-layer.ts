@@ -87,9 +87,13 @@ import {
   INK_LAYER_IDS,
   INK_ROLE_IDS,
   PANE_LAYER,
+  layerFaceProperty,
   layerInkProperty,
+  layerWeightProperty,
   normaliseLayers,
+  resolveLayerFace,
   resolveLayerInk,
+  WEIGHTS,
   type InkLayer,
   type InkMode,
   type InkRole,
@@ -400,10 +404,6 @@ export interface AquaSettings {
    * stays legible over a wallpaper. That halo has to be re-rasterised whenever the
    * layer under it is transformed, and a rotated, fractionally scaled layer samples
    * it at a different rate than it was drawn at — which is the fuzz a reader sees
-   * the moment the pointer lands on a pane. Dropping the halo for the duration of a
-   * press costs nothing at rest and is what keeps the glyphs sharp while it moves.
-   */
-  pressSharp: boolean
   /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
   edgeFade: boolean
   /**
@@ -465,7 +465,6 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   mesh: true,
   spotlight: true,
   press: true,
-  pressSharp: true,
   edgeFade: true,
   tuning: {
     critters: EFFECT_DEFAULTS.critters,
@@ -553,7 +552,6 @@ const CRITTERS_KEY = 'dsh.ui-aqua.critters'
 const MESH_KEY = 'dsh.ui-aqua.mesh'
 const SPOTLIGHT_KEY = 'dsh.ui-aqua.spotlight'
 const PRESS_KEY = 'dsh.ui-aqua.press'
-const PRESS_SHARP_KEY = 'dsh.ui-aqua.pressSharp'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 
 /**
@@ -709,6 +707,8 @@ function readText(): TextSettings {
         mode: 'custom',
         light: ink(legacy.chatInkLight, TEXT_DEFAULTS.layers.session.body.light),
         dark: ink(legacy.chatInkDark, TEXT_DEFAULTS.layers.session.body.dark),
+        family: '',
+        weight: 0,
       }
     }
     const carried: ReadonlyArray<[InkRole, Partial<Record<EffectScheme, unknown>>]> = [
@@ -719,7 +719,7 @@ function readText(): TextSettings {
       const light = keep(source.light)
       const dark = keep(source.dark)
       if (light === '' && dark === '') continue
-      layers.window[role] = { mode: 'custom', light, dark }
+      layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0 }
     }
   }
   return {
@@ -751,9 +751,9 @@ function writeText(value: TextSettings): void {
 function readTheme(): ThemeSettings {
   try {
     const raw = localStorage.getItem(THEME_KEY)
-    return raw === null ? { ...THEME_DEFAULTS, channels: { ...THEME_DEFAULTS.channels }, regions: { ...THEME_DEFAULTS.regions } } : normaliseTheme(JSON.parse(raw))
+    return raw === null ? { ...THEME_DEFAULTS, channels: { ...THEME_DEFAULTS.channels } } : normaliseTheme(JSON.parse(raw))
   } catch {
-    return { ...THEME_DEFAULTS, channels: { ...THEME_DEFAULTS.channels }, regions: { ...THEME_DEFAULTS.regions } }
+    return { ...THEME_DEFAULTS, channels: { ...THEME_DEFAULTS.channels } }
   }
 }
 
@@ -1223,25 +1223,6 @@ function writeEdgeFade(value: boolean): void {
     /* in-memory state still applies for this tab */
   }
 }
-/** Read the crisp-press flag (absent means on). */
-function readPressSharp(): boolean {
-  try {
-    const raw = localStorage.getItem(PRESS_SHARP_KEY)
-    return raw === null ? true : raw === 'true'
-  } catch {
-    return true
-  }
-}
-
-/** Persist the crisp-press flag. */
-function writePressSharp(value: boolean): void {
-  try {
-    localStorage.setItem(PRESS_SHARP_KEY, String(value))
-  } catch {
-    /* in-memory state still applies for this tab */
-  }
-}
-
 function readPress(): boolean {
   try {
     // One-shot migration: the entrance-rise key from the earlier iteration
@@ -1330,7 +1311,6 @@ export class AquaLayer {
           || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
-          || key === PRESS_SHARP_KEY
           || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY || key === THEME_KEY
         if (settingsChanged) {
           this.reloadSettings()
@@ -1493,8 +1473,7 @@ export class AquaLayer {
       mesh: readMesh(),
       spotlight: readSpotlight(),
       press: readPress(),
-      pressSharp: readPressSharp(),
-      edgeFade: readEdgeFade(),
+        edgeFade: readEdgeFade(),
       tuning: {
         critters: readTuning('critters'),
         mesh: readTuning('mesh'),
@@ -1731,6 +1710,17 @@ export class AquaLayer {
   }
 
   /**
+   * Whether one region drops its glyph halo while it is pressed.
+   * @param id - which pane.
+   * @param value - true to keep the glyphs sharp under a press.
+   */
+  setRegionSharp(id: PressRegion, value: boolean): void {
+    const current = this.settings.regions[id]
+    if (current.sharp === value) return
+    this.commitRegion(id, { ...current, sharp: value })
+  }
+
+  /**
    * Set one region's own tip, per scheme.
    * @param id - which pane.
    * @param value - degrees.
@@ -1939,6 +1929,31 @@ export class AquaLayer {
     this.commitLayers(layers)
   }
 
+  /**
+   * Give one role of one layer its own face and weight.
+   *
+   * One call for both: they are one decision ("this role is set differently"), and
+   * splitting them would let a stored face pair with a weight that was never meant for
+   * it. Writing either is also what makes the source 自定义.
+   * @param layer - which layer.
+   * @param role - which text role.
+   * @param family - a font stack, or '' for the palette's.
+   * @param weight - a weight stop, or 0 for the palette's.
+   */
+  setLayerInkFace(layer: InkLayer, role: InkRole, family: string, weight: number): void {
+    const current = this.settings.text.layers[layer][role]
+    const nextWeight = WEIGHTS.includes(weight) ? weight : 0
+    if (current.family === family && current.weight === nextWeight) return
+    const layers = {
+      ...this.settings.text.layers,
+      [layer]: {
+        ...this.settings.text.layers[layer],
+        [role]: { ...current, mode: 'custom' as const, family, weight: nextWeight },
+      },
+    }
+    this.commitLayers(layers)
+  }
+
   /** Store the ink tree and repaint it. */
   private commitLayers(layers: Record<InkLayer, LayerInk>): void {
     const text: TextSettings = { ...this.settings.text, layers }
@@ -2090,20 +2105,6 @@ export class AquaLayer {
   }
 
   /**
-   * Whether one pane takes the preset's ink.
-   * @param id - which pane.
-   * @param value - true to take it.
-   */
-  setThemeRegion(id: InkRegion, value: boolean): void {
-    const current = this.settings.theme
-    if (current.regions[id] === value) return
-    const theme: ThemeSettings = { ...current, regions: { ...current.regions, [id]: value } }
-    this.settings = { ...this.settings, theme }
-    writeTheme(theme)
-    this.applyTheme()
-  }
-
-  /**
    * Push the preset onto the page.
    *
    * Three places, because the channels do not all land in the same one: the ink is
@@ -2172,6 +2173,14 @@ export class AquaLayer {
       || channelColour(this.settings.theme, 'accent', scheme)
     if (edge === '') style.removeProperty('--dsh-aqua-theme-edge')
     else style.setProperty('--dsh-aqua-theme-edge', edge)
+    // The plugin's own page reads this for "selected" and for the focus ring. It used to
+    // read the host token `--dsw-alias-state-business-primary`, which is a flat brand blue
+    // in both schemes: a crimson preset kept a blue pill as its selected cell. The theme's
+    // accent channel is what the pill is, and the host token stays the fallback in the
+    // stylesheet, so an install with no preset is unchanged.
+    const choice = channelColour(this.settings.theme, 'accent', scheme)
+    if (choice === '') style.removeProperty('--dsh-aqua-choice-accent')
+    else style.setProperty('--dsh-aqua-choice-accent', choice)
     // Glow, fish and mesh are NOT written here: applyEffectTuning owns them and
     // consults the theme first. Writing them in two places is what made a themed
     // glow look inert — the effect pane's own pass removed the property right after.
@@ -2230,14 +2239,6 @@ export class AquaLayer {
     if (value === this.settings.press) return
     this.settings.press = value
     writePress(value)
-    if (this.enabled) this.applySettings()
-  }
-
-  /** Set the crisp-press flag (drop the text halo while a pane is pressed). */
-  setPressSharp(value: boolean): void {
-    if (value === this.settings.pressSharp) return
-    this.settings.pressSharp = value
-    writePressSharp(value)
     if (this.enabled) this.applySettings()
   }
 
@@ -2328,7 +2329,6 @@ export class AquaLayer {
     document.documentElement.toggleAttribute(PRESS_ATTRIBUTE, this.settings.press)
     // The crisp-press flag is a document attribute, not a property: the sheet drops
     // the transcript's halo from it, and the attribute is what a CSS rule can read.
-    document.documentElement.toggleAttribute('data-dsh-aqua-press-sharp', this.settings.pressSharp)
     // The edge bands are DOM nodes rather than CSS, so a live flip has to
     // mount or drop them here; `mount()` calls the same helper.
     this.syncEdgeFade()
@@ -2684,6 +2684,16 @@ export class AquaLayer {
           style.setProperty(name, ink)
           painted = true
         }
+        // The face and the weight follow the same walk, and both are expressed by the
+        // ABSENCE of a property: '' and 0 mean "keep the palette's", and an empty family
+        // or a 0 weight would be a declaration the browser drops.
+        const face = resolveLayerFace(text.layers, layer, role)
+        const faceName = layerFaceProperty(layer, role)
+        if (face.family === '') style.removeProperty(faceName)
+        else style.setProperty(faceName, face.family)
+        const weightName = layerWeightProperty(layer, role)
+        if (face.weight > 0) style.setProperty(weightName, String(face.weight))
+        else style.removeProperty(weightName)
       }
       if (role !== 'body') {
         document.documentElement.toggleAttribute(`data-dsh-aqua-ink-${role}`, painted)
@@ -2943,6 +2953,11 @@ export class AquaLayer {
       const pair = resolve(id)
       style.setProperty(`--dsh-aqua-press-angle-${id}`, String(pair.angle))
       style.setProperty(`--dsh-aqua-press-strength-${id}`, String(pair.strength))
+      // Read by the controller when the pointer lands, not by the stylesheet: the halo
+      // is dropped on the pane being pressed, and which pane that is only the controller
+      // knows. Written as 0/1 rather than as an attribute so one property feed keeps
+      // every per-pane press answer in the same place.
+      style.setProperty(`--dsh-aqua-press-sharp-${id}`, this.settings.regions[id].sharp === false ? '0' : '1')
     }
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
     // is invalid, and an invalid gradient paints NOTHING — which is why the sample
@@ -3001,7 +3016,6 @@ export class AquaLayer {
     this.submenuHoldDisposer?.()
     this.submenuHoldDisposer = undefined
     document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')
-    document.documentElement.removeAttribute('data-dsh-aqua-press-sharp')
     this.titleTipDisposer?.()
     this.titleTipDisposer = undefined
   }

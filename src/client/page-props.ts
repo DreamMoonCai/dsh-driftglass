@@ -53,7 +53,6 @@ export interface AquaPageInjected {
   /** Set the hover-press flag. */
   setPress: (value: boolean) => void
   /** Keep the text crisp while a pane is pressed (drops its glyph halo). */
-  setPressSharp: (value: boolean) => void
   /** Set the page edge-fade flag. */
   setEdgeFade: (value: boolean) => void
   /** Set a scheme's wallpaper blur radius, px. */
@@ -88,6 +87,8 @@ export interface AquaPageInjected {
   setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
+  /** Whether one region keeps its glyphs sharp under a press. */
+  setRegionSharp: (id: PressRegion, value: boolean) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
   /** Choose where one role of one pane takes its ink. */
@@ -98,12 +99,12 @@ export interface AquaPageInjected {
   setLayerInkMode: (layer: InkLayer, role: InkRole, mode: InkMode) => void
   /** Give one role of one layer a colour of its own. */
   setLayerInkColour: (layer: InkLayer, role: InkRole, value: string, scheme: EffectScheme) => void
+  /** Give one role of one layer its own face and weight. */
+  setLayerInkFace: (layer: InkLayer, role: InkRole, family: string, weight: number) => void
   /** Choose the theme preset ('' for none). */
   setThemePreset: (id: string) => void
   /** Switch one of the preset's channels on or off. */
   setThemeChannel: (channel: ThemeChannel, value: boolean) => void
-  /** Whether one pane takes the preset's ink. */
-  setThemeRegion: (id: InkRegion, value: boolean) => void
   /** Import one file into the backdrop library. */
   addMedia: (file: File, kind: MediaKind) => Promise<MediaEntry | null>
   /** Drop one library entry and every slot pointing at it. */

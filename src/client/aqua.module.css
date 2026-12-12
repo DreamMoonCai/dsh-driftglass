@@ -4897,21 +4897,30 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    closest CSS can get to "frost the background near the text"), plus a
    whisper of drop shadow in light mode. */
 [data-dsh-aqua] [data-conversation-scroll] {
-  text-shadow: 0 0 1px rgba(0, 0, 0, 0.4);
+  text-shadow: var(--dsh-aqua-text-halo, 0 0 1px rgba(0, 0, 0, 0.4));
 }
 
 [data-dsh-aqua] body:not([data-ds-dark-theme]) [data-conversation-scroll] {
-  text-shadow: 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(19, 45, 83, 0.08);
+  text-shadow: var(--dsh-aqua-text-halo, 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(19, 45, 83, 0.08));
 }
 
 /* The halo has to be re-rasterised whenever the layer under it is transformed, and
    a rotated, fractionally scaled layer samples it at a different rate than it was
    drawn at — which is the fuzz a reader sees the instant the pointer lands on a
    pane. Dropping the halo for the duration of a press costs nothing at rest and is
-   what keeps the glyphs sharp while it moves. The pane under the pointer is the one
-   being transformed, so the rule is scoped to it: the rest of the window keeps its
-   halo. `data-dsh-aqua-press-sharp` is the switch on the hover page. */
-[data-dsh-aqua][data-dsh-aqua-press-sharp] [data-dsh-aqua-spot][data-spot-on] {
+   what keeps the glyphs sharp while it moves.
+
+   The halo is a VARIABLE here, and the press clears the variable. Declaring
+   `text-shadow: none` on the spot did nothing: the declaration lives on the scroller,
+   which is a descendant with a value of its own, so a property inherited from the
+   spot above could never reach it. A custom property does inherit, so one write on the
+   pressed pane reaches every glyph under it.
+
+   The write is the controller’s, per pane, because the choice is per pane: whether a
+   soft edge shows depends on what the pane holds, and a document-wide flag made one
+   pane’s answer apply to all of them. */
+[data-dsh-aqua] [data-dsh-aqua-spot][data-dsh-aqua-sharp] {
+  --dsh-aqua-text-halo: none;
   text-shadow: none;
 }
 
@@ -5193,6 +5202,66 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-details] {
   --dsw-alias-label-caption: var(--dsh-aqua-ink-rightbar-caption);
+}
+
+/* ---------- The face and the weight of each role.
+
+   Colour rides a token the host already reads, so scoping it is exact. A face and a
+   weight have no such token for the two small steps, so the reach is what CSS can
+   honestly offer: the body role sets the family and the weight on the layer's own
+   element, and the two small roles set them on the elements that ARE small text inside
+   that layer. A descendant that declares its own family still wins, which is correct —
+   a code block keeps its monospace face whatever the prose around it is set to.
+
+   The properties are written only while the source is 自定义: an absent property is
+   what "follow" and "preset" mean, so a role that follows paints exactly what the
+   palette does. */
+
+[data-dsh-aqua] body {
+  font-family: var(--dsh-aqua-face-window-body, inherit);
+  font-weight: var(--dsh-aqua-font-weight-window-body, inherit);
+}
+
+[data-dsh-aqua] [data-conversation-scroll] {
+  font-family: var(--dsh-aqua-face-session-body, inherit);
+  font-weight: var(--dsh-aqua-font-weight-session-body, inherit);
+}
+
+[data-dsh-aqua] [class*='sidebarCol'] {
+  font-family: var(--dsh-aqua-face-sidebar-body, inherit);
+  font-weight: var(--dsh-aqua-font-weight-sidebar-body, inherit);
+}
+
+[data-dsh-aqua] [data-dsh-details] {
+  font-family: var(--dsh-aqua-face-rightbar-body, inherit);
+  font-weight: var(--dsh-aqua-font-weight-rightbar-body, inherit);
+}
+
+/* The two small steps, per layer. `small`, the host's own step classes and the plugin's
+   explanatory copy are what actually carries tertiary and caption ink; the four layers
+   repeat the same three selectors, because the property that picks the value is per
+   layer and a descendant selector cannot read "the layer I am in". */
+
+[data-dsh-aqua] body :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
+  font-family: var(--dsh-aqua-face-window-hint, var(--dsh-aqua-face-window-caption, inherit));
+  font-weight: var(--dsh-aqua-font-weight-window-hint, var(--dsh-aqua-font-weight-window-caption, inherit));
+}
+
+[data-dsh-aqua] [data-conversation-scroll] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint),
+[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(small, [class*='caption'], [class*='tertiary']),
+[data-dsh-aqua] [data-dsh-inputbar] :is(small, [class*='caption'], [class*='tertiary']) {
+  font-family: var(--dsh-aqua-face-session-hint, var(--dsh-aqua-face-session-caption, inherit));
+  font-weight: var(--dsh-aqua-font-weight-session-hint, var(--dsh-aqua-font-weight-session-caption, inherit));
+}
+
+[data-dsh-aqua] [class*='sidebarCol'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
+  font-family: var(--dsh-aqua-face-sidebar-hint, var(--dsh-aqua-face-sidebar-caption, inherit));
+  font-weight: var(--dsh-aqua-font-weight-sidebar-hint, var(--dsh-aqua-font-weight-sidebar-caption, inherit));
+}
+
+[data-dsh-aqua] [data-dsh-details] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
+  font-family: var(--dsh-aqua-face-rightbar-hint, var(--dsh-aqua-face-rightbar-caption, inherit));
+  font-weight: var(--dsh-aqua-font-weight-rightbar-hint, var(--dsh-aqua-font-weight-rightbar-caption, inherit));
 }
 
 /* ---------- The conversation's own ink.

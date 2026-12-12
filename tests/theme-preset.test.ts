@@ -157,13 +157,13 @@ describe('the switches', () => {
 })
 
 describe('per-pane ink', () => {
-  it('follows the preset only where the pane opted in', () => {
-    const settings = normaliseTheme({
-      preset: 'amber',
-      channels: { ink: true },
-      regions: { sidebar: false },
-    })
-    expect(regionInkOf(settings, 'sidebar', 'light')).toBe('')
+  it('follows the preset everywhere the ink channel is on', () => {
+    // The channel is the master switch over text colour, and it is not gated by any
+    // pane: a per-pane flag here was a second place to switch off a colour the pane
+    // still showed as taking. What a pane does differently is its own role record.
+    const settings = normaliseTheme({ preset: 'amber', channels: { ink: true } })
+    expect(regionInkOf(settings, 'sidebar', 'light'))
+      .toBe(presetOf('amber')!.channels.ink.primary.light)
     expect(regionInkOf(settings, 'composer', 'light'))
       .toBe(presetOf('amber')!.channels.ink.primary.light)
   })

@@ -81,10 +81,22 @@ interface PressTuning {
   angle: number
   /** 0..1.5; 0 turns the press into a glow-only hover. */
   strength: number
+  /** Whether the pane drops its glyph halo while it is pressed. */
+  sharp: boolean
 }
 
 /** Which region a pane is, stamped next to the spotlight hook. */
 const REGION_ATTR = 'data-dsh-aqua-region'
+
+/**
+ * Set on the pane whose glyph halo the press is dropping.
+ *
+ * The stylesheet keys the rule off this attribute rather than off a document flag,
+ * because the answer belongs to one pane: whether a soft glyph edge shows depends on
+ * what that pane holds. Writing it is the same gesture as writing the transform, so the
+ * two are cleared together.
+ */
+const SHARP_ATTR = 'data-dsh-aqua-sharp'
 
 /**
  * Read the press tuning for one pane.
@@ -102,9 +114,12 @@ function pressTuning(spot: HTMLElement): PressTuning {
   const suffix = region === null || region === '' ? '' : `-${region}`
   const angle = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-angle${suffix}`).trim())
   const strength = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-strength${suffix}`).trim())
+  const sharp = style.getPropertyValue(`--dsh-aqua-press-sharp${suffix}`).trim()
   return {
     angle: Number.isFinite(angle) ? Math.min(4, Math.max(0, angle)) * (Math.PI / 180) : TILT_MAX,
     strength: Number.isFinite(strength) ? Math.min(1.5, Math.max(0, strength)) : 1,
+    // Absent means on: an install that never opened this pane keeps the sharp press.
+    sharp: sharp !== '0',
   }
 }
 
@@ -405,6 +420,10 @@ const glowFade = new WeakMap<HTMLElement, number>()
       spot.style.setProperty('transition', 'none')
       spot.style.removeProperty('transform')
       spot.style.removeProperty('transform-origin')
+      // The halo comes back with the geometry, in the same frame the transform is
+      // dropped: leaving it off would keep the pane's text drawn without it until the
+      // next press.
+      spot.removeAttribute(SHARP_ATTR)
       void spot.offsetWidth
       spot.style.removeProperty('transition')
       // Only this pane's guests: a timer can fire while another pane has already
@@ -540,6 +559,10 @@ const GLOW_FADE_MS = 320
           `${local.left + local.width / 2}px ${local.top + local.height / 2}px`
         spot.style.transform =
           `perspective(${TILT_PERSPECTIVE}px) rotateX(${tiltMax * -2 * dy}rad) rotateY(${tiltMax * 2 * dx}rad) scale(${1 + SCALE_GROWTH * fit})`
+        // Same lifetime as the transform: the halo is dropped only while the glyphs are
+        // being re-rasterised under a rotation. `toggleAttribute` rather than set/remove
+        // so a pane that is off never keeps a stale stamp from an earlier press.
+        spot.toggleAttribute(SHARP_ATTR, tuning.sharp)
         tilted.add(spot)
       } else if (tilted.has(spot)) {
         // Tilt toggled off mid-hover (or a guarded pane): release only

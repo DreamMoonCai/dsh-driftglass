@@ -68,7 +68,15 @@ export const INK_LAYER_PARENT: Readonly<Record<InkLayer, InkLayer | null>> = {
  */
 export type InkMode = 'inherit' | 'preset' | 'custom'
 
-/** One role of one layer. */
+/**
+ * One role of one layer.
+ *
+ * A role is more than a colour, which is why `custom` owns a face and a weight as well:
+ * "the caption is smaller and greyer than the body" is one decision with three parts, and
+ * splitting them across three pages was what let a reader set a colour that the size
+ * beside it contradicted. `inherit` and `preset` carry none of it — following a layer
+ * means taking that layer's face and weight too, and taking the preset means the theme's.
+ */
 export interface RoleInk {
   /** Where the colour comes from. */
   mode: InkMode
@@ -76,6 +84,10 @@ export interface RoleInk {
   light: string
   /** The same, for the dark board. */
   dark: string
+  /** The face, when the mode is `custom`; '' means the palette's own. */
+  family: string
+  /** The weight, when the mode is `custom`; 0 means the palette's own. */
+  weight: number
 }
 
 /** One layer: three roles, each with its own source. */
@@ -86,7 +98,7 @@ export function layerInkDefaults(layer: InkLayer): LayerInk {
   // The window layer has no parent, so its default is the theme rather than an
   // inheritance that would resolve to nothing.
   const mode: InkMode = INK_LAYER_PARENT[layer] === null ? 'preset' : 'inherit'
-  const role = (): RoleInk => ({ mode, light: '', dark: '' })
+  const role = (): RoleInk => ({ mode, light: '', dark: '', family: '', weight: 0 })
   return { body: role(), hint: role(), caption: role() }
 }
 
@@ -100,6 +112,9 @@ export const INK_LAYERS_DEFAULTS: Readonly<Record<InkLayer, LayerInk>> = {
 
 /** The colour input's format, and the only one a stored value may take. */
 const COLOUR = /^#[0-9a-fA-F]{6}$/
+
+/** The weights a role may be set to. 0 is not one of them: it means "follow". */
+export const WEIGHTS: readonly number[] = [300, 400, 500, 600, 700, 800]
 
 /**
  * Read one stored layer, clamped and defaulted.
@@ -125,7 +140,13 @@ export function normaliseLayerInk(layer: InkLayer, stored: unknown): LayerInk {
       : raw.mode === 'inherit' && INK_LAYER_PARENT[layer] !== null
         ? 'inherit'
         : fallback
-    return { mode, light: colour(raw.light), dark: colour(raw.dark) }
+    return {
+      mode,
+      light: colour(raw.light),
+      dark: colour(raw.dark),
+      family: typeof raw.family === 'string' ? raw.family : '',
+      weight: WEIGHTS.includes(Number(raw.weight)) ? Number(raw.weight) : 0,
+    }
   }
   return { body: role('body'), hint: role('hint'), caption: role('caption') }
 }
@@ -152,6 +173,34 @@ export function normaliseLayers(stored: unknown): Record<InkLayer, LayerInk> {
  * @param themed - the theme's colour for that role, or '' when its channel is off.
  * @returns a colour, or '' to leave the palette alone.
  */
+/**
+ * The face and weight a layer paints one role in, resolved through the tree.
+ *
+ * Kept beside the colour resolver rather than folded into it: a caller often wants one
+ * and not the other, and returning a tuple would make every colour read a face it does
+ * not use.
+ * @param layers - every layer's stored setting.
+ * @param layer - the layer being resolved.
+ * @param role - which role.
+ * @returns the face ('' to keep the palette's) and the weight (0 to keep it).
+ */
+export function resolveLayerFace(
+  layers: Record<InkLayer, LayerInk>,
+  layer: InkLayer,
+  role: InkRole,
+): { family: string; weight: number } {
+  let current: InkLayer | null = layer
+  for (let depth = 0; depth < INK_LAYER_IDS.length && current !== null; depth += 1) {
+    const ink = layers[current]?.[role]
+    if (ink === undefined) return { family: '', weight: 0 }
+    if (ink.mode === 'custom') return { family: ink.family, weight: ink.weight }
+    // `preset` means the theme's own type, which is the palette's: nothing to write.
+    if (ink.mode === 'preset') return { family: '', weight: 0 }
+    current = INK_LAYER_PARENT[current]
+  }
+  return { family: '', weight: 0 }
+}
+
 export function resolveLayerInk(
   layers: Record<InkLayer, LayerInk>,
   layer: InkLayer,
@@ -256,4 +305,24 @@ export const INK_MODE_HINT: Readonly<Record<InkMode, string>> = {
  */
 export function layerInkProperty(layer: InkLayer, role: InkRole): string {
   return `--dsh-aqua-ink-${layer}-${role}`
+}
+
+/**
+ * Which custom property carries one role's face.
+ * @param layer - which layer.
+ * @param role - which role.
+ * @returns the property name.
+ */
+export function layerFaceProperty(layer: InkLayer, role: InkRole): string {
+  return `--dsh-aqua-face-${layer}-${role}`
+}
+
+/**
+ * Which custom property carries one role's weight.
+ * @param layer - which layer.
+ * @param role - which role.
+ * @returns the property name.
+ */
+export function layerWeightProperty(layer: InkLayer, role: InkRole): string {
+  return `--dsh-aqua-font-weight-${layer}-${role}`
 }

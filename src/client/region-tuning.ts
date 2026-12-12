@@ -46,23 +46,34 @@ export interface RegionTuning {
   angle: Record<EffectScheme, number>
   /** Share of the gesture, one per scheme; 0 leaves only the glow. */
   strength: Record<EffectScheme, number>
+  /**
+   * Whether this pane drops its glyph halo while it is pressed.
+   *
+   * A halo has to be re-rasterised when the layer under it is transformed, so a rotated
+   * pane draws its text at a slightly different rate and the glyphs read as soft for
+   * the length of the press. Clearing the halo costs nothing at rest, so the switch is
+   * on by default — but it belongs to ONE pane's card, because whether a soft edge is
+   * visible depends on what that pane holds: a column of prose shows it, a rail of
+   * icon-sized labels does not.
+   */
+  sharp: boolean
 }
 
 /** The shipped values: nothing overridden, every region on the global pair. */
 export const REGION_DEFAULTS: Readonly<Record<PressRegion, RegionTuning>> = {
-  sidebar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  rightbar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
-  env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  sidebar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  rightbar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
   // The sheets are their own region: a dialog plate is a third the width of the
   // window and floats over a dim, so the angle that reads on the rail throws its
   // corners much further than the margin it has.
-  dialog: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  dialog: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
   // The image viewer's picture, not its mask: the mask IS the viewport, so it is
   // never pressable (see `tiltable`), and the picture is the pane the pointer
   // answers.
-  viewer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  viewer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
 }
 
 /** Range of the tip knob, degrees. */
@@ -113,6 +124,9 @@ export function normaliseRegion(id: PressRegion, stored: unknown): RegionTuning 
     // flag existed must not come back switched off.
     enabled: record.enabled !== false,
     mode,
+    // Anything but an explicit `false` is on: a record stored before this existed must
+    // not come back with the switch off.
+    sharp: record.sharp !== false,
     angle: per(record.angle, base.angle, REGION_ANGLE_RANGE.min, REGION_ANGLE_RANGE.max),
     strength: per(record.strength, base.strength, REGION_STRENGTH_RANGE.min, REGION_STRENGTH_RANGE.max),
   }

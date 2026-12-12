@@ -323,22 +323,12 @@ export interface ThemeSettings {
    * preserved, not cleared — so switching a theme off gives back the previous
    * colours instead of the shipped ones.
    */
-  regions: Record<InkRegion, boolean>
 }
 
 /** Nothing applied, nothing switched on. */
 export const THEME_DEFAULTS: ThemeSettings = {
   preset: '',
   channels: { ...THEME_CHANNEL_DEFAULTS },
-  regions: {
-    sidebar: true,
-    rightbar: true,
-    composer: true,
-    header: true,
-    env: true,
-    dialog: true,
-    viewer: true,
-  },
 }
 
 /**
@@ -368,10 +358,8 @@ export function normaliseTheme(stored: unknown): ThemeSettings {
     // would have no value to write and would silently do nothing.
     out[id] = preset === '' ? false : channels[id] !== false
   }
-  const regions = (record.regions ?? {}) as Partial<Record<InkRegion, boolean>>
-  const panes = {} as Record<InkRegion, boolean>
-  for (const id of INK_REGIONS) panes[id] = regions[id] !== false
-  return { preset, channels: out, regions: panes }
+
+  return { preset, channels: out }
 }
 
 /**
@@ -428,7 +416,9 @@ export function regionInkOf(
   accent = false,
 ): string {
   if (settings.preset === '' || settings.channels.ink === false) return ''
-  if (settings.regions[id] === false) return ''
+  // No per-pane flag any more: the ink channel is the master switch, and what this pane
+  // does differently is its OWN role record. Reading a second flag here is what made the
+  // theme page's list able to switch off a colour the pane still showed as on.
   return channelColour(settings, 'ink', scheme, accent)
 }
 

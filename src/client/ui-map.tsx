@@ -153,7 +153,7 @@ const SESSION_LAYER: Box = { left: 20.8, top: 5.6, width: 57, height: 92.6 }
  * covering the map would swallow the panes it contains. The band is what a reader
  * points at when they mean "the whole window".
  */
-const WINDOW_LAYER = { thickness: 2.2 } as const
+const WINDOW_LAYER = { inset: 0 } as const
 
 /** Props of the map. */
 export interface UiMapProps {
@@ -214,7 +214,7 @@ export function UiMap({
         <button
           type="button"
           className={css.uiMapWindow}
-          style={{ inset: `${WINDOW_LAYER.thickness}%` }}
+          style={{ inset: `${WINDOW_LAYER.inset}%` }}
           aria-label={layerLabel('window')}
           title={layerLabel('window')}
           onClick={() => { onPickLayer('window') }}

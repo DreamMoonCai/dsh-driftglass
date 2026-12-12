@@ -68,7 +68,6 @@ export function apply(ctx: ClientContext): void {
       mesh: s.mesh,
       spotlight: s.spotlight,
       press: s.press,
-      pressSharp: s.pressSharp,
       edgeFade: s.edgeFade,
       tuning: s.tuning,
       regions: s.regions,
@@ -159,10 +158,6 @@ export function apply(ctx: ClientContext): void {
         layer.setPress(press)
         sync()
       },
-      setPressSharp: (pressSharp) => {
-        layer.setPressSharp(pressSharp)
-        sync()
-      },
       setEdgeFade: (edgeFade) => {
         layer.setEdgeFade(edgeFade)
         sync()
@@ -211,6 +206,10 @@ export function apply(ctx: ClientContext): void {
         layer.setRegionAngle(id, value, scheme)
         sync()
       },
+      setRegionSharp: (id, value) => {
+        layer.setRegionSharp(id, value)
+        sync()
+      },
       setRegionStrength: (id, value, scheme) => {
         layer.setRegionStrength(id, value, scheme)
         sync()
@@ -251,6 +250,10 @@ export function apply(ctx: ClientContext): void {
         layer.setLayerInkColour(layerId, role, value, scheme)
         sync()
       },
+      setLayerInkFace: (layerId, role, family, weight) => {
+        layer.setLayerInkFace(layerId, role, family, weight)
+        sync()
+      },
       setLineHeight: (value) => {
         layer.setLineHeight(value)
         sync()
@@ -267,10 +270,6 @@ export function apply(ctx: ClientContext): void {
       },
       setThemeChannel: (channel, value) => {
         layer.setThemeChannel(channel, value)
-        sync()
-      },
-      setThemeRegion: (id, value) => {
-        layer.setThemeRegion(id, value)
         sync()
       },
       setSubmenuHold: (value) => {

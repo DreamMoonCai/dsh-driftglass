@@ -83,9 +83,9 @@ export const REGION_WEIGHT_DEFAULTS: RegionWeight = {
   body: 0,
   heading: 0,
   roles: {
-    body: { mode: 'inherit', light: '', dark: '' },
-    hint: { mode: 'inherit', light: '', dark: '' },
-    caption: { mode: 'inherit', light: '', dark: '' },
+    body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
+    hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
+    caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
   },
 }
 
@@ -114,7 +114,13 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
     const mode: InkMode = slot.mode === 'inherit' || slot.mode === 'preset' || slot.mode === 'custom'
       ? slot.mode
       : 'inherit'
-    return { mode, light: colour(slot.light), dark: colour(slot.dark) }
+    return {
+      mode,
+      light: colour(slot.light),
+      dark: colour(slot.dark),
+      family: typeof slot.family === 'string' ? slot.family : '',
+      weight: REGION_WEIGHT_STOPS.includes(Number(slot.weight)) ? Number(slot.weight) : 0,
+    }
   }
   const roles: Record<InkRole, RoleInk> = { body: role('body'), hint: role('hint'), caption: role('caption') }
   // A pane coloured before the three-role shape existed had one colour, and it was its
@@ -123,7 +129,9 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
   if (record.roles === undefined && legacy !== undefined) {
     const light = colour(legacy.light)
     const dark = colour(legacy.dark)
-    if (light !== '' || dark !== '') roles.body = { mode: 'custom', light, dark }
+    if (light !== '' || dark !== '') {
+      roles.body = { mode: 'custom', light, dark, family: '', weight: 0 }
+    }
   }
   return { body: stop(record.body), heading: stop(record.heading), roles }
 }
@@ -214,9 +222,9 @@ function freshRegion(): RegionWeight {
     body: 0,
     heading: 0,
     roles: {
-      body: { mode: 'inherit', light: '', dark: '' },
-      hint: { mode: 'inherit', light: '', dark: '' },
-      caption: { mode: 'inherit', light: '', dark: '' },
+      body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
+      hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
+      caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
     },
   }
 }
