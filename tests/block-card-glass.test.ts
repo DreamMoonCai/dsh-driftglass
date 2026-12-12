@@ -82,6 +82,15 @@ describe('the block cards a tool call prints', () => {
     expect(bodies).toMatch(/--dsw-alias-code-diff-deleted:\s*color-mix\(/)
   })
 
+  it('tints the rows of a fenced diff nested in the card', () => {
+    // This primitive's own rows read `--dsw-alias-code-diff-*`; a fenced diff
+    // printed inside one reads `--dsw-alias-file-diff-*`. Both families are set
+    // here so the nested case does not fall back to the host's pastel solids.
+    const bodies = all.filter(rule => BLOCK(rule.selector)).map(rule => rule.body).join(' ')
+    expect(bodies).toMatch(/--dsw-alias-file-diff-added-bg:\s*color-mix\(/)
+    expect(bodies).toMatch(/--dsw-alias-file-diff-deleted-bg:\s*color-mix\(/)
+  })
+
   it('separates the header strip from the rows', () => {
     const bodies = all
       .filter(rule => /\[data-(diff|read|terminal)\]/.test(rule.selector) && rule.selector.includes(':first-child'))

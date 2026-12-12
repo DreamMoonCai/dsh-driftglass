@@ -113,6 +113,28 @@ describe('a code block in the transcript', () => {
     expect(bodies).toMatch(/--dsw-alias-markdown-code-block-banner:\s*color-mix\(/)
   })
 
+  it('re-tints the rows of a fenced diff', () => {
+    // A ```diff renders through the same component, so it reaches this rule —
+    // but its rows read `--dsw-alias-file-diff-*`, not the token cleared above.
+    // Without these four the block was glass and every row was paint.
+    const bodies = bodiesFor(BLOCK).join(' ')
+    for (const token of [
+      '--dsw-alias-file-diff-added-bg',
+      '--dsw-alias-file-diff-added-gutter',
+      '--dsw-alias-file-diff-deleted-bg',
+      '--dsw-alias-file-diff-deleted-gutter',
+    ]) {
+      expect(bodies).toMatch(new RegExp(`${token}:\\s*color-mix\\(`))
+    }
+  })
+
+  it('keeps the diff under glass in the dark scheme as well', () => {
+    const bodies = bodiesFor(BLOCK_DARK).join(' ')
+    expect(bodies).toMatch(/--dsw-alias-file-diff-added-bg:\s*color-mix\(/)
+    expect(bodies).toMatch(/--dsw-alias-file-diff-deleted-bg:\s*color-mix\(/)
+    expect(bodies).toMatch(/rgb\(65, 201, 119\)/)
+  })
+
   it('stays in float mode, so compat keeps the stock slab', () => {
     const selectors = all
       .filter(rule => rule.selector.includes('md-code-block') || rule.selector.includes('.shiki'))

@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- A fenced diff is glass too. A ```diff renders through the same code block the
+  prose fences do, so it reached the rule that clears
+  `--dsw-alias-markdown-code-block` and turned transparent — but its rows read a
+  different family, `--dsw-alias-file-diff-added-bg` / `-deleted-bg` and the two
+  `-gutter` partners, which are pastel solids (`#e6f4e7` / `#fce6e2` light,
+  `#1f3124` / `#3c1f1b` dark). The block was glass and every row in it was paint.
+  The four tokens are now set on the block at the density the transcript's other
+  diff surfaces already use, so the two sides still read apart and the water shows
+  through. The tool-call block cards got the same four, because a diff nested in
+  one prints the same rows.
 - Each role card carries its own size, weight and strength. The 字号 and 字重
   cards left the font page in the last round, and the three fields they owned went
   with them: the role cards kept only the colour and the face, so a reader who
