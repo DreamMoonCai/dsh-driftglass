@@ -51,6 +51,8 @@ export interface AquaPageInjected {
   setSpotlight: (value: boolean) => void
   /** Set the hover-press flag. */
   setPress: (value: boolean) => void
+  /** Keep the text crisp while a pane is pressed (drops its glyph halo). */
+  setPressSharp: (value: boolean) => void
   /** Set the page edge-fade flag. */
   setEdgeFade: (value: boolean) => void
   /** Set a scheme's wallpaper blur radius, px. */

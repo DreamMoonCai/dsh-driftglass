@@ -3079,7 +3079,11 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop'])::before {
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) 55%, transparent);
+  /* The dark sheet was the theme's darkest stop at 55%, which is black: the plate
+     read as a solid slab and the theme's hue never appeared. A sixth of white goes
+     into the tint before the alpha, so the sheet sits a visible step above the
+     board behind it and still lets the hue through. */
+  background: color-mix(in srgb, color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) 84%, rgb(255 255 255)) 62%, transparent);
 }
 
 /* ---------- Scrollbars: a pane of the glass, not a control laid on top.
@@ -4900,6 +4904,17 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   text-shadow: 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(19, 45, 83, 0.08);
 }
 
+/* The halo has to be re-rasterised whenever the layer under it is transformed, and
+   a rotated, fractionally scaled layer samples it at a different rate than it was
+   drawn at — which is the fuzz a reader sees the instant the pointer lands on a
+   pane. Dropping the halo for the duration of a press costs nothing at rest and is
+   what keeps the glyphs sharp while it moves. The pane under the pointer is the one
+   being transformed, so the rule is scoped to it: the rest of the window keeps its
+   halo. `data-dsh-aqua-press-sharp` is the switch on the hover page. */
+[data-dsh-aqua][data-dsh-aqua-press-sharp] [data-dsh-aqua-spot][data-spot-on] {
+  text-shadow: none;
+}
+
 [data-dsh-float] [role='dialog'] h2 {
   font-family: var(--dsh-aqua-font-display);
   font-weight: 600;
@@ -5103,9 +5118,15 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
    The palette is a document-wide token override, and a per-conversation colour must
    not reach the rails or a dialog. So it arrives as a custom property behind an
-   attribute the layer owns, and only the transcript reads it. The two schemes are
+   attribute the layer owns, and only the conversation reads it. The two schemes are
    separate properties because the layer writes the ACTIVE one; the mix below picks
-   the half that matches the board. ---------- */
+   the half that matches the board.
+
+   "The conversation" is three things, not one: the transcript, the composer under
+   it and the header above it. Reading only the scroll body left the title and the
+   composer in the palette's ink, so a reader who set a conversation colour saw it
+   in the bubbles and nowhere else. The rails and the sheets are NOT in this list —
+   they are separate panes with their own ink on the text page. ---------- */
 [data-dsh-aqua][data-dsh-aqua-chat-ink] {
   --dsh-aqua-chat-ink: var(--dsh-aqua-chat-ink-light, inherit);
 }
@@ -5114,7 +5135,11 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   --dsh-aqua-chat-ink: var(--dsh-aqua-chat-ink-dark, inherit);
 }
 
-[data-dsh-aqua][data-dsh-aqua-chat-ink] [data-conversation-scroll] {
+[data-dsh-aqua][data-dsh-aqua-chat-ink] :is(
+  [data-conversation-scroll],
+  [data-dsh-inputbar],
+  [data-dsh-aqua-region='header']
+) {
   color: var(--dsh-aqua-chat-ink, inherit);
 }
 

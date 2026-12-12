@@ -47,7 +47,7 @@ function CloseIcon(): ReactElement {
 export function SessionPane(props: SessionPaneProps): ReactElement {
   const {
     t, useStore, open, onClose,
-    setChatInkColour, setHintInk, setCaptionInk, setLineHeight, setHintFamily,
+    setChatInk, setChatInkColour, setHintInk, setCaptionInk, setLineHeight, setHintFamily,
     setThemeChannel,
   } = props
   const text = useStore(s => s.text)
@@ -81,14 +81,20 @@ export function SessionPane(props: SessionPaneProps): ReactElement {
 
           {/* One row per colour. The body ink, the two small sizes and the link are
               four colours and four switches; binding them to one master is what made
-              a click on 取消跟随 take four colours away at once. */}
+              a click on 取消跟随 take four colours away at once.
+
+              This row's switch is the conversation's OWN. It used to be the theme's
+              ink channel, so 取消跟随 here recoloured the rails, the composer and the
+              sheets with it — a control that says 会话 and reaches the whole window.
+              The theme's ink channel stays on the theme page, where it is named for
+              what it does. */}
           <ColourRow
             label={t(scheme === 'dark' ? 'aqua.inkChatDark' : 'aqua.inkChatLight')}
             value={scheme === 'dark' ? text.chatInkDark : text.chatInkLight}
-            following={channelOn(theme, 'ink')}
+            following={text.chatInk !== 'custom'}
             onChange={(value) => { setChatInkColour(value, scheme) }}
-            onToggleFollow={() => { setThemeChannel('ink', !channelOn(theme, 'ink')) }}
-            followable={hasTheme}
+            onToggleFollow={() => { setChatInk(text.chatInk === 'custom' ? 'follow' : 'custom') }}
+            followable
             followingLabel={t('aqua.unfollowTheme')}
             followingOffLabel={t('aqua.followTheme')}
           />

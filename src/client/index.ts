@@ -49,7 +49,13 @@ export function apply(ctx: ClientContext): void {
       frost: s.frost,
       fluidHue: s.fluidHue,
       fluidDepth: s.fluidDepth,
-      bgBrightness: s.bgBrightness,
+      // The page shows one source at a time, so the mirror carries that source's
+      // pair: the fluid card and the wallpaper card each read their own numbers
+      // without the store having to know which card is on screen.
+      bgBrightness: {
+        light: s.bgBrightness[s.background].light,
+        dark: s.bgBrightness[s.background].dark,
+      },
       dark: layer.getDark(),
       preference: layer.getPreference(),
       background: s.background,
@@ -62,6 +68,7 @@ export function apply(ctx: ClientContext): void {
       mesh: s.mesh,
       spotlight: s.spotlight,
       press: s.press,
+      pressSharp: s.pressSharp,
       edgeFade: s.edgeFade,
       tuning: s.tuning,
       regions: s.regions,
@@ -150,6 +157,10 @@ export function apply(ctx: ClientContext): void {
       },
       setPress: (press) => {
         layer.setPress(press)
+        sync()
+      },
+      setPressSharp: (pressSharp) => {
+        layer.setPressSharp(pressSharp)
         sync()
       },
       setEdgeFade: (edgeFade) => {

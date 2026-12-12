@@ -294,6 +294,8 @@ export const zh = {
   'aqua.spotlightDesc': '指针附近的玻璃会被照亮一块',
   'aqua.press': '悬停下压',
   'aqua.pressDesc': '指针压在哪块玻璃上，它就微微下沉并朝指针倾斜',
+  'aqua.pressSharp': '下压时保持文字清晰',
+  'aqua.pressSharpHint': '按下时撤掉正文的字形光晕，避免旋转后文字发虚',
   'aqua.edgeFade': '边缘渐变',
   'aqua.edgeFadeDesc': '顶部与底部的 13px 模糊带；关掉后内容直接贴边',
 } satisfies Record<string, string>
@@ -590,6 +592,8 @@ export const en = {
   'aqua.spotlightDesc': 'The glass lights up near the pointer',
   'aqua.press': 'Hover press',
   'aqua.pressDesc': 'The pane under the pointer sinks a little and tilts toward it',
+  'aqua.pressSharp': 'Keep text sharp while pressed',
+  'aqua.pressSharpHint': 'Drops the glyph halo during a press, so rotated text does not go soft',
   'aqua.edgeFade': 'Edge fade',
   'aqua.edgeFadeDesc': 'The 13px frosted strips at the top and bottom; off means the content meets the edge',
 } satisfies Record<AquaLocaleKey, string>

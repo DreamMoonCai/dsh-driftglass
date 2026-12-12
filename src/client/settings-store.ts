@@ -59,6 +59,8 @@ export interface AquaRowState {
   spotlight: boolean
   /** Hover press-down for the glass panes. */
   press: boolean
+  /** Keep the text crisp while a pane is pressed. */
+  pressSharp: boolean
   /** Page edge fade: the 13px frosted strips at the top and bottom. */
   edgeFade: boolean
   /** Per-effect colour / size / density, one set per scheme. */
@@ -103,6 +105,7 @@ export interface AquaSettingsPayload {
   mesh: boolean
   spotlight: boolean
   press: boolean
+  pressSharp: boolean
   edgeFade: boolean
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
@@ -153,6 +156,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       mesh: true,
       spotlight: true,
       press: true,
+      pressSharp: true,
       edgeFade: true,
       fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
       fontSizes: { text: 14, code: 11, terminal: 13 },
@@ -206,6 +210,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.mesh = next.mesh
         d.spotlight = next.spotlight
         d.press = next.press
+        d.pressSharp = next.pressSharp
         d.edgeFade = next.edgeFade
         // Without this line the effect still CHANGED — the layer writes the CSS
         // properties itself — but the page never saw the new value, so the pane

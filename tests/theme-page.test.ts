@@ -143,18 +143,27 @@ describe('the appearance picker owns no state of its own', () => {
   })
 })
 
-describe('background brightness is kept per scheme', () => {
+describe('background brightness is kept per scheme and per source', () => {
   it('stores one value per scheme and migrates the old shared key', () => {
     // The knob used to share one number and flip its half-range with the
     // resolved scheme, so tuning light also moved dark.
-    expect(bare(layer)).toContain('bgBrightness: Record<AquaScheme, number>')
+    expect(bare(layer)).toContain('bgBrightness: Record<BackdropSource, Record<AquaScheme, number>>')
     expect(bare(layer)).toContain('dsh.ui-aqua.bgBrightnessLight')
     expect(bare(layer)).toContain('dsh.ui-aqua.bgBrightnessDark')
     expect(bare(layer)).toContain('LEGACY_BG_BRIGHTNESS_KEY')
   })
 
-  it('reads the resolved scheme slot when painting', () => {
-    expect(bare(layer)).toMatch(/const brightness = this\.settings\.bgBrightness\[dark \? 'dark' : 'light'\]/)
+  it('keeps a pair of its own for each of the three backdrops', () => {
+    // Three different pictures: a dim that reads well over the fluid board flattens
+    // a photograph, and a bright wash that helps a pale image blows the water out.
+    expect(bare(layer)).toContain('dsh.ui-aqua.bgBrightnessImageLight')
+    expect(bare(layer)).toContain('dsh.ui-aqua.bgBrightnessVideoDark')
+    // The one-pair era's slots seed the source that has none of its own.
+    expect(bare(layer)).toContain("if (source !== 'fluid')")
+  })
+
+  it('reads the resolved scheme and source slot when painting', () => {
+    expect(bare(layer)).toMatch(/this\.settings\.bgBrightness\[this\.backdrop\(\)\]\[dark \? 'dark' : 'light'\]/)
   })
 
   it('writes the scheme the knob belongs to', () => {

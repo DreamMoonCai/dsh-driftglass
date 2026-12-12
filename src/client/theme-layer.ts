@@ -329,15 +329,20 @@ export interface AquaSettings {
   /** Fluid depth, 0-100, one value per scheme (0 = deep saturated, 100 = pale). */
   fluidDepth: Record<AquaScheme, number>
   /**
-   * Background brightness, 0-100, one value per scheme (0 = pure black,
-   * 50 = transparent, 100 = pure white).
+   * Background brightness, 0-100, one value per scheme AND per backdrop source
+   * (0 = pure black, 50 = transparent, 100 = pure white).
    *
    * It used to be a single number driving one knob that flipped its half-range
    * with the resolved scheme, which meant tuning light also moved dark. The two
-   * schemes are tuned against different boards, so they keep separate values
-   * now and each knob only offers the half that makes sense for its scheme.
+   * schemes are tuned against different boards, so they keep separate values now
+   * and each knob only offers the half that makes sense for its scheme.
+   *
+   * The source is the third axis because the three backdrops are three different
+   * pictures: a dim that reads well over the fluid board flattens a photograph, and
+   * a bright wash that helps a pale image blows the water out. One shared number
+   * meant tuning one source silently retuned the other two.
    */
-  bgBrightness: Record<AquaScheme, number>
+  bgBrightness: Record<BackdropSource, Record<AquaScheme, number>>
   /** Backdrop source: the living fluid board or a custom wallpaper. */
   background: BackdropSource
   /** Per-scheme wallpapers: light mode draws one, dark mode the other. */
@@ -365,6 +370,17 @@ export interface AquaSettings {
   spotlight: boolean
   /** Hover press-down: the pane under the cursor sinks a touch (tactile depth). */
   press: boolean
+  /**
+   * Keep the text crisp while a pane is pressed.
+   *
+   * The transcript carries a 1px halo (a shadow with a 1px blur radius) so the prose
+   * stays legible over a wallpaper. That halo has to be re-rasterised whenever the
+   * layer under it is transformed, and a rotated, fractionally scaled layer samples
+   * it at a different rate than it was drawn at — which is the fuzz a reader sees
+   * the moment the pointer lands on a pane. Dropping the halo for the duration of a
+   * press costs nothing at rest and is what keeps the glyphs sharp while it moves.
+   */
+  pressSharp: boolean
   /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
   edgeFade: boolean
   /**
@@ -415,7 +431,7 @@ const WALLPAPER_DEFAULTS: AquaWallpaperSettings = {
 const SETTINGS_DEFAULTS: AquaSettings = {
   blur: 20,
   frost: 7,
-  bgBrightness: { light: 50, dark: 50 },
+  bgBrightness: { fluid: { light: 50, dark: 50 }, image: { light: 50, dark: 50 }, video: { light: 50, dark: 50 } },
   background: 'fluid',
   wallpapers: { light: { ...WALLPAPER_DEFAULTS }, dark: { ...WALLPAPER_DEFAULTS } },
   whale: true,
@@ -426,6 +442,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   mesh: true,
   spotlight: true,
   press: true,
+  pressSharp: true,
   edgeFade: true,
   tuning: {
     critters: EFFECT_DEFAULTS.critters,
@@ -467,12 +484,17 @@ const BACKGROUND_KEY = 'dsh.ui-aqua.background'
  * `dsh.ui-aqua.bgBrightness` is still read once as the seed for both, so an
  * upgrade keeps the value the user had tuned instead of snapping to 50.
  */
-const BG_BRIGHTNESS_KEYS: Record<AquaScheme, string> = {
-  light: 'dsh.ui-aqua.bgBrightnessLight',
-  dark: 'dsh.ui-aqua.bgBrightnessDark',
+const BG_BRIGHTNESS_KEYS: Record<BackdropSource, Record<AquaScheme, string>> = {
+  fluid: { light: 'dsh.ui-aqua.bgBrightnessLight', dark: 'dsh.ui-aqua.bgBrightnessDark' },
+  image: { light: 'dsh.ui-aqua.bgBrightnessImageLight', dark: 'dsh.ui-aqua.bgBrightnessImageDark' },
+  video: { light: 'dsh.ui-aqua.bgBrightnessVideoLight', dark: 'dsh.ui-aqua.bgBrightnessVideoDark' },
 }
 /** The pre-split single key, read as the first-run seed for both slots. */
 const LEGACY_BG_BRIGHTNESS_KEY = 'dsh.ui-aqua.bgBrightness'
+/** Every brightness key, for the cross-tab watcher: one entry per source and scheme. */
+const BG_SOURCE_KEYS: ReadonlySet<string> = new Set(
+  Object.values(BG_BRIGHTNESS_KEYS).flatMap(pair => Object.values(pair)),
+)
 /**
  * Fluid knobs, one key per scheme. The single shared keys are still read as the
  * first-run seed, so an upgrade keeps the hue and depth the user had tuned.
@@ -508,6 +530,7 @@ const CRITTERS_KEY = 'dsh.ui-aqua.critters'
 const MESH_KEY = 'dsh.ui-aqua.mesh'
 const SPOTLIGHT_KEY = 'dsh.ui-aqua.spotlight'
 const PRESS_KEY = 'dsh.ui-aqua.press'
+const PRESS_SHARP_KEY = 'dsh.ui-aqua.pressSharp'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 
 /**
@@ -810,6 +833,8 @@ function readBackground(): BackdropSource {
   try {
     const raw = localStorage.getItem(BACKGROUND_KEY)
     if (raw === 'image' || raw === 'video') return raw
+    // An older build could leave the one-mode-era word behind; it means the slot
+    // decides, which is the picture branch. Anything else is the fluid board.
     // The one-mode era stored 'wallpaper'. It painted whatever the slot held, and
     // every slot that era left behind also wrote that key, so the legacy value is
     // read as the picture mode; a film slot keeps working because the live source is
@@ -830,29 +855,38 @@ function writeBackground(value: BackdropSource): void {
 }
 
 /**
- * Read one scheme's background brightness.
+ * Read one slot's background brightness.
  *
- * Order: that scheme's own key, then the pre-split shared key (so an upgrade
- * keeps the number the user had tuned), then 50.
+ * Order: that source and scheme's own key, then the fluid pair's key (the pair the
+ * single-value era wrote, so an upgrade keeps the number the user had tuned for the
+ * board they were looking at), then the pre-split shared key, then 50.
+ * @param source - which backdrop the slot belongs to.
  * @param scheme - which scheme's value to read.
  * @returns the clamped brightness.
  */
-function readBgBrightness(scheme: AquaScheme): number {
+function readBgBrightness(source: BackdropSource, scheme: AquaScheme): number {
+  const fallback = SETTINGS_DEFAULTS.bgBrightness[source][scheme]
   try {
-    const own = localStorage.getItem(BG_BRIGHTNESS_KEYS[scheme])
+    const own = localStorage.getItem(BG_BRIGHTNESS_KEYS[source][scheme])
     if (own !== null) return clampBrightness(Number(own))
+    if (source !== 'fluid') {
+      // The fluid pair is where the one-pair era stored everything, and a reader
+      // who tuned it was looking at whichever source was selected at the time.
+      const fluid = localStorage.getItem(BG_BRIGHTNESS_KEYS.fluid[scheme])
+      if (fluid !== null) return clampBrightness(Number(fluid))
+    }
     const legacy = localStorage.getItem(LEGACY_BG_BRIGHTNESS_KEY)
     if (legacy !== null) return clampBrightness(Number(legacy))
-    return SETTINGS_DEFAULTS.bgBrightness[scheme]
+    return fallback
   } catch {
-    return SETTINGS_DEFAULTS.bgBrightness[scheme]
+    return fallback
   }
 }
 
-/** Persist one scheme's background brightness. */
-function writeBgBrightness(scheme: AquaScheme, value: number): void {
+/** Persist one slot's background brightness. */
+function writeBgBrightness(source: BackdropSource, scheme: AquaScheme, value: number): void {
   try {
-    localStorage.setItem(BG_BRIGHTNESS_KEYS[scheme], String(value))
+    localStorage.setItem(BG_BRIGHTNESS_KEYS[source][scheme], String(value))
   } catch {
     /* in-memory state still applies */
   }
@@ -1135,6 +1169,25 @@ function writeEdgeFade(value: boolean): void {
     /* in-memory state still applies for this tab */
   }
 }
+/** Read the crisp-press flag (absent means on). */
+function readPressSharp(): boolean {
+  try {
+    const raw = localStorage.getItem(PRESS_SHARP_KEY)
+    return raw === null ? true : raw === 'true'
+  } catch {
+    return true
+  }
+}
+
+/** Persist the crisp-press flag. */
+function writePressSharp(value: boolean): void {
+  try {
+    localStorage.setItem(PRESS_SHARP_KEY, String(value))
+  } catch {
+    /* in-memory state still applies for this tab */
+  }
+}
+
 function readPress(): boolean {
   try {
     // One-shot migration: the entrance-rise key from the earlier iteration
@@ -1217,12 +1270,13 @@ export class AquaLayer {
         }
         const settingsChanged = key === null || Object.values<string>(NUMERIC_KEYS).includes(key)
           || key === WALLPAPER_KEYS.light || key === WALLPAPER_KEYS.dark
-          || key === BG_BRIGHTNESS_KEYS.light || key === BG_BRIGHTNESS_KEYS.dark
+          || BG_SOURCE_KEYS.has(key)
           || key === FLUID_KEYS.fluidHue.light || key === FLUID_KEYS.fluidHue.dark
           || key === FLUID_KEYS.fluidDepth.light || key === FLUID_KEYS.fluidDepth.dark
           || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
+          || key === PRESS_SHARP_KEY
           || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY || key === THEME_KEY
         if (settingsChanged) {
           this.reloadSettings()
@@ -1335,7 +1389,9 @@ export class AquaLayer {
     // A mode with an empty slot has nothing to paint, so the board takes over. The
     // ONE-mode era stored 'wallpaper', which meant "the slot decides".
     if (this.settings.wallpapers[this.scheme()].image === '') return 'fluid'
-    return source
+    // A caller that still passes the one-mode-era word gets the picture branch: it
+    // is the same meaning, and this value is used as a key below.
+    return source === ('wallpaper' as BackdropSource) ? 'image' : source
   }
 
   /** Rewrite one scheme's wallpaper slot and persist it. */
@@ -1371,7 +1427,11 @@ export class AquaLayer {
       frost: readSetting('frost'),
       fluidHue: { light: readSchemeSetting('fluidHue', 'light'), dark: readSchemeSetting('fluidHue', 'dark') },
       fluidDepth: { light: readSchemeSetting('fluidDepth', 'light'), dark: readSchemeSetting('fluidDepth', 'dark') },
-      bgBrightness: { light: readBgBrightness('light'), dark: readBgBrightness('dark') },
+      bgBrightness: {
+        fluid: { light: readBgBrightness('fluid', 'light'), dark: readBgBrightness('fluid', 'dark') },
+        image: { light: readBgBrightness('image', 'light'), dark: readBgBrightness('image', 'dark') },
+        video: { light: readBgBrightness('video', 'light'), dark: readBgBrightness('video', 'dark') },
+      },
       background: readBackground(),
       wallpapers: readWallpapers(),
       whale: readWhale(),
@@ -1379,6 +1439,7 @@ export class AquaLayer {
       mesh: readMesh(),
       spotlight: readSpotlight(),
       press: readPress(),
+      pressSharp: readPressSharp(),
       edgeFade: readEdgeFade(),
       tuning: {
         critters: readTuning('critters'),
@@ -1468,11 +1529,15 @@ export class AquaLayer {
    * @param value - the brightness, clamped to 0-100.
    * @param scheme - whose slot to write.
    */
-  setBgBrightness(value: number, scheme: AquaScheme = this.scheme()): void {
+  setBgBrightness(value: number, scheme: AquaScheme = this.scheme(), source: BackdropSource = this.backdrop()): void {
     const next = clampBrightness(value)
-    if (next === this.settings.bgBrightness[scheme]) return
-    this.settings.bgBrightness = { ...this.settings.bgBrightness, [scheme]: next }
-    writeBgBrightness(scheme, next)
+    const current = this.settings.bgBrightness[source]
+    if (next === current[scheme]) return
+    this.settings.bgBrightness = {
+      ...this.settings.bgBrightness,
+      [source]: { ...current, [scheme]: next },
+    }
+    writeBgBrightness(source, scheme, next)
     if (this.enabled) this.applySettings()
   }
 
@@ -2095,6 +2160,14 @@ export class AquaLayer {
     if (this.enabled) this.applySettings()
   }
 
+  /** Set the crisp-press flag (drop the text halo while a pane is pressed). */
+  setPressSharp(value: boolean): void {
+    if (value === this.settings.pressSharp) return
+    this.settings.pressSharp = value
+    writePressSharp(value)
+    if (this.enabled) this.applySettings()
+  }
+
   /** Set the page-edge-fade flag. */
   setEdgeFade(value: boolean): void {
     if (value === this.settings.edgeFade) return
@@ -2149,8 +2222,13 @@ export class AquaLayer {
     // the glass always glows white. Light mode needs a heavier wash — the pane
     // there is already white-on-white, so the dark-mode alpha would vanish
     // into the frosted fill.
+    //
+    // The dark board takes a third of what it used to. A white wash on a near-black
+    // pane goes straight to the eye: the point of the highlight here is to tell the
+    // reader which pane the pointer is on, and a pane edge already does that at a
+    // tenth of the brightness.
     style.setProperty('--dsh-aqua-spot-color', this.dark
-      ? 'rgba(255, 255, 255, 0.16)'
+      ? 'rgba(255, 255, 255, 0.05)'
       : 'rgba(255, 255, 255, 0.5)')
     style.setProperty('--dsh-aqua-wallpaper-blur', `${wallpaper.blur}px`)
     style.setProperty('--dsh-aqua-wallpaper-frost', String(wallpaper.frost / 100))
@@ -2163,7 +2241,7 @@ export class AquaLayer {
     // light mode brightens (50 = off, 100 = pure white). The overlay reads the
     // resolved scheme's own slot; the knob's half-range follows the same slot.
     const dark = this.dark
-    const brightness = this.settings.bgBrightness[dark ? 'dark' : 'light']
+    const brightness = this.settings.bgBrightness[this.backdrop()][dark ? 'dark' : 'light']
     style.setProperty('--dsh-aqua-brightness-black', String(dark ? Math.max(0, (50 - brightness) / 50) : 0))
     style.setProperty('--dsh-aqua-brightness-white', String(dark ? 0 : Math.max(0, (brightness - 50) / 50)))
 
@@ -2175,6 +2253,9 @@ export class AquaLayer {
     // Cursor spotlight and hover press ride the floating glass.
     document.documentElement.toggleAttribute(SPOTLIGHT_ATTRIBUTE, this.settings.spotlight)
     document.documentElement.toggleAttribute(PRESS_ATTRIBUTE, this.settings.press)
+    // The crisp-press flag is a document attribute, not a property: the sheet drops
+    // the transcript's halo from it, and the attribute is what a CSS rule can read.
+    document.documentElement.toggleAttribute('data-dsh-aqua-press-sharp', this.settings.pressSharp)
     // The edge bands are DOM nodes rather than CSS, so a live flip has to
     // mount or drop them here; `mount()` calls the same helper.
     this.syncEdgeFade()
@@ -2840,6 +2921,7 @@ export class AquaLayer {
     this.submenuHoldDisposer?.()
     this.submenuHoldDisposer = undefined
     document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')
+    document.documentElement.removeAttribute('data-dsh-aqua-press-sharp')
     this.titleTipDisposer?.()
     this.titleTipDisposer = undefined
   }

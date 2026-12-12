@@ -211,15 +211,24 @@ function build(seed: ThemeSeed): ThemePreset {
   // Saturation stays low so a card is never a coloured slab, but the shipped
   // 0.18 / 0.975 was indistinguishable from white: every preset's glass looked
   // identical, which read as "the settings sheet does not follow the theme".
-  const glassLight = hsl(h, 0.34, 0.93)
-  const glassDark = hsl(h, 0.3, 0.13)
+  //
+  // The dark plate was the opposite failure: 13% lightness over a dark board is
+  // black, so the settings sheet read as a solid black slab no matter which preset
+  // was on. 20% leaves room for the hue to show while the plate still reads darker
+  // than every card laid on it.
+  const glassLight = hsl(h, 0.45, 0.9)
+  const glassDark = hsl(h, 0.34, 0.2)
   // The glow is a specular highlight, so it is a pale version of the accent rather
   // than the accent: a fully saturated glow reads as a lamp, not as light. It was
   // white on the light board for every theme, which is why the light half of the
   // glow looked identical across all fourteen — a white light has no hue to follow.
   // The tint is shallow on purpose: light, but the theme's light.
-  const glowLight = hsl(h, 0.3, 0.92)
-  const glowDark = hsl(h, 0.7, 0.94)
+  //
+  // The dark half is much dimmer than a light-mode highlight. A pale wash on a
+  // near-black pane is the brightest thing on screen, and the gloss then reads as a
+  // lamp rather than as the pointer's own reflection.
+  const glowLight = hsl(h, 0.32, 0.88)
+  const glowDark = hsl(h, 0.4, 0.55)
   const fishLight = hsl(h, 0.42, 0.55)
   const fishDark = hsl(h, 0.72, 0.76)
   // The whale is a pale wash of the same hue, one step darker than the fish on the

@@ -475,9 +475,10 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
  * @returns the hover page.
  */
 export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
-  const { t, setSpotlight, setPress, setSubmenuHold, pageActions, useStore } = props
+  const { t, setSpotlight, setPress, setPressSharp, setSubmenuHold, pageActions, useStore } = props
   const spotlight = useStore(s => s.spotlight)
   const press = useStore(s => s.press)
+  const pressSharp = useStore(s => s.pressSharp)
   const submenuHold = useStore(s => s.submenuHold)
   const dark = useStore(s => s.dark)
   const tuning = useStore(s => s.tuning)
@@ -517,6 +518,24 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
           />
         )}
         footToggle={t('aqua.mapTitle')}
+        extra={(
+          <div className={css.rowHead}>
+            <span className={css.rowText}>
+              <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
+              <span className={css.sectionHint}>{t('aqua.pressSharpHint')}</span>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={pressSharp}
+              aria-label={t('aqua.pressSharp')}
+              className={pressSharp ? `${css.switch} ${css.switchOn}` : css.switch}
+              onClick={() => { setPressSharp(!pressSharp) }}
+            >
+              <span className={css.switchKnob} />
+            </button>
+          </div>
+        )}
         footer={(
           <UiMapSection
             hint={t('aqua.mapHint')}
@@ -567,9 +586,17 @@ interface FeatureCardProps {
    * switch passes nothing, so the slot costs the other four cards nothing.
    */
   footer?: ReactNode
+  /**
+   * Optional secondary switch, between the sample and the foot row.
+   *
+   * A second switch on the same card used to mean a second card, which read as a
+   * second feature. This one governs how the feature above it behaves, so it sits
+   * inside that card and reads as its setting.
+   */
+  extra?: ReactNode
 }
 
-function FeatureCard({ title, desc, on, onChange, sample, action, footToggle, footer }: FeatureCardProps) {
+function FeatureCard({ title, desc, on, onChange, sample, action, footToggle, footer, extra }: FeatureCardProps) {
   const [open, toggle] = useMapOpen()
   return (
     <section
@@ -589,6 +616,7 @@ function FeatureCard({ title, desc, on, onChange, sample, action, footToggle, fo
       <div className={css.sampleFrame} aria-hidden="true" data-sample-off={on ? undefined : ''}>
         {sample}
       </div>
+      {extra}
       <div className={css.featureFoot}>
         {footToggle === undefined ? <span /> : (
           <button

@@ -177,7 +177,10 @@ it('clamps color depth to the supported 0–100 range', () => {
 
 describe('cursor glow', () => {
   it.each([
-    ['dark', 'rgba(255, 255, 255, 0.16)'],
+    // The dark board takes a third of what it used to: a white wash on a near-black
+    // pane is the brightest thing on screen, and the gloss then reads as a lamp
+    // rather than as the pointer's own reflection.
+    ['dark', 'rgba(255, 255, 255, 0.05)'],
     ['light', 'rgba(255, 255, 255, 0.5)'],
   ] as const)('paints a white highlight in %s mode', (scheme, expected) => {
     const layer = createLayer('', scheme)
