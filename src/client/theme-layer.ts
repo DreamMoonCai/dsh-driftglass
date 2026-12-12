@@ -260,18 +260,34 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
   '--dsw-alias-button-info-hover': { light: '#5C8DE0', dark: '#7FA8EF' },
   '--dsw-alias-button-elevated-fill': { light: '#FFFFFF', dark: '#162130' },
   '--dsw-alias-button-floating-fill': { light: '#FFFFFF', dark: '#162130' },
-  '--dsw-alias-button-floating-hover': { light: '#F0F5FB', dark: '#1C2A3D' },
+  '--dsw-alias-button-floating-hover': { light: 'rgba(255, 255, 255, 0.5)', dark: 'rgba(226, 236, 250, 0.12)' },
   '--dsw-alias-button-contrast-fill': { light: '#26364D', dark: '#EAF2FC' },
   '--dsw-alias-button-ghost-active-fill': { light: '#DCE7F4', dark: '#1C2A3D' },
-  '--dsw-alias-button-ghost-active-hover': { light: '#E9F0F8', dark: '#162130' },
+  '--dsw-alias-button-ghost-active-hover': { light: 'rgba(255, 255, 255, 0.5)', dark: 'rgba(226, 236, 250, 0.12)' },
   '--dsw-alias-button-ghost-active-border': { light: '#8FA3BC', dark: '#6B829F' },
 
   // Interaction fills.
-  '--dsw-alias-interactive-bg-hover': { light: 'rgba(63, 118, 216, 0.08)', dark: 'rgba(126, 164, 223, 0.1)' },
-  '--dsw-alias-interactive-bg-hover-accent': { light: 'rgba(63, 118, 216, 0.14)', dark: 'rgba(126, 164, 223, 0.2)' },
-  '--dsw-alias-interactive-bg-active': { light: 'rgba(63, 118, 216, 0.2)', dark: 'rgba(126, 164, 223, 0.26)' },
+  //
+  // Every row, cell and cell-shaped control in the app answers the pointer through
+  // this family, so what these hold decides whether a hover reads as the surface
+  // lighting up or as a plate dropped on it. They were the brand blue at 8..20%: a
+  // wash of a saturated business colour over a pale glass card is a blue rectangle
+  // the eye reads as an overlay, and it stayed that same blue whatever theme was
+  // chosen — the rows recoloured with the preset and the hover over them did not.
+  //
+  // Ink at low alpha is the neutral answer, and it is what the host itself uses on a
+  // plain board. `accentTokens` replaces all of them with the theme's accent at the
+  // same densities when the accent channel is on, so a crimson page gets a crimson
+  // wash and an unthemed install gets a neutral one that reads on both schemes.
+  '--dsw-alias-interactive-bg-hover': { light: 'rgba(19, 45, 83, 0.06)', dark: 'rgba(148, 180, 220, 0.08)' },
+  '--dsw-alias-interactive-bg-hover-accent': { light: 'rgba(19, 45, 83, 0.1)', dark: 'rgba(148, 180, 220, 0.14)' },
+  '--dsw-alias-interactive-bg-active': { light: 'rgba(19, 45, 83, 0.12)', dark: 'rgba(148, 180, 220, 0.18)' },
   '--dsw-alias-interactive-bg-hover-danger': { light: 'rgba(236, 19, 19, 0.05)', dark: 'rgba(242, 90, 90, 0.14)' },
-  '--dsw-alias-interactive-bg-hover-solid': { light: '#F0F5FB', dark: '#1C2A3D' },
+  // The "solid" variant is the one the host documents as deliberately opaque so
+  // content cannot bleed through. It is `#F0F5FB` — a pale blue plate, which is the
+  // block the pointer put over an otherwise glass control. Glass at a high alpha
+  // keeps the text legible and lets the surface behind it through.
+  '--dsw-alias-interactive-bg-hover-solid': { light: 'rgba(255, 255, 255, 0.62)', dark: 'rgba(226, 236, 250, 0.14)' },
 
   // Markdown / code surfaces.
   '--dsw-alias-markdown-code-block': { light: '#F0F5FB', dark: '#0D141F' },
@@ -301,8 +317,11 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
   // Specific surfaces. The sidebar root fill goes transparent — the glass
   // panel styling lives on the column itself, so no double tint.
   '--dsw-specific-sidebar-fill': { light: 'transparent', dark: 'transparent' },
-  '--dsw-specific-sidebar-nav-item-active': { light: '#DEE9F8', dark: '#1B283A' },
-  '--dsw-specific-sidebar-nav-item-hover': { light: '#E9F0F8', dark: '#15202F' },
+  // The settings sheet's selected row and its hover. Both were flat pale blues, so
+  // this one panel kept two solid chips under any preset. Ink for the unthemed
+  // install, the theme's accent when one is chosen (see `accentTokens`).
+  '--dsw-specific-sidebar-nav-item-active': { light: 'rgba(19, 45, 83, 0.1)', dark: 'rgba(148, 180, 220, 0.14)' },
+  '--dsw-specific-sidebar-nav-item-hover': { light: 'rgba(19, 45, 83, 0.06)', dark: 'rgba(148, 180, 220, 0.08)' },
   // Tint, not fill: the user-question "recommended" chip paints this token as
   // its background while its text uses --dsw-alias-button-info-fill, so a blue
   // value here would swallow the label (background === color).

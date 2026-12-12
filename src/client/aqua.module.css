@@ -4042,14 +4042,14 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] [role='treeitem'][aria-selected='true'] {
   box-shadow:
     inset 2px 0 0 var(--dsw-alias-state-business-primary),
-    0 0 16px rgba(110, 155, 232, 0.14);
+    0 0 16px color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(110 155 232)) 14%, transparent);
 }
 
 /* ---------- Hover light: buttons and menu cells answer with a soft blue ring. ---------- */
 [data-dsh-float] button[class*='button']:hover:not(:disabled),
 [data-dsh-float] [role='menuitem']:hover:not(:disabled) {
   box-shadow:
-    0 0 12px rgba(110, 155, 232, 0.16),
+    0 0 12px color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(110 155 232)) 16%, transparent),
     inset 0 0 0 1px rgba(148, 180, 220, 0.22);
 }
 
@@ -4394,7 +4394,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    fill was below the threshold of noticing. */
 [data-dsh-float] :global(.tk-change) > :global(.tk-head):has(> button:not(:disabled)):hover {
   border-radius: 14px 14px 0 0;
-  background: color-mix(in srgb, rgb(63 118 216) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(63 118 216)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-float] :global(.tk-change:not(:has(> .tk-rows))) > :global(.tk-head):has(> button:not(:disabled)):hover {
@@ -4415,7 +4415,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    its `+N -M` row does. */
 [data-dsh-float] button:global(.tk-row):hover:not(:disabled),
 [data-dsh-float] :global(.tk-rows) > button:global(.tk-row):hover:not(:disabled) {
-  background: color-mix(in srgb, rgb(63 118 216) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(63 118 216)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The `+N -M` pair keeps the diff inks the rest of the sheet uses, so a count
@@ -4673,8 +4673,8 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   --dsh-aqua-select-shadow: rgba(19, 45, 83, 0.22);
   --dsh-aqua-select-shadow-pressed: rgba(19, 45, 83, 0.28);
   --dsh-aqua-select-chevron: rgba(19, 45, 83, 0.62);
-  --dsh-aqua-select-option-hover: color-mix(in srgb, rgb(110, 155, 232) 18%, transparent);
-  --dsh-aqua-select-option-checked: color-mix(in srgb, rgb(110, 155, 232) 26%, transparent);
+  --dsh-aqua-select-option-hover: color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(110 155 232)) 18%, transparent);
+  --dsh-aqua-select-option-checked: color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(110 155 232)) 26%, transparent);
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] {
@@ -4684,8 +4684,8 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   --dsh-aqua-select-shadow: rgba(0, 0, 0, 0.48);
   --dsh-aqua-select-shadow-pressed: rgba(0, 0, 0, 0.62);
   --dsh-aqua-select-chevron: rgba(226, 236, 250, 0.72);
-  --dsh-aqua-select-option-hover: color-mix(in srgb, rgb(120 168 240) 24%, transparent);
-  --dsh-aqua-select-option-checked: color-mix(in srgb, rgb(120 168 240) 34%, transparent);
+  --dsh-aqua-select-option-hover: color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(120 168 240)) 24%, transparent);
+  --dsh-aqua-select-option-checked: color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(120 168 240)) 34%, transparent);
 }
 
 @supports (appearance: base-select) {
@@ -4910,12 +4910,12 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 /* ---------- Keyboard focus and text selection (both schemes). ---------- */
 [data-dsh-aqua] :focus-visible {
-  outline: 2px solid rgba(110, 155, 232, 0.85);
+  outline: 2px solid color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(110 155 232)) 85%, transparent);
   outline-offset: 1px;
 }
 
 [data-dsh-aqua] ::selection {
-  background: rgba(110, 155, 232, 0.35);
+  background: color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(110 155 232)) 35%, transparent);
 }
 
 /* ---------- Display typography: one serif voice —headings and the session

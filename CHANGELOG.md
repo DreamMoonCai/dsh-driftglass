@@ -1,6 +1,32 @@
 # Changelog
 
 ## Unreleased
+- Every hover follows the theme, and none of them is a slab. The rows, cells and
+  cell-shaped controls the pointer crosses all answer it through one token family:
+  `--dsw-alias-interactive-bg-hover` and its `-accent`, `-active` and `-solid`
+  partners, plus the settings nav's own selected and hover pair. The skin held them
+  at the brand blue — `rgba(63, 118, 216, 0.08)` up to `0.2`, and `#F0F5FB` for the
+  solid variant — so a pointer over a pale glass card laid a saturated blue
+  rectangle on it, and a preset recoloured the row underneath while the wash over
+  it stayed that same blue. The ordinary, accent and active washes are ink now
+  (`rgba(19, 45, 83, 0.06..0.12)` light, `rgba(148, 180, 220, 0.08..0.18)` dark),
+  which is what the host itself uses on a plain board and what reads as the surface
+  lighting up; the solid variant is glass at a high alpha rather than a pale blue
+  plate. `accentTokens` replaces the tint ones with the chosen theme's accent at the
+  same densities, so a crimson page gets a crimson wash and an unthemed install gets
+  a neutral one. The error wash and the solid surface are deliberately left out: one
+  is the error colour, the other a material.
+- The rows' own colours follow the theme too. `--dsw-alias-card-fill-hover` and the
+  settings nav's selected fill were flat hexes; the two washes now come from the
+  accent, and the flat fills keep their glass recipe.
+- The focus ring, the text-selection underlay, the selected session's halo, the
+  button hover ring and the native picker's option states all painted a literal
+  `rgb(110 155 232)`. They read `--dsh-aqua-choice-accent` with that blue as the
+  fallback, which the layer already writes from the theme's accent, so the ring and
+  the selection are the theme's colour and an install with no preset is unchanged.
+- The ticket assistant's card head and its row hover were pinned to
+  `rgb(63 118 216)` at 12% and 14% for the same reason: they are the only two washes
+  in that panel that ignored the preset, so they take the same hook.
 - A fenced diff is glass too. A ```diff renders through the same code block the
   prose fences do, so it reached the rule that clears
   `--dsw-alias-markdown-code-block` and turned transparent — but its rows read a

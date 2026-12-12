@@ -249,6 +249,29 @@ describe('the ink tokens', () => {
     expect(on['--dsw-alias-label-deep-diving']).toEqual(presetOf('crimson')!.channels.accent.primary)
   })
 
+  it('reaches the rows the pointer crosses, not just the buttons', () => {
+    // The reported bug: every hover in the app laid the same blue rectangle over
+    // the glass, and switching the theme recoloured the rows but not the hover on
+    // them. These five are the wash a row, a cell and the settings nav answer the
+    // pointer with; they have to be the accent at the skin's own densities.
+    const on = accentTokens(normaliseTheme({ preset: 'crimson', channels: { accent: true } }))
+    for (const token of [
+      '--dsw-alias-interactive-bg-hover',
+      '--dsw-alias-interactive-bg-hover-accent',
+      '--dsw-alias-interactive-bg-active',
+      '--dsw-specific-sidebar-nav-item-active',
+      '--dsw-specific-sidebar-nav-item-hover',
+    ]) {
+      expect(on[token], token).toBeDefined()
+      expect(on[token].light, token).toContain('color-mix(')
+      expect(on[token].light, token).toContain('transparent')
+    }
+    // Danger and "solid" stay put: the first is the error colour, the second is a
+    // surface rather than a tint.
+    expect(on['--dsw-alias-interactive-bg-hover-danger']).toBeUndefined()
+    expect(on['--dsw-alias-interactive-bg-hover-solid']).toBeUndefined()
+  })
+
   it('is registered as a token layer, above the skin and below the hand-picked palette', () => {
     // One layer, applied after the skin's own table so a preset can override it. The
     // hand-picked layer-scoped colours come later still, on their own properties.

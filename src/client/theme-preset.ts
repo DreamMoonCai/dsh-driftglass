@@ -555,6 +555,18 @@ export function accentTokens(settings: ThemeSettings): Record<string, Pair> {
     '--dsh-file-type-default-color': both(accent),
     '--dsw-alias-bg-document-selection': pair(value => wash(value, 40)),
     '--dsw-alias-chart-messages': pair(value => wash(value, 62)),
+    // The rows and cells the pointer crosses. These are washes of the accent at the
+    // densities the skin's own table states in ink, so a hover follows the theme
+    // instead of laying the same blue rectangle over every preset. Four of them: the
+    // ordinary wash, the stronger one a pressed or current cell takes, the settings
+    // sheet's selected row and its hover. `-hover-solid` and `-hover-danger` are left
+    // alone — the first is a surface (glass, not a tint) and the second is the error
+    // colour, which is not the theme's to paint.
+    '--dsw-alias-interactive-bg-hover': pair(value => wash(value, 8)),
+    '--dsw-alias-interactive-bg-hover-accent': pair(value => wash(value, 12)),
+    '--dsw-alias-interactive-bg-active': pair(value => wash(value, 16)),
+    '--dsw-specific-sidebar-nav-item-active': pair(value => wash(value, 12)),
+    '--dsw-specific-sidebar-nav-item-hover': pair(value => wash(value, 7)),
   }
 }
 

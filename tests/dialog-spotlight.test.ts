@@ -185,8 +185,8 @@ describe('the sheet paints its contents from its own material', () => {
     '--dsw-alias-bg-module-platform',
     '--dsw-alias-button-ghost-active-fill',
     // The nav's selected row skips the layer tokens entirely: the settings
-    // panel paints it with this pair, which the float palette pins to a flat
-    // `#DEE9F8`. Missing them was why the first attempt showed no change.
+    // panel paints it with this pair, which the float palette pins to a flat pale
+    // blue. Missing them was why the first attempt showed no change.
     '--dsw-specific-sidebar-nav-item-active',
     '--dsw-specific-sidebar-nav-item-active-accent',
   ]
