@@ -14,6 +14,7 @@ import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
 import {
   REGION_ANGLE_RANGE,
+  REGION_DEFAULTS,
   REGION_STRENGTH_RANGE,
   type PressRegion,
   type RegionMode,
@@ -99,7 +100,9 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
     setRegionEnabled, setRegionMode, setRegionAngle, setRegionStrength,
   } = props
   const dark = useStore(s => s.dark)
-  const region = useStore(s => s.regions[id])
+  // A region added after the reader's settings were stored has no record yet, so
+  // the pane falls back to the shipped values instead of reading through undefined.
+  const region = useStore(s => s.regions[id]) ?? REGION_DEFAULTS[id]
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   // The three choices are the three sources, and the only one that shows knobs is
   // the one that has numbers of its own.

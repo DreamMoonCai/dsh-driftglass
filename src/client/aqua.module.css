@@ -554,10 +554,10 @@
 [data-dsh-float] [data-dsh-details] [data-sidebar-right-panel='fullscreen'][data-sidebar-right-open] [data-dockkit-pane-body],
 [data-dsh-float] [data-dsh-details] [data-sidebar-right-panel='fullscreen'][data-sidebar-right-open] [data-dockkit-host='dock'] > section {
   --dsw-alias-bg-base: transparent;
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 
@@ -2095,7 +2095,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] body :global(dialog.cm-stat-dialog) {
   --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(255 255 255) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(255 255 255) calc(36% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(255 255 255) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
   /* The market's cards and tiles read `--dsw-alias-settings-card-fill`, whose
      body-level declaration is `var(--dsw-alias-bg-layer-2)` — expanded where it
@@ -2908,11 +2908,11 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
      contents are cut from the same material, the way the workbench card clears
      `--dsw-alias-bg-base` in its own scope. Hairlines and ink keep their own
      tokens, so text stays legible. */
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(255 255 255) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(255 255 255) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(255 255 255) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(255 255 255) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-button-ghost-active-fill: color-mix(in srgb, rgb(255 255 255) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(34% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-button-ghost-active-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
   /* The Appearance row's two cubes answer the pointer with a pair of aliases that
      resolve at `body`, not here:
 
@@ -2923,15 +2923,15 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
      re-pointing that name here never reaches the cube; the second is a flat
      `#61666b`, which is the dark grey ring around 「浅色」 in the screenshot. Both
      are re-declared with literals, which is the only spelling that lands. */
-  --dsw-alias-appearance-selected-fill: color-mix(in srgb, rgb(255 255 255) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-appearance-selected-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-appearance-selected-border: rgba(19, 45, 83, 0.22);
   /* The nav's selected row does not use a layer token at all: the settings
      panel paints it with `--dsw-specific-sidebar-nav-item-active`, which the
      float palette pins to a flat `#DEE9F8`. That is the grey pill in the
      sidebar. Covered here so the row is cut from the same glass: one step
      brighter than the sheet, no hue. */
-  --dsw-specific-sidebar-nav-item-active: color-mix(in srgb, rgb(255 255 255) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-specific-sidebar-nav-item-active-accent: color-mix(in srgb, rgb(255 255 255) calc(80% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-specific-sidebar-nav-item-active: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-specific-sidebar-nav-item-active-accent: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(80% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The selected nav row is a brighter pane of the same glass, not a tinted one.
@@ -2950,7 +2950,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    modal's focus order), so it already draws the focus ring, and a second inset
    ring stacked into a double outline. */
 [data-dsh-aqua] body [role='dialog']:not([class*='backdrop']) nav button[aria-current='true'] {
-  background: color-mix(in srgb, rgb(255 255 255) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
   box-shadow:
@@ -3053,15 +3053,15 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    attribute, so pointing at an idle row never erases the current-page mark. */
 
 [data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop']) {
-  --dsw-alias-bg-layer-1: color-mix(in srgb, rgb(226 236 250) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-2: color-mix(in srgb, rgb(226 236 250) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-layer-3: color-mix(in srgb, rgb(226 236 250) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-bg-module-platform: color-mix(in srgb, rgb(226 236 250) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-button-ghost-active-fill: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-alias-appearance-selected-fill: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(10% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(7% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(9% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-button-ghost-active-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-alias-appearance-selected-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-appearance-selected-border: rgba(148, 180, 220, 0.26);
-  --dsw-specific-sidebar-nav-item-active: color-mix(in srgb, rgb(226 236 250) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
-  --dsw-specific-sidebar-nav-item-active-accent: color-mix(in srgb, rgb(226 236 250) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-specific-sidebar-nav-item-active: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(16% * var(--dsh-aqua-frost, 1)), transparent);
+  --dsw-specific-sidebar-nav-item-active-accent: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(22% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 [data-dsh-aqua] body [role='dialog']:not([class*='backdrop'])::before {
@@ -3070,12 +3070,16 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: rgba(255, 255, 255, 0.45);
+  /* The sheet reads the theme's glass channel, like every other pane. It used to
+     be a literal white, so a crimson preset left this one plate white — the page
+     behind it themed and the sheet over it not. The alpha stays the sheet's own:
+     a plate covers content and needs to be denser than a card beside it. */
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 45%, transparent);
   backdrop-filter: blur(50px);
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop'])::before {
-  background: rgba(17, 26, 39, 0.55);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) 55%, transparent);
 }
 
 /* ---------- Scrollbars: a pane of the glass, not a control laid on top.
@@ -5072,6 +5076,27 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-aqua] [data-dsh-aqua-region='env'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
   font-weight: var(--dsh-aqua-wh-env, var(--dsh-aqua-weight-heading, 600));
+}
+
+/* The sheets: their own ink and weights, because a plate over a dim is read in a
+   different light from the column behind it. Keyed off the same region attribute
+   the press uses, so one hook covers both effects. */
+[data-dsh-aqua] [data-dsh-aqua-region='dialog'] {
+  font-weight: var(--dsh-aqua-wb-dialog, var(--dsh-aqua-weight-body, 400));
+  color: var(--dsh-aqua-ink-dialog, inherit);
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='dialog'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-dialog, var(--dsh-aqua-weight-heading, 600));
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='viewer'] {
+  font-weight: var(--dsh-aqua-wb-viewer, var(--dsh-aqua-weight-body, 400));
+  color: var(--dsh-aqua-ink-viewer, inherit);
+}
+
+[data-dsh-aqua] [data-dsh-aqua-region='viewer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
+  font-weight: var(--dsh-aqua-wh-viewer, var(--dsh-aqua-weight-heading, 600));
 }
 
 /* ---------- The conversation's own ink.

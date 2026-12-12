@@ -92,6 +92,9 @@ export type PaneId =
   // The map's five regions. Each is its own pane, so a row of text does not have
   // to name which pane of the window it means.
   | 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env'
+  // The glass sheets: their own panes, so a plate can be given a gentler gesture
+  // than the column beside it without moving that column.
+  | 'dialog' | 'viewer'
   // The backdrop library: not a region of the window, but it is shown in the same
   // rail and has to remember being open the same way.
   | 'library'
@@ -112,7 +115,8 @@ export function loadPaneOpen(): PaneId | null {
   const raw = read(KEY_PANE)
   const known: readonly string[] = [
     'whale', 'critters', 'mesh', 'spotlight', 'press',
-    'sidebar', 'rightbar', 'composer', 'header', 'env', 'library', 'session',
+    'sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer',
+    'library', 'session',
     ...INK_REGIONS.map(id => `ink:${id}`),
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null

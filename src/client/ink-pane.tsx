@@ -14,7 +14,7 @@
 import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
-import { REGION_WEIGHT_STOPS } from './text-tuning.ts'
+import { REGION_WEIGHT_STOPS, TEXT_DEFAULTS } from './text-tuning.ts'
 import type { InkRegion, RegionWeight } from './text-tuning.ts'
 import { channelOn } from './theme-preset.ts'
 import { SideSheet } from './side-sheet.tsx'
@@ -58,7 +58,8 @@ export function InkPane(props: InkPaneProps): ReactElement {
     setRegionWeight, setRegionInk, setThemeChannel, setThemeRegion,
   } = props
   const dark = useStore(s => s.dark)
-  const record = useStore(s => s.text.regions[id])
+  // Same fallback as the press pane: a region this build added has no stored record.
+  const record = useStore(s => s.text.regions[id]) ?? TEXT_DEFAULTS.regions[id]
   const theme = useStore(s => s.theme)
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   // Two flags, and both are the theme page's own: the ink channel decides whether any

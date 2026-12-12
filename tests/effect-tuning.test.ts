@@ -261,7 +261,9 @@ describe('every pane of the map can be switched off on its own', () => {
     const regions = readFileSync(resolve(process.cwd(), 'src/client/region-tuning.ts'), 'utf8')
     expect(regions).toContain('enabled: boolean')
     expect(regions).toContain('enabled: record.enabled !== false')
-    expect(sections).toContain('regions[id].enabled === false')
+    // Optional chaining: a region this build added has no stored record yet, and a
+    // plain read threw through undefined the first time the map opened.
+    expect(sections).toContain('regions[id]?.enabled === false')
   })
 
   it('writes a zero tip instead of a second flag', () => {

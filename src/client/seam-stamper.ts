@@ -112,10 +112,17 @@ const SEAMS: readonly Seam[] = [
   // but the dim; washing it with the sheet fill painted the whole window. The
   // pane the pointer should answer is the picture inside it, stamped below.
   { attribute: 'data-dsh-aqua-spot', selector: 'body > [role="dialog"]:not([class*="backdrop"]), body > [data-document-portal] > [role="presentation"] > [role="dialog"]:not([class*="backdrop"]), body > [role="presentation"] > [role="dialog"]:not([class*="backdrop"])' },
+  // The sheets are one region of their own. Every dialog plate used to read the
+  // global pair, so tuning the rail's angle silently moved the settings sheet too,
+  // and there was no way to give a plate a gentler gesture than a full-height
+  // column — which is what a centred plate needs, since it floats over a dim with
+  // margin on every side.
+  { attribute: 'data-dsh-aqua-region', selector: 'body > [role="dialog"]:not([class*="backdrop"]), body > [data-document-portal] > [role="presentation"] > [role="dialog"]:not([class*="backdrop"]), body > [role="presentation"] > [role="dialog"]:not([class*="backdrop"])', value: 'dialog' },
   // The image viewer's picture: the surface the pointer should answer in that
   // layer. Scoped through the backdrop's own class so a settings dialog that
   // happens to contain an image is never picked up.
   { attribute: 'data-dsh-aqua-spot', selector: '[class*="backdrop"] img', first: true },
+  { attribute: 'data-dsh-aqua-region', selector: '[class*="backdrop"] img', first: true, value: 'viewer' },
   { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-surface]' },
   // The glass theme's own page: its head card and each section card are glass,
   // so they answer the pointer like every other pane. Marked by the page's own

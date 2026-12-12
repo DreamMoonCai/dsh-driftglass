@@ -15,11 +15,11 @@
 import type { EffectScheme } from './effect-tuning.ts'
 
 /** The panes that take the press, in the order the map draws them. */
-export type PressRegion = 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env'
+export type PressRegion = 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env' | 'dialog' | 'viewer'
 
 /** Every region id, in the order the map lists them. */
 export const REGION_IDS: readonly PressRegion[] = [
-  'sidebar', 'rightbar', 'composer', 'header', 'env',
+  'sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer',
 ]
 
 /**
@@ -55,6 +55,14 @@ export const REGION_DEFAULTS: Readonly<Record<PressRegion, RegionTuning>> = {
   composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
   header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
   env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  // The sheets are their own region: a dialog plate is a third the width of the
+  // window and floats over a dim, so the angle that reads on the rail throws its
+  // corners much further than the margin it has.
+  dialog: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
+  // The image viewer's picture, not its mask: the mask IS the viewport, so it is
+  // never pressable (see `tiltable`), and the picture is the pane the pointer
+  // answers.
+  viewer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
 }
 
 /** Range of the tip knob, degrees. */

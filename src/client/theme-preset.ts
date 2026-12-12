@@ -307,6 +307,8 @@ export const THEME_DEFAULTS: ThemeSettings = {
     composer: true,
     header: true,
     env: true,
+    dialog: true,
+    viewer: true,
   },
 }
 

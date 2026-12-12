@@ -239,8 +239,10 @@ describe('the selected nav row out-reads the idle one', () => {
 
   it('separates the row by brightness, not by a hue', () => {
     const body = currentBody()
-    // A white pane one step above the sheet.
-    expect(body).toMatch(/background:\s*color-mix\(in srgb, rgb\(255 255 255\) calc\(\d+%/)
+    // A pane one step above the sheet. Its colour is the theme glass with white as
+    // the fallback: a literal white here left the selected row unthemed while the
+    // plate under it took the preset.
+    expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(255 255 255\)\) calc\(\d+%/)
     // No brand blue anywhere in the recipe: the skin has no tinted selection.
     expect(body).not.toMatch(/rgb\(63 118 216\)/)
   })

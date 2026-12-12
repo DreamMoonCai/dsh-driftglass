@@ -455,7 +455,7 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
   // still there in the window, and a map missing it would stop matching the window.
   // `=== false` rather than a plain `!`: a record stored before this flag existed
   // has no `enabled` at all, and it must come back switched on.
-  const offRegions = REGION_IDS.filter(id => regions[id].enabled === false)
+  const offRegions = REGION_IDS.filter(id => regions[id]?.enabled === false)
 
   return (
     <>

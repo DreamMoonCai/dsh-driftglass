@@ -174,6 +174,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         composer: REGION_DEFAULTS.composer,
         header: REGION_DEFAULTS.header,
         env: REGION_DEFAULTS.env,
+        dialog: REGION_DEFAULTS.dialog,
+        viewer: REGION_DEFAULTS.viewer,
       },
       tuning: {
         critters: EFFECT_DEFAULTS.critters,

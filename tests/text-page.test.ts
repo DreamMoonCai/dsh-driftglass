@@ -134,8 +134,9 @@ describe('the region weights', () => {
   })
 
   it('covers every region the window has', () => {
-    // The same five panes the press map draws, in the same order.
-    expect(INK_REGIONS).toEqual(['sidebar', 'rightbar', 'composer', 'header', 'env'])
+    // The same panes the press map draws, in the same order — including the two
+    // sheets, which are panes of the window too even though they open over it.
+    expect(INK_REGIONS).toEqual(['sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer'])
     for (const id of INK_REGIONS) {
       expect(css).toContain(`[data-dsh-aqua-region='${id}']`)
       expect(css).toContain(`var(--dsh-aqua-ink-${id}, inherit)`)

@@ -109,6 +109,30 @@ const BLOCKS: readonly RegionBlock[] = [
       </>
     ),
   },
+  // The two sheets. They are not part of the window's grid — they open OVER it —
+  // so they are drawn where they land: a plate across the conversation, and the
+  // picture the viewer puts on top of everything. Without them the map had no way
+  // into the two panes a reader most often wants gentler than the rest: a centred
+  // plate floats over a dim and has margin on every side, the rail does not.
+  {
+    id: 'dialog',
+    box: { left: 24, top: 26, width: 30, height: 28 },
+    inside: (
+      <>
+        <span className={css.uiMapSheetTitle} />
+        <Rows count={3} width={80} />
+      </>
+    ),
+  },
+  {
+    id: 'viewer',
+    box: { left: 56, top: 44, width: 20, height: 30 },
+    inside: (
+      <>
+        <span className={css.uiMapViewerPlate} />
+      </>
+    ),
+  },
 ]
 
 /**
