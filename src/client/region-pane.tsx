@@ -202,31 +202,27 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
               onChange={(value) => { setRegionStrength(id, value, scheme) }}
             />
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
+            {/* Inside 自定义 with the two knobs, because it is one of this pane's own
+                answers: a pane that follows the global pair or the shipped preset takes
+                that source's behaviour whole, and the sharp switch rides with it. */}
+            <div className={css.rowHead}>
+              <span className={css.rowText}>
+                <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
+                <span className={css.sectionHint}>{t('aqua.pressSharpHint')}</span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={region.sharp !== false}
+                aria-label={t('aqua.pressSharp')}
+                className={region.sharp === false ? css.switch : `${css.switch} ${css.switchOn}`}
+                onClick={() => { setRegionSharp(id, region.sharp === false) }}
+              >
+                <span className={css.switchKnob} />
+              </button>
+            </div>
           </section>
         )}
-
-        {/* The sharp switch is not under `custom`: it is not a number, so it does not
-            depend on where the angle comes from. It is off only for a pane whose answer
-            is "no", and it applies while the pane is pressed whichever source the angle
-            reads. */}
-        <section className={css.paneCard} data-dsh-theme-card>
-          <div className={css.rowHead}>
-            <span className={css.rowText}>
-              <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
-              <span className={css.sectionHint}>{t('aqua.pressSharpHint')}</span>
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={region.sharp !== false}
-              aria-label={t('aqua.pressSharp')}
-              className={region.sharp === false ? css.switch : `${css.switch} ${css.switchOn}`}
-              onClick={() => { setRegionSharp(id, region.sharp === false) }}
-            >
-              <span className={css.switchKnob} />
-            </button>
-          </div>
-        </section>
       </div>
     </SideSheet>
   )

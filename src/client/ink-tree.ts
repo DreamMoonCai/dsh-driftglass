@@ -32,11 +32,17 @@
  */
 import type { EffectScheme } from './effect-tuning.ts'
 
-/** The text roles a layer can recolour. */
-export type InkRole = 'body' | 'hint' | 'caption'
+/**
+ * The text roles a layer can recolour.
+ *
+ * Four, not three, because a heading is not a bold body: it is a different size at a
+ * different weight, and the page already offered a separate 「标题粗细」 knob that had no
+ * role to attach to. Listing it here is what makes that knob belong to something.
+ */
+export type InkRole = 'heading' | 'body' | 'hint' | 'caption'
 
-/** Every role, in the order the editors list them. */
-export const INK_ROLE_IDS: readonly InkRole[] = ['body', 'hint', 'caption']
+/** Every role, in the order the editors list them: largest first. */
+export const INK_ROLE_IDS: readonly InkRole[] = ['heading', 'body', 'hint', 'caption']
 
 /** The layers, outermost first. */
 export type InkLayer = 'window' | 'session' | 'sidebar' | 'rightbar'
@@ -88,6 +94,15 @@ export interface RoleInk {
   family: string
   /** The weight, when the mode is `custom`; 0 means the palette's own. */
   weight: number
+  /**
+   * The size in px, when the mode is `custom`; 0 means the palette's own.
+   *
+   * A size is what makes a heading a heading, and it is the one part of the type that
+   * used to live on a page of its own: a single 字号 knob for the whole document, which
+   * could not make a heading larger than the prose it led. It belongs here, with the
+   * face and the weight, on the role that actually uses it.
+   */
+  size: number
 }
 
 /** One layer: three roles, each with its own source. */
@@ -98,8 +113,8 @@ export function layerInkDefaults(layer: InkLayer): LayerInk {
   // The window layer has no parent, so its default is the theme rather than an
   // inheritance that would resolve to nothing.
   const mode: InkMode = INK_LAYER_PARENT[layer] === null ? 'preset' : 'inherit'
-  const role = (): RoleInk => ({ mode, light: '', dark: '', family: '', weight: 0 })
-  return { body: role(), hint: role(), caption: role() }
+  const role = (): RoleInk => ({ mode, light: '', dark: '', family: '', weight: 0, size: 0 })
+  return { heading: role(), body: role(), hint: role(), caption: role() }
 }
 
 /** Every layer at its shipped setting. */
@@ -115,6 +130,16 @@ const COLOUR = /^#[0-9a-fA-F]{6}$/
 
 /** The weights a role may be set to. 0 is not one of them: it means "follow". */
 export const WEIGHTS: readonly number[] = [300, 400, 500, 600, 700, 800]
+
+/**
+ * The sizes a role may be set to, in px, with the shipped step.
+ *
+ * The range is the union of what the host allows its own text (10–22), its code (10–16)
+ * and its terminal (10–20), plus the two steps a heading needs above the body. A single
+ * role-sized knob has to cover all of them, so the range is the union rather than one
+ * host spec.
+ */
+export const SIZE_RANGE: readonly number[] = Array.from({ length: 13 }, (_, index) => 10 + index)
 
 /**
  * Read one stored layer, clamped and defaulted.
@@ -146,9 +171,15 @@ export function normaliseLayerInk(layer: InkLayer, stored: unknown): LayerInk {
       dark: colour(raw.dark),
       family: typeof raw.family === 'string' ? raw.family : '',
       weight: WEIGHTS.includes(Number(raw.weight)) ? Number(raw.weight) : 0,
+      size: SIZE_RANGE.includes(Number(raw.size)) ? Number(raw.size) : 0,
     }
   }
-  return { body: role('body'), hint: role('hint'), caption: role('caption') }
+  return {
+    heading: role('heading'),
+    body: role('body'),
+    hint: role('hint'),
+    caption: role('caption'),
+  }
 }
 
 /** Every layer, read from storage in one pass. */
@@ -188,17 +219,17 @@ export function resolveLayerFace(
   layers: Record<InkLayer, LayerInk>,
   layer: InkLayer,
   role: InkRole,
-): { family: string; weight: number } {
+): { family: string; weight: number; size: number } {
   let current: InkLayer | null = layer
   for (let depth = 0; depth < INK_LAYER_IDS.length && current !== null; depth += 1) {
     const ink = layers[current]?.[role]
-    if (ink === undefined) return { family: '', weight: 0 }
-    if (ink.mode === 'custom') return { family: ink.family, weight: ink.weight }
+    if (ink === undefined) return { family: '', weight: 0, size: 0 }
+    if (ink.mode === 'custom') return { family: ink.family, weight: ink.weight, size: ink.size }
     // `preset` means the theme's own type, which is the palette's: nothing to write.
-    if (ink.mode === 'preset') return { family: '', weight: 0 }
+    if (ink.mode === 'preset') return { family: '', weight: 0, size: 0 }
     current = INK_LAYER_PARENT[current]
   }
-  return { family: '', weight: 0 }
+  return { family: '', weight: 0, size: 0 }
 }
 
 export function resolveLayerInk(
@@ -258,6 +289,7 @@ export const INK_LAYER_HINT: Readonly<Record<InkLayer, string>> = {
 
 /** The role names, as locale keys. */
 export const INK_ROLE_LABEL: Readonly<Record<InkRole, string>> = {
+  heading: 'aqua.inkRoleHeading',
   body: 'aqua.inkRoleBody',
   hint: 'aqua.inkRoleHint',
   caption: 'aqua.inkRoleCaption',
@@ -265,6 +297,7 @@ export const INK_ROLE_LABEL: Readonly<Record<InkRole, string>> = {
 
 /** One line under each role, as locale keys. */
 export const INK_ROLE_HINT: Readonly<Record<InkRole, string>> = {
+  heading: 'aqua.inkRoleHeadingHint',
   body: 'aqua.inkRoleBodyHint',
   hint: 'aqua.inkRoleHintHint',
   caption: 'aqua.inkRoleCaptionHint',
@@ -325,4 +358,14 @@ export function layerFaceProperty(layer: InkLayer, role: InkRole): string {
  */
 export function layerWeightProperty(layer: InkLayer, role: InkRole): string {
   return `--dsh-aqua-font-weight-${layer}-${role}`
+}
+
+/**
+ * Which custom property carries one role's size.
+ * @param layer - which layer.
+ * @param role - which role.
+ * @returns the property name.
+ */
+export function layerSizeProperty(layer: InkLayer, role: InkRole): string {
+  return `--dsh-aqua-font-size-${layer}-${role}`
 }

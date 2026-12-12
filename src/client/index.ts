@@ -250,8 +250,8 @@ export function apply(ctx: ClientContext): void {
         layer.setLayerInkColour(layerId, role, value, scheme)
         sync()
       },
-      setLayerInkFace: (layerId, role, family, weight) => {
-        layer.setLayerInkFace(layerId, role, family, weight)
+      setLayerInkFace: (layerId, role, family, weight, size) => {
+        layer.setLayerInkFace(layerId, role, family, weight, size)
         sync()
       },
       setLineHeight: (value) => {

@@ -107,26 +107,31 @@ function state() {
       hintFamily: '',
       regions: {
         sidebar: { body: 0, heading: 0, roles: {
+            heading: { mode: 'inherit', light: '', dark: '' },
             body: { mode: 'inherit', light: '', dark: '' },
             hint: { mode: 'inherit', light: '', dark: '' },
             caption: { mode: 'inherit', light: '', dark: '' },
           } },
         rightbar: { body: 0, heading: 0, roles: {
+            heading: { mode: 'inherit', light: '', dark: '' },
             body: { mode: 'inherit', light: '', dark: '' },
             hint: { mode: 'inherit', light: '', dark: '' },
             caption: { mode: 'inherit', light: '', dark: '' },
           } },
         composer: { body: 0, heading: 0, roles: {
+            heading: { mode: 'inherit', light: '', dark: '' },
             body: { mode: 'inherit', light: '', dark: '' },
             hint: { mode: 'inherit', light: '', dark: '' },
             caption: { mode: 'inherit', light: '', dark: '' },
           } },
         header: { body: 0, heading: 0, roles: {
+            heading: { mode: 'inherit', light: '', dark: '' },
             body: { mode: 'inherit', light: '', dark: '' },
             hint: { mode: 'inherit', light: '', dark: '' },
             caption: { mode: 'inherit', light: '', dark: '' },
           } },
         env: { body: 0, heading: 0, roles: {
+            heading: { mode: 'inherit', light: '', dark: '' },
             body: { mode: 'inherit', light: '', dark: '' },
             hint: { mode: 'inherit', light: '', dark: '' },
             caption: { mode: 'inherit', light: '', dark: '' },
@@ -135,22 +140,26 @@ function state() {
       lineHeight: 1.5,
       layers: {
         window: {
+          heading: { mode: 'preset', light: '', dark: '' },
           body: { mode: 'preset', light: '', dark: '' },
           hint: { mode: 'preset', light: '', dark: '' },
           caption: { mode: 'preset', light: '', dark: '' },
         },
         session: {
-          body: { mode: 'inherit', light: '', dark: '' },
+          heading: { mode: 'inherit', light: '', dark: '' },
+            body: { mode: 'inherit', light: '', dark: '' },
           hint: { mode: 'inherit', light: '', dark: '' },
           caption: { mode: 'inherit', light: '', dark: '' },
         },
         sidebar: {
-          body: { mode: 'inherit', light: '', dark: '' },
+          heading: { mode: 'inherit', light: '', dark: '' },
+            body: { mode: 'inherit', light: '', dark: '' },
           hint: { mode: 'inherit', light: '', dark: '' },
           caption: { mode: 'inherit', light: '', dark: '' },
         },
         rightbar: {
-          body: { mode: 'inherit', light: '', dark: '' },
+          heading: { mode: 'inherit', light: '', dark: '' },
+            body: { mode: 'inherit', light: '', dark: '' },
           hint: { mode: 'inherit', light: '', dark: '' },
           caption: { mode: 'inherit', light: '', dark: '' },
         },
@@ -284,7 +293,9 @@ describe('the pane holds the whale customizations', () => {
     // dark row in dark mode, whichever is actually painting the page.
     const { setWhaleInkColour } = renderPage({ whaleInk: 'custom', dark: true })
     openPane()
-    expect(screen.queryByLabelText(zh['aqua.whaleInkLight'])).toBeNull()
+    // Both labels are '颜色' now: the light/dark prefix was dropped so the row says
+    // what it sets rather than which scheme is on. One row is still all that renders.
+    expect(screen.queryAllByLabelText(zh['aqua.whaleInkDark'])).toHaveLength(1)
     fireEvent.change(screen.getByLabelText(zh['aqua.whaleInkDark']), { target: { value: '#112233' } })
     expect(setWhaleInkColour).toHaveBeenCalledWith('#112233', 'dark')
   })

@@ -130,9 +130,11 @@ describe('the page', () => {
     expect(textPage).toContain('<FontSections {...props} />')
   })
 
-  it('calls the host for sizes and this plugin for weights', () => {
-    expect(page).toContain('setFontSize(role, value)')
-    expect(page).toContain('setWeight(role, clampWeight(value, spec), scheme)')
+  it('keeps the size and weight cards off this page', () => {
+    // Every size and every weight is a field of a text role's own card on the ink page.
+    // A second copy here could show a number the stylesheet never reads.
+    expect(page).not.toContain('setFontSize(role, value)')
+    expect(page).not.toContain('setWeight(role, clampWeight(value, spec), scheme)')
     expect(page).toContain('setHintOpacity(value, scheme)')
   })
 

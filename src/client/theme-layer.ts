@@ -89,7 +89,9 @@ import {
   PANE_LAYER,
   layerFaceProperty,
   layerInkProperty,
+  layerSizeProperty,
   layerWeightProperty,
+  SIZE_RANGE,
   normaliseLayers,
   resolveLayerFace,
   resolveLayerInk,
@@ -124,6 +126,10 @@ const OVERRIDE_SOURCE = 'dsh-driftglass'
  * window layer says 跟随预设.
  */
 const ROLE_CHANNEL: Readonly<Record<InkRole, ThemeChannel>> = {
+  // A heading is drawn from the same body ink as the prose: a preset has no separate
+  // heading channel, and pointing this at the secondary label would hand a reader a
+  // heading colour they never chose.
+  heading: 'ink',
   body: 'ink',
   hint: 'inkTertiary',
   caption: 'inkCaption',
@@ -709,6 +715,7 @@ function readText(): TextSettings {
         dark: ink(legacy.chatInkDark, TEXT_DEFAULTS.layers.session.body.dark),
         family: '',
         weight: 0,
+        size: 0,
       }
     }
     const carried: ReadonlyArray<[InkRole, Partial<Record<EffectScheme, unknown>>]> = [
@@ -719,7 +726,7 @@ function readText(): TextSettings {
       const light = keep(source.light)
       const dark = keep(source.dark)
       if (light === '' && dark === '') continue
-      layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0 }
+      layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0 }
     }
   }
   return {
@@ -1939,16 +1946,18 @@ export class AquaLayer {
    * @param role - which text role.
    * @param family - a font stack, or '' for the palette's.
    * @param weight - a weight stop, or 0 for the palette's.
+   * @param size - a size in px, or 0 for the palette's.
    */
-  setLayerInkFace(layer: InkLayer, role: InkRole, family: string, weight: number): void {
+  setLayerInkFace(layer: InkLayer, role: InkRole, family: string, weight: number, size: number): void {
     const current = this.settings.text.layers[layer][role]
     const nextWeight = WEIGHTS.includes(weight) ? weight : 0
-    if (current.family === family && current.weight === nextWeight) return
+    const nextSize = SIZE_RANGE.includes(size) ? size : 0
+    if (current.family === family && current.weight === nextWeight && current.size === nextSize) return
     const layers = {
       ...this.settings.text.layers,
       [layer]: {
         ...this.settings.text.layers[layer],
-        [role]: { ...current, mode: 'custom' as const, family, weight: nextWeight },
+        [role]: { ...current, mode: 'custom' as const, family, weight: nextWeight, size: nextSize },
       },
     }
     this.commitLayers(layers)
@@ -2694,6 +2703,9 @@ export class AquaLayer {
         const weightName = layerWeightProperty(layer, role)
         if (face.weight > 0) style.setProperty(weightName, String(face.weight))
         else style.removeProperty(weightName)
+        const sizeName = layerSizeProperty(layer, role)
+        if (face.size > 0) style.setProperty(sizeName, `${face.size}px`)
+        else style.removeProperty(sizeName)
       }
       if (role !== 'body') {
         document.documentElement.toggleAttribute(`data-dsh-aqua-ink-${role}`, painted)

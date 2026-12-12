@@ -45,7 +45,7 @@ describe('the tree', () => {
     // The window's `inherit` is rejected by the normaliser, so its editor offers two.
     // The list itself is the same for everyone; the pane filters it.
     expect(INK_MODE_IDS).toEqual(['inherit', 'preset', 'custom'])
-    expect(INK_ROLE_IDS).toEqual(['body', 'hint', 'caption'])
+    expect(INK_ROLE_IDS).toEqual(['heading', 'body', 'hint', 'caption'])
   })
 
   it('starts every child following the window and the window on the preset', () => {
@@ -67,7 +67,7 @@ describe('reading a stored layer', () => {
     // A role carries a face and a weight as well as a colour: the two it does not have
     // come back as the palette's ('' and 0), which is what their absence means.
     expect(partial.body).toEqual({
-      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0,
+      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0, size: 0,
     })
     expect(partial.hint).toEqual(INK_LAYERS_DEFAULTS.sidebar.hint)
   })

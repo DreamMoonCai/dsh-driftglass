@@ -78,7 +78,7 @@ const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
  * @returns the cards.
  */
 export function FontSections(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setFontSize, setFontPick, setWeight, setHintOpacity } = props
+  const { t, useStore, setFontPick, setHintOpacity } = props
   const fonts = useStore(s => s.fonts)
   const fontSizes = useStore(s => s.fontSizes)
   const typography = useStore(s => s.typography)
@@ -140,8 +140,8 @@ export function FontSections(props: AquaPageComponentProps): ReactElement {
     <>
       <section className={css.section} data-dsh-theme-card>
         <div className={css.sectionTitle}>{t('aqua.fontFamilies')}</div>
-        <div className={css.sectionHint}>{t('aqua.fontFamiliesHint')}</div>
-        {FONT_ROLES.map(role => {
+        <div className={css.sectionHint}>{t('aqua.fontFamiliesHintCode')}</div>
+        {FONT_ROLES.filter(role => role !== 'text').map(role => {
           const options = [
             ...presetsFor(role).map(preset => ({ id: preset.id, label: preset.label, source: preset.source })),
             ...imported.map(font => ({ id: `imported:${font.id}`, label: font.family, source: 'imported' })),
@@ -207,45 +207,12 @@ export function FontSections(props: AquaPageComponentProps): ReactElement {
         )}
       </section>
 
+      {/* The 字号 and 字重 cards are gone: a size, a weight and a face are fields of each
+          text role's own card on the ink page, and a second copy here is a page that can
+          show a value while the stylesheet paints another. What remains is the one knob
+          that belongs to no single role: how strongly the explanatory copy is dimmed. */}
       <section className={css.section} data-dsh-theme-card>
-        <div className={css.sectionTitle}>{t('aqua.fontSizes')}</div>
-        <div className={css.sectionHint}>{t('aqua.fontSizesHint')}</div>
-        {FONT_ROLES.map(role => {
-          const spec = FONT_SIZE_SPECS[role]
-          return (
-            <Knob
-              key={role}
-              label={t(SIZE_COPY[role])}
-              value={fontSizes[role]}
-              min={spec.min}
-              max={spec.max}
-              step={1}
-              unit="px"
-              onChange={(value) => { setFontSize(role, value) }}
-            />
-          )
-        })}
-      </section>
-
-      <section className={css.section} data-dsh-theme-card>
-        <div className={css.sectionTitle}>{t('aqua.weights')}</div>
-        <div className={css.sectionHint}>{t('aqua.weightsHint')}</div>
-        {WEIGHT_ROLES.map(role => {
-          const spec = WEIGHT_SPECS[role]
-          return (
-            <StopKnob
-              key={role}
-              label={t(WEIGHT_COPY[role])}
-              value={typography.weight[role][scheme]}
-              min={spec.min}
-              max={spec.max}
-              step={spec.step}
-              unit=""
-              stops={weightStops(spec)}
-              onChange={(value) => { setWeight(role, clampWeight(value, spec), scheme) }}
-            />
-          )
-        })}
+        <div className={css.sectionTitle}>{t('aqua.hintOpacity')}</div>
         <Knob
           label={t('aqua.hintOpacity')}
           value={typography.hintOpacity[scheme]}

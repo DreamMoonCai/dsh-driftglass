@@ -83,9 +83,10 @@ export const REGION_WEIGHT_DEFAULTS: RegionWeight = {
   body: 0,
   heading: 0,
   roles: {
-    body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
-    hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
-    caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
+    heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+    body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+    hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+    caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
   },
 }
 
@@ -120,9 +121,15 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
       dark: colour(slot.dark),
       family: typeof slot.family === 'string' ? slot.family : '',
       weight: REGION_WEIGHT_STOPS.includes(Number(slot.weight)) ? Number(slot.weight) : 0,
+      size: Number.isInteger(Number(slot.size)) ? Number(slot.size) : 0,
     }
   }
-  const roles: Record<InkRole, RoleInk> = { body: role('body'), hint: role('hint'), caption: role('caption') }
+  const roles: Record<InkRole, RoleInk> = {
+    heading: role('heading'),
+    body: role('body'),
+    hint: role('hint'),
+    caption: role('caption'),
+  }
   // A pane coloured before the three-role shape existed had one colour, and it was its
   // prose: carry it into the body role so nobody's rail goes back to the palette.
   const legacy = record.ink
@@ -130,7 +137,7 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
     const light = colour(legacy.light)
     const dark = colour(legacy.dark)
     if (light !== '' || dark !== '') {
-      roles.body = { mode: 'custom', light, dark, family: '', weight: 0 }
+      roles.body = { mode: 'custom', light, dark, family: '', weight: 0, size: 0 }
     }
   }
   return { body: stop(record.body), heading: stop(record.heading), roles }
@@ -222,9 +229,10 @@ function freshRegion(): RegionWeight {
     body: 0,
     heading: 0,
     roles: {
-      body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
-      hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
-      caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0 },
+      heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+      body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+      hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
+      caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 },
     },
   }
 }

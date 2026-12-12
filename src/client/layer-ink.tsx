@@ -22,6 +22,7 @@ import {
   INK_ROLE_HINT,
   INK_ROLE_IDS,
   INK_ROLE_LABEL,
+  SIZE_RANGE,
   WEIGHTS,
   type InkLayer,
   type InkMode,
@@ -128,6 +129,7 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
                   <span className={css.choiceIcon}>{MODE_ICON[mode]()}</span>
                   <span className={css.choiceText}>
                     <span className={css.choiceTitle}>{t(INK_MODE_LABEL[mode] as AquaLocaleKey)}</span>
+                    <span className={css.choiceDesc}>{t(INK_MODE_HINT[mode] as AquaLocaleKey)}</span>
                   </span>
                   {chosen === mode && <span className={css.choiceMark}><TickIcon /></span>}
                 </button>
@@ -154,7 +156,7 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
                     className={css.fontSelect}
                     aria-label={`${t(INK_ROLE_LABEL[role] as AquaLocaleKey)} ${t('aqua.inkFace')}`}
                     value={record.family}
-                    onChange={(event) => { setLayerInkFace(layer, role, event.target.value, record.weight) }}
+                    onChange={(event) => { setLayerInkFace(layer, role, event.target.value, record.weight, record.size) }}
                   >
                     {/* '' is "keep the palette's face", and it is why this list starts
                         with a value no preset can carry. */}
@@ -170,13 +172,29 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
                     className={css.fontSelect}
                     aria-label={`${t(INK_ROLE_LABEL[role] as AquaLocaleKey)} ${t('aqua.inkWeight')}`}
                     value={record.weight}
-                    onChange={(event) => { setLayerInkFace(layer, role, record.family, Number(event.target.value)) }}
+                    onChange={(event) => { setLayerInkFace(layer, role, record.family, Number(event.target.value), record.size) }}
                   >
                     {/* 0 is a real value: it means "keep the palette's weight", and the
                         stylesheet reads it by the absence of the property. */}
                     <option value={0}>{t('aqua.inkWeightPalette')}</option>
                     {WEIGHTS.map(weight => (
                       <option key={weight} value={weight}>{weight}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className={css.inkRow}>
+                  <span className={css.inkLabel}>{t('aqua.inkSize')}</span>
+                  <select
+                    className={css.fontSelect}
+                    aria-label={`${t(INK_ROLE_LABEL[role] as AquaLocaleKey)} ${t('aqua.inkSize')}`}
+                    value={record.size}
+                    onChange={(event) => { setLayerInkFace(layer, role, record.family, record.weight, Number(event.target.value)) }}
+                  >
+                    {/* 0 means "keep the palette's size", the same convention the weight
+                        uses, and the stylesheet reads it by the absence of the property. */}
+                    <option value={0}>{t('aqua.inkSizePalette')}</option>
+                    {SIZE_RANGE.map(size => (
+                      <option key={size} value={size}>{`${size}px`}</option>
                     ))}
                   </select>
                 </label>

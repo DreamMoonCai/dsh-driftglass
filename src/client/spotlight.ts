@@ -89,14 +89,21 @@ interface PressTuning {
 const REGION_ATTR = 'data-dsh-aqua-region'
 
 /**
- * Set on the pane whose glyph halo the press is dropping.
+ * Set on `<html>` for the length of a press whose pane asked for sharp glyphs.
  *
- * The stylesheet keys the rule off this attribute rather than off a document flag,
- * because the answer belongs to one pane: whether a soft glyph edge shows depends on
- * what that pane holds. Writing it is the same gesture as writing the transform, so the
- * two are cleared together.
+ * The halo lives on the transcript's scroll body, and the scroll body is not inside the
+ * panes that get pressed — the composer and the title row are its siblings. So a property
+ * written on the pressed pane has no path down to the glyphs, which is why the switch did
+ * nothing even after it was wired. The reach has to be the document; what stays per pane
+ * is the ANSWER, because each pane's card owns the `sharp` flag and the controller reads
+ * that flag when the press starts.
  */
 const SHARP_ATTR = 'data-dsh-aqua-sharp'
+
+/** Write, or drop, the document-level sharp flag. */
+function applySharp(on: boolean): void {
+  document.documentElement.toggleAttribute(SHARP_ATTR, on)
+}
 
 /**
  * Read the press tuning for one pane.
@@ -421,9 +428,8 @@ const glowFade = new WeakMap<HTMLElement, number>()
       spot.style.removeProperty('transform')
       spot.style.removeProperty('transform-origin')
       // The halo comes back with the geometry, in the same frame the transform is
-      // dropped: leaving it off would keep the pane's text drawn without it until the
-      // next press.
-      spot.removeAttribute(SHARP_ATTR)
+      // dropped: leaving it off would keep the text drawn without it until the next press.
+      applySharp(false)
       void spot.offsetWidth
       spot.style.removeProperty('transition')
       // Only this pane's guests: a timer can fire while another pane has already
@@ -447,6 +453,7 @@ const GLOW_FADE_MS = 320
   /** Drop every effect this controller wrote onto a pane. */
   const clearSpot = (spot: HTMLElement): void => {
     spot.removeAttribute(ON_ATTR)
+    applySharp(false)
     if (current === spot) {
       current = null
       session = null
@@ -560,9 +567,8 @@ const GLOW_FADE_MS = 320
         spot.style.transform =
           `perspective(${TILT_PERSPECTIVE}px) rotateX(${tiltMax * -2 * dy}rad) rotateY(${tiltMax * 2 * dx}rad) scale(${1 + SCALE_GROWTH * fit})`
         // Same lifetime as the transform: the halo is dropped only while the glyphs are
-        // being re-rasterised under a rotation. `toggleAttribute` rather than set/remove
-        // so a pane that is off never keeps a stale stamp from an earlier press.
-        spot.toggleAttribute(SHARP_ATTR, tuning.sharp)
+        // being re-rasterised under a rotation.
+        applySharp(tuning.sharp)
         tilted.add(spot)
       } else if (tilted.has(spot)) {
         // Tilt toggled off mid-hover (or a guarded pane): release only
@@ -710,7 +716,16 @@ const GLOW_FADE_MS = 320
       return
     }
     const spot = closestSpot(event.target)
-    if (spot === null || session?.spot !== spot) return
+    if (session === null || session.spot !== spot) {
+      // The pointer has moved onto something that is not glass. If the lit pane's box
+      // no longer holds the pointer, the session is over — and saying so here is what
+      // keeps a slow exit from stranding the glow, because the `pointerout` path answers
+      // by element identity and a plain target never matches the lit spot.
+      if (current !== null && session !== null && !inside(session.visual, event.clientX, event.clientY)) {
+        clearSpot(current)
+      }
+      return
+    }
     paint(session, event.clientX, event.clientY)
   }
 
@@ -772,11 +787,15 @@ const GLOW_FADE_MS = 320
       return
     }
     const spot = closestSpot(event.target)
-    if (spot === null || spot !== current) return
+    // Leaving the glass does not always land on another seam element: a plain div, a
+    // scrollbar gutter or the page itself fires this with a target that matches no
+    // spot at all. Answering by identity alone dropped those events, which is why a
+    // pane could keep its last radial after the pointer had already left it.
+    if (spot !== null && spot !== current) return
     // Moving between children keeps the effects live; leaving the visible
     // glass (including into the wrapper's gutters) clears them.
     if (session !== null && inside(session.visual, event.clientX, event.clientY)) return
-    clearSpot(spot)
+    if (current !== null) clearSpot(current)
   }
 
   // The glow divs live with the panes through React re-renders; DOM/layout

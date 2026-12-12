@@ -100,7 +100,7 @@ export interface AquaPageInjected {
   /** Give one role of one layer a colour of its own. */
   setLayerInkColour: (layer: InkLayer, role: InkRole, value: string, scheme: EffectScheme) => void
   /** Give one role of one layer its own face and weight. */
-  setLayerInkFace: (layer: InkLayer, role: InkRole, family: string, weight: number) => void
+  setLayerInkFace: (layer: InkLayer, role: InkRole, family: string, weight: number, size: number) => void
   /** Choose the theme preset ('' for none). */
   setThemePreset: (id: string) => void
   /** Switch one of the preset's channels on or off. */
