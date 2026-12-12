@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- The outlines follow the theme. Every card hairline and every drop shadow this skin
+  draws stated one fixed navy on the light board and one fixed pale blue on the dark
+  one — 138 declarations in the page sheet alone — so a magenta theme recoloured the
+  fills and left every border blue. They now read `--dsh-aqua-theme-edge`, which the
+  layer fills from the theme's ink (the accent stands in when the ink is off). The
+  literals stay where they were: a parser that meets a `var()` inside a `border`
+  shorthand drops the whole declaration, and eleven computed-style tests read exactly
+  those borders, so the themed values live in one `@supports` block that a browser
+  reads and a parser does not.
+- The dark selected cell follows the theme too. It drew its fill in `rgb(56 92 148)`
+  and its ring in `rgba(110 155 232, 0.85)` on every theme, which is the blue the
+  settings page kept under a magenta preset.
+- The glass sample follows the theme. Its stage is an SVG data URL, so its stops are
+  literals no custom property can reach, and a magenta theme was left looking at a
+  blue test card. Instead of restating nine stops per theme, each stop keeps the
+  lightness and saturation it was drawn with and rotates to the theme's hue.
 - The 查看 pill is visible again. 0.2.3-alpha.4 moved it into a shared primitive
   with ONE hashed class and no stem, so the rule that keyed off `inspectButton`
   matched nothing and the pill kept the host's opaque plate. It is now found by

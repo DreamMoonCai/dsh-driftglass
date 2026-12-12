@@ -315,7 +315,7 @@
 /* Dark scheme: the pane material, not the lane. */
 :global(body[data-ds-dark-theme]) .sideSheetInner {
   border-color: rgba(148, 180, 220, 0.28);
-  background: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 10px 30px rgba(2, 6, 14, 0.45);
@@ -337,7 +337,7 @@
 
 :global(body[data-ds-dark-theme]) .paneCard {
   border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(22 33 48) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(22 33 48)) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -364,7 +364,7 @@
 }
 
 :global(body[data-ds-dark-theme]) .paneClose:hover {
-  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(40 58 84)) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* One colour row: label on the left, swatch on the right. */
@@ -423,7 +423,7 @@
 
 :global(body[data-ds-dark-theme]) .inkSwatch {
   border-color: rgba(148, 180, 220, 0.24);
-  background: color-mix(in srgb, rgb(34 48 70) calc(65% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 48 70)) calc(65% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The card header row: title on the left, actions on the right. Shared by the
@@ -468,7 +468,7 @@
 
 :global(body[data-ds-dark-theme]) .openPane:hover {
   border-color: rgba(148, 180, 220, 0.24);
-  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(40 58 84)) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* ---------- The glass recipe, shared by every card ---------- */
@@ -488,7 +488,7 @@
 :global(body[data-ds-dark-theme]) .headCard,
 :global(body[data-ds-dark-theme]) .section {
   border-color: rgba(148, 180, 220, 0.28);
-  background: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 10px 30px rgba(2, 6, 14, 0.45);
@@ -541,7 +541,7 @@
 
 :global(body[data-ds-dark-theme]) .tabs {
   border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(22 33 48) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(22 33 48)) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -581,7 +581,7 @@
 }
 
 :global(body[data-ds-dark-theme]) .tabActive {
-  background: color-mix(in srgb, rgb(60 92 140) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(60 92 140)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary, #b9d3f5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
@@ -649,7 +649,7 @@
 
 :global(body[data-ds-dark-theme]) .samplePane {
   border-color: rgba(148, 180, 220, 0.32);
-  background: color-mix(in srgb, rgb(34 38 47) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 10px 30px rgba(2, 6, 14, 0.5);
@@ -696,7 +696,7 @@
 :global(body[data-ds-dark-theme]) .choice,
 :global(body[data-ds-dark-theme]) .choiceActive {
   border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(22 33 48) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(22 33 48)) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -706,7 +706,7 @@
 }
 
 :global(body[data-ds-dark-theme]) .choice:hover {
-  background: color-mix(in srgb, rgb(34 48 70) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 48 70)) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* Selected reads as lit glass. The first version stacked `0 0 0 1px` on top of a
@@ -716,7 +716,7 @@
    the border only changes colour. */
 .choiceActive {
   border-color: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, rgb(120 175 245) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(120 175 245)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent),
@@ -724,11 +724,11 @@
 }
 
 :global(body[data-ds-dark-theme]) .choiceActive {
-  border-color: rgba(110, 155, 232, 0.85);
-  background: color-mix(in srgb, rgb(56 92 148) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(110 155 232)) 85%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(56 92 148)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 1px rgba(110, 155, 232, 0.5),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(110 155 232)) 50%, transparent),
     0 8px 22px rgba(2, 6, 14, 0.45);
 }
 
@@ -748,7 +748,7 @@
 
 :global(body[data-ds-dark-theme]) .choiceIcon {
   border-color: rgba(148, 180, 220, 0.28);
-  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(40 58 84)) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   color: var(--dsw-alias-label-primary, #b9d3f5);
 }
@@ -823,7 +823,7 @@
 :global(body[data-ds-dark-theme]) .appearance,
 :global(body[data-ds-dark-theme]) .appearanceActive {
   border-color: rgba(148, 180, 220, 0.2);
-  background: color-mix(in srgb, rgb(22 33 48) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(22 33 48)) calc(45% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -833,7 +833,7 @@
 }
 
 :global(body[data-ds-dark-theme]) .appearance:hover {
-  background: color-mix(in srgb, rgb(34 48 70) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 48 70)) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 .appearanceGlyph {
@@ -850,13 +850,13 @@
 
 :global(body[data-ds-dark-theme]) .appearanceGlyph {
   border-color: rgba(148, 180, 220, 0.28);
-  background: color-mix(in srgb, rgb(40 58 84) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(40 58 84)) calc(70% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .appearanceActive {
   border-color: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, rgb(120 175 245) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(120 175 245)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-state-business-primary);
   font-weight: 600;
   box-shadow:
@@ -866,12 +866,12 @@
 }
 
 :global(body[data-ds-dark-theme]) .appearanceActive {
-  border-color: rgba(110, 155, 232, 0.85);
-  background: color-mix(in srgb, rgb(56 92 148) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(110 155 232)) 85%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(56 92 148)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
   color: var(--dsw-alias-label-primary, #b9d3f5);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 1px rgba(110, 155, 232, 0.5),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary, rgb(110 155 232)) 50%, transparent),
     0 8px 22px rgba(2, 6, 14, 0.45);
 }
 
@@ -980,7 +980,7 @@
 
 :global(body[data-ds-dark-theme]) .pickButton {
   border-color: rgba(148, 180, 220, 0.24);
-  background: color-mix(in srgb, rgb(34 48 70) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 48 70)) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -990,7 +990,7 @@
 }
 
 :global(body[data-ds-dark-theme]) .pickButton:hover {
-  background: color-mix(in srgb, rgb(48 68 96) calc(75% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(48 68 96)) calc(75% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 .deleteButton {
@@ -1076,7 +1076,7 @@
 
 :global(body[data-ds-dark-theme]) .sliderTrack {
   border-color: rgba(148, 180, 220, 0.3);
-  background: color-mix(in srgb, rgb(12 20 33) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(12 20 33)) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 1px 2px rgba(0, 0, 0, 0.3);
@@ -1278,7 +1278,7 @@
 
 :global(body[data-ds-dark-theme]) .number {
   border-color: rgba(148, 180, 220, 0.24);
-  background: color-mix(in srgb, rgb(34 48 70) calc(65% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 48 70)) calc(65% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -1329,7 +1329,7 @@
 
 :global(body[data-ds-dark-theme]) .sampleFrame {
   color: var(--dsw-alias-label-primary, #a8cdff);
-  background: color-mix(in srgb, rgb(10 18 30) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(10 18 30)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 0 0 1px rgba(148, 180, 220, 0.14);
 }
 
@@ -1476,7 +1476,7 @@
 
 :global(body[data-ds-dark-theme]) .glowPane {
   border-color: rgba(148, 180, 220, 0.26);
-  background: color-mix(in srgb, rgb(20 30 44) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(20 30 44)) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The light itself: the same radial the controller writes, with its centre
@@ -1609,7 +1609,7 @@
 
 :global(body[data-ds-dark-theme]) .pressPane {
   border-color: rgba(148, 180, 220, 0.3);
-  background: color-mix(in srgb, rgb(26 38 56) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(26 38 56)) calc(60% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The tilt is written as `calc()` off `--press-angle`, the tip in degrees that
@@ -1661,7 +1661,7 @@
   background:
     radial-gradient(60% 70% at 18% 12%, rgba(58, 104, 172, 0.34), transparent 70%),
     radial-gradient(70% 80% at 88% 88%, rgba(38, 78, 138, 0.3), transparent 72%),
-    color-mix(in srgb, rgb(20 30 44) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(20 30 44)) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The window's own title bar, above everything: three dots and a drag strip. */
@@ -1734,13 +1734,13 @@
 
 :global(body[data-ds-dark-theme]) .uiMapSession {
   border-color: rgba(148, 180, 220, 0.22);
-  background: color-mix(in srgb, rgb(52 74 104) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(52 74 104)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
   color: color-mix(in srgb, var(--dsw-alias-label-primary, rgb(226 238 252)) 66%, transparent);
 }
 
 :global(body[data-ds-dark-theme]) .uiMapSession:hover {
   border-color: rgba(180, 210, 250, 0.5);
-  background: color-mix(in srgb, rgb(72 100 136) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(72 100 136)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 /* The transcript, between the rails and above the composer. */
@@ -1806,13 +1806,13 @@
 
 :global(body[data-ds-dark-theme]) .uiMapBlock {
   border-color: rgba(148, 180, 220, 0.26);
-  background: color-mix(in srgb, rgb(52 74 104) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(52 74 104)) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
   color: color-mix(in srgb, var(--dsw-alias-label-primary, rgb(226 238 252)) 76%, transparent);
 }
 
 :global(body[data-ds-dark-theme]) .uiMapBlock:hover {
   border-color: rgba(180, 210, 250, 0.55);
-  background: color-mix(in srgb, rgb(72 100 136) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(72 100 136)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
 :global(body[data-ds-dark-theme]) .uiMapBlockOn {
@@ -2075,7 +2075,7 @@
 
 :global(body[data-ds-dark-theme]) .footToggle {
   border-color: rgba(148, 180, 220, 0.26);
-  background: color-mix(in srgb, rgb(52 74 104) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(52 74 104)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   color: color-mix(in srgb, var(--dsw-alias-label-primary, rgb(226 238 252)) 82%, transparent);
 }
 
@@ -2101,7 +2101,7 @@
 
 :global(body[data-ds-dark-theme]) .switch {
   border-color: rgba(148, 180, 220, 0.24);
-  background: color-mix(in srgb, rgb(14 22 34) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(14 22 34)) calc(55% * var(--dsh-aqua-frost, 1)), transparent);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
@@ -2998,7 +2998,7 @@
 }
 
 :global(body[data-ds-dark-theme]) .libRemove {
-  background: color-mix(in srgb, rgb(20 26 36) 78%, transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(20 26 36)) 78%, transparent);
 }
 
 :global(body[data-ds-dark-theme]) .libAdd {
@@ -3218,4 +3218,248 @@
   border-radius: 4px;
   border: 1.5px solid var(--dsw-alias-label-tertiary);
   opacity: 0.75;
+}
+
+/* The theme's edge. Every card draws its hairline and its drop shadow in one
+   fixed navy on the light board and one fixed pale blue on the dark one, which is
+   why a magenta theme still had blue outlines. jsdom drops a whole border
+   declaration when its colour holds a var(), so the literals above stay as the
+   fallback and the themed values live here, where only a browser that can mix
+   colours reads them. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .sideSheetInner {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 30px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 16%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .sideSheetInner {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 28%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .paneCard {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 20%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .inkSwatch {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  .openPane:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 20%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .openPane:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .tabs {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 20%, transparent);
+  }
+
+  .tabActive {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 4px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 14%, transparent);
+  }
+
+  .sampleStage {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 18%, transparent);
+  }
+
+  .samplePane {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 10px 30px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 18%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .samplePane {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 32%, transparent);
+  }
+
+  .choice:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 30%, transparent);
+  }
+
+  .choiceActive {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent),
+    0 8px 22px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 16%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .choiceIcon {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 28%, transparent);
+  }
+
+  .appearance:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 30%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .appearanceGlyph {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 28%, transparent);
+  }
+
+  .appearanceActive {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent),
+    0 8px 22px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 16%, transparent);
+  }
+
+  .slotPreview {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 16%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .slotEmpty {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .pickButton {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  .pickButton:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 30%, transparent);
+  }
+
+  .sliderTrack {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 2px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 6%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .sliderTrack {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 30%, transparent);
+  }
+
+  .slider::-webkit-slider-thumb {
+    box-shadow: 0 1px 5px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 26%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 12%, transparent);
+  }
+
+  .slider::-moz-range-thumb {
+    box-shadow: 0 1px 5px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 26%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 12%, transparent);
+  }
+
+  .slider:disabled::-webkit-slider-thumb {
+    box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 12%, transparent);
+  }
+
+  .slider:disabled::-moz-range-thumb {
+    box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 12%, transparent);
+  }
+
+  .slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent),
+    0 1px 3px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 40%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .number {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  .sampleFrame {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 10%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .sampleFrame {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 14%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .glowPane {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 26%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .pressGhost {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .pressPane {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 30%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .uiMap {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 20%, transparent);
+  }
+
+  .uiMapSession:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 40%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .uiMapSession {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 22%, transparent);
+  }
+
+  .uiMapBlock:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 44%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .uiMapBlock {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 26%, transparent);
+  }
+
+  .footToggle:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 40%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .footToggle {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 26%, transparent);
+  }
+
+  .switch {
+    box-shadow: inset 0 1px 3px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 18%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .switch {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  .switchKnob {
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 35%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  :global(body[data-ds-dark-theme]) .number {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 28%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .importItem {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 22%, transparent);
+  }
+
+  .swatch:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 34%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .inkRegionBlock {
+    border-top-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 16%, transparent);
+  }
+
+  .themeCard:hover {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 34%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .channelChild {
+    border-left-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 16%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .themeCard {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .channelRow {
+    border-top-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 14%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .libCell {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 20%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .libAdd {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 24%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .libOpen {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 26%, transparent);
+  }
+
+  :global(body[data-ds-dark-theme]) .libTile {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 20%, transparent);
+  }
 }

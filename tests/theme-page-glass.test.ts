@@ -148,7 +148,10 @@ describe('the sample stage shows what the knobs do', () => {
     // (measured well, looked worse than the gradient). What ships is the
     // gradient with a low-alpha lattice under it: a 2px blur washes the lattice
     // out, a 30px blur erases it, and the picture stays worth looking at.
-    expect(sections).toContain('const SAMPLE_STAGE')
+    // The stage is a function of the theme now: its stops are literals inside an
+    // SVG data URL, so the theme reaches them by rotating each stop's hue.
+    expect(sections).toContain('function sampleStage(')
+    expect(sections).toContain('rotateHue(')
     expect(sections).toContain('id="sea"')
     expect(sections).toContain('lattice')
     // Textured under, not drawn over: the lattice has to be faint enough to read
@@ -406,5 +409,97 @@ describe('a library tile insets its picture the same way in both groups', () => 
     expect(bodyOf('.libTile')).toContain('padding: 5px')
     expect(bodyOf('.libTileOn')).toContain('padding: 5px')
     expect(bodyOf('.libTilePick')).toContain('padding: 0')
+  })
+})
+
+describe('the selected state follows the theme', () => {
+  // The dark selected cell drew itself in a fixed blue: `rgb(56 92 148)` for the
+  // fill and `rgba(110 155 232, 0.85)` for the ring, on every theme. A magenta
+  // theme therefore had a magenta page with a blue selected cell.
+  it('takes the accent for the fill on both boards', () => {
+    const light = bodyOf('.choiceActive')
+    expect(light).toContain('var(--dsw-alias-state-business-primary, rgb(120 175 245))')
+    const dark = bodyOf(':global(body[data-ds-dark-theme]) .choiceActive')
+    expect(dark).toContain('var(--dsw-alias-state-business-primary, rgb(56 92 148))')
+  })
+
+  it('takes the accent for the ring as well, not only the fill', () => {
+    const dark = bodyOf(':global(body[data-ds-dark-theme]) .choiceActive')
+    expect(dark).toContain('var(--dsw-alias-state-business-primary, rgb(110 155 232)) 85%')
+    expect(dark).toContain('var(--dsw-alias-state-business-primary, rgb(110 155 232)) 50%')
+  })
+
+  it('gives the dark tab pill the accent too', () => {
+    expect(bodyOf(':global(body[data-ds-dark-theme]) .tabActive'))
+      .toContain('var(--dsw-alias-state-business-primary, rgb(60 92 140))')
+  })
+})
+
+describe('the edge follows the theme', () => {
+  // Every card hairline and every drop shadow this page draws was one fixed navy
+  // on the light board and one fixed pale blue on the dark one — 138 declarations
+  // across the sheet — so a theme recoloured the fills and left the outlines blue.
+  it('states the edge as a property the layer writes', () => {
+    const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
+    expect(layer).toContain("style.setProperty('--dsh-aqua-theme-edge', edge)")
+    expect(layer).toContain("style.removeProperty('--dsh-aqua-theme-edge')")
+  })
+
+  it('reads the ink first, so the outline is not a second accent', () => {
+    const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8').replace(/\r\n/g, '\n')
+    const at = layer.indexOf("channelColour(this.settings.theme, 'ink', scheme)")
+    expect(at).toBeGreaterThan(-1)
+    const next = layer.slice(at, at + 220)
+    expect(next).toContain("channelColour(this.settings.theme, 'accent', scheme)")
+  })
+
+  it('keeps the literals as the fallback and puts the themed values behind a gate', () => {
+    // jsdom drops a whole border declaration whose colour holds a var(), and the
+    // computed-style tests read those borders. The literals therefore stay in the
+    // rules and the themed values live in one feature-gated block: a browser that
+    // can mix colours reads it, and a parser that cannot never sees it.
+    const gate = css.indexOf('@supports (color: color-mix(in srgb, red, blue))')
+    expect(gate).toBeGreaterThan(-1)
+    const gated = css.slice(gate)
+    expect(gated).toContain('--dsh-aqua-theme-edge')
+    expect(gated).toContain('border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220))')
+    // The un-gated part keeps every literal it had.
+    expect(css.slice(0, gate)).toContain('rgba(19, 45, 83, 0.18)')
+    expect(css.slice(0, gate)).toContain('rgba(148, 180, 220, 0.32)')
+  })
+
+  it('moves the dark card fills with the glass tint', () => {
+    // `rgb(22 33 48)` and its neighbours were the dark board's own plate colour.
+    expect(bodyOf(':global(body[data-ds-dark-theme]) .paneCard'))
+      .toContain('var(--dsh-aqua-theme-glass, rgb(22 33 48))')
+  })
+})
+
+describe('the sample picture follows the theme', () => {
+  // The stage is an SVG data URL: its stops are literals, so no custom property can
+  // reach them, and a magenta theme was left looking at a blue test card.
+  it('rotates each stop to the theme hue instead of restating nine per theme', () => {
+    expect(sections).toContain('function sampleStage(hue: number | null): string')
+    expect(sections).toContain('rotateHue(colour, BASE_HUE, hue)')
+  })
+
+  it('leaves the shipped picture alone when no theme is on', () => {
+    expect(sections).toContain('hue === null ? colour : rotateHue')
+  })
+
+  it('exposes the anchor hue on the resolved theme', () => {
+    const preset = readFileSync(resolve(process.cwd(), 'src/client/theme-preset.ts'), 'utf8')
+    expect(preset).toContain('export function rotateHue(colour: string, from: number, to: number): string')
+    expect(preset).toContain('export function hueOf(settings: ThemeSettings): number | null')
+    expect(preset).toContain('hue: h,')
+  })
+
+  it('keeps the lightness and the saturation of every stop', () => {
+    // Only the hue moves, so a rotated stage has the same contrast and the same
+    // amount of detail for the blur knob to eat.
+    const preset = readFileSync(resolve(process.cwd(), 'src/client/theme-preset.ts'), 'utf8')
+    const at = preset.indexOf('export function rotateHue')
+    const body = preset.slice(at, preset.indexOf('export function accentTokens'))
+    expect(body).toContain('return hsl(shifted, saturation, lightness)')
   })
 })

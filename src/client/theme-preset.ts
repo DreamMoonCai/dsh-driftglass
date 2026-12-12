@@ -155,6 +155,16 @@ export interface ThemePreset {
   label: string
   /** The colour its card is drawn with, per scheme. */
   swatch: Pair
+  /**
+   * The theme's anchor hue, in degrees.
+   *
+   * Exposed because a few surfaces carry the theme as a HUE rather than as one of
+   * the eight channels: the hairline and the shadow every card draws under itself
+   * are the same navy on every theme unless something states otherwise, and the
+   * sample picture on the material page is drawn as an SVG whose stops have to be
+   * computed rather than read from a property.
+   */
+  hue: number
   channels: Record<ThemeChannel, ChannelValue>
 }
 
@@ -235,10 +245,17 @@ function build(seed: ThemeSeed): ThemePreset {
   // the glass being thicker there rather than as a control laid on top.
   const barLight = hsl(h, 0.34, 0.32)
   const barDark = hsl(h, 0.5, 0.78)
+  // The edge is the ink every card draws its hairline and its drop shadow with. It
+  // was a fixed navy (`rgb(19 45 83)`) on the light board and a fixed pale blue
+  // (`rgb(148 180 220)`) on the dark one, which is why a magenta theme still had
+  // blue borders: 295 declarations across the two sheets said the same two colours.
+  // The edge is the ink at low alpha, so it moves with the ink channel and stays a
+  // neutral outline instead of becoming a second accent.
   return {
     id: seed.id,
     label: seed.label,
     swatch: { light: seed.accentLight, dark: seed.accentDark },
+    hue: h,
     channels: {
       ink: { primary: { light: seed.inkLight, dark: seed.inkDark } },
       inkSecondary: { primary: secondary },
@@ -436,6 +453,55 @@ export function inkTokens(settings: ThemeSettings): Record<string, Pair> {
   // their own link blue.
   put('inkLink', ['--dsw-alias-link'])
   return out
+}
+
+/**
+ * The anchor hue of the chosen theme, or null when no theme is on.
+ * @param settings - the stored theme settings.
+ * @returns the hue in degrees.
+ */
+export function hueOf(settings: ThemeSettings): number | null {
+  const preset = presetOf(settings.preset)
+  return preset === null ? null : preset.hue
+}
+
+/**
+ * Rotate one colour's hue, keeping its saturation and lightness.
+ *
+ * The sample picture on the material page is an SVG: its stops are literals in a
+ * data URL, so no custom property can reach them. Rather than pick nine new stops
+ * per theme — nine chances to land on a combination nobody looked at — the shipped
+ * picture keeps its own lightness and saturation and only slides around the wheel
+ * to the theme's hue. The result has the same contrast and the same amount of
+ * detail for the blur to eat.
+ * @param colour - a `#rrggbb` colour.
+ * @param from - the hue it was drawn at, in degrees.
+ * @param to - the hue it should sit at, in degrees.
+ * @returns the rotated `#rrggbb`, or the input when it is not a hex colour.
+ */
+export function rotateHue(colour: string, from: number, to: number): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(colour)
+  if (match === null) return colour
+  const value = match[1]
+  const channel = (index: number): number => parseInt(value.slice(index, index + 2), 16) / 255
+  const r = channel(0)
+  const g = channel(2)
+  const b = channel(4)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const delta = max - min
+  let hue = 0
+  if (delta !== 0) {
+    if (max === r) hue = ((g - b) / delta) % 6
+    else if (max === g) hue = (b - r) / delta + 2
+    else hue = (r - g) / delta + 4
+    hue *= 60
+    if (hue < 0) hue += 360
+  }
+  const lightness = (max + min) / 2
+  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1))
+  const shifted = (((hue - from + to) % 360) + 360) % 360
+  return hsl(shifted, saturation, lightness)
 }
 
 /**

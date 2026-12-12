@@ -12,7 +12,7 @@ import { FollowButton, Knob, fileToDataUrl, readFileAsDataUrl } from './AquaCont
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, SubmenuSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
 import { drawableKind, MediaThumb } from './media-thumb.tsx'
-import { channelColour, channelOn } from './theme-preset.ts'
+import { channelColour, channelOn, hueOf, rotateHue } from './theme-preset.ts'
 import type { ThemeSettings } from './theme-preset.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
@@ -40,38 +40,50 @@ import css from './page.module.css'
  * erases it, so the knob still moves something visible; the frost knob veils a
  * picture worth looking at.
  *
+ * The stops follow the theme. They are literals inside an SVG data URL, so no
+ * custom property can reach them, and a magenta theme was left looking at a blue
+ * test card. Rather than state nine new stops per theme, every stop keeps the
+ * lightness and saturation it was drawn with and rotates to the theme's hue,
+ * which keeps the contrast and the amount of detail the blur has to eat.
+ *
  * Built inline as an SVG data URL: no asset ships with the plugin, and the stage
  * works with no wallpaper configured.
+ * @param hue - the theme's anchor hue in degrees, or null for the shipped picture.
+ * @returns a `url(...)` value for the stage's background image.
  */
-const SAMPLE_STAGE = (() => {
+function sampleStage(hue: number | null): string {
+  // The shipped gradient's own anchor: its deep blue. Rotating from here puts a
+  // crimson theme's stage where its crimson belongs.
+  const BASE_HUE = 213
+  const at = (colour: string): string => (hue === null ? colour : rotateHue(colour, BASE_HUE, hue))
   // Diagonal hairlines, drawn low-contrast and far apart so they read as texture
   // rather than as a grid. Both directions cross the gradient, which is what
   // gives any blur radius an edge to soften in every direction.
   const lattice: string[] = []
   for (let offset = -300; offset < 1100; offset += 24) {
     lattice.push(`<line x1="${offset}" y1="0" x2="${offset + 300}" y2="300" stroke="#ffffff" stroke-width="1" opacity="0.12"/>`)
-    lattice.push(`<line x1="${offset}" y1="300" x2="${offset + 300}" y2="0" stroke="#061426" stroke-width="1" opacity="0.1"/>`)
+    lattice.push(`<line x1="${offset}" y1="300" x2="${offset + 300}" y2="0" stroke="${at('#061426')}" stroke-width="1" opacity="0.1"/>`)
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
     <defs>
       <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#0a1a30"/>
-        <stop offset="14%" stop-color="#123a6b"/>
-        <stop offset="30%" stop-color="#2f7bd8"/>
-        <stop offset="44%" stop-color="#7fc4f2"/>
-        <stop offset="56%" stop-color="#e8c37a"/>
-        <stop offset="66%" stop-color="#f2a06b"/>
-        <stop offset="78%" stop-color="#8f6ff0"/>
-        <stop offset="90%" stop-color="#4bc39a"/>
-        <stop offset="100%" stop-color="#0a2033"/>
+        <stop offset="0%" stop-color="${at('#0a1a30')}"/>
+        <stop offset="14%" stop-color="${at('#123a6b')}"/>
+        <stop offset="30%" stop-color="${at('#2f7bd8')}"/>
+        <stop offset="44%" stop-color="${at('#7fc4f2')}"/>
+        <stop offset="56%" stop-color="${at('#e8c37a')}"/>
+        <stop offset="66%" stop-color="${at('#f2a06b')}"/>
+        <stop offset="78%" stop-color="${at('#8f6ff0')}"/>
+        <stop offset="90%" stop-color="${at('#4bc39a')}"/>
+        <stop offset="100%" stop-color="${at('#0a2033')}"/>
       </linearGradient>
       <radialGradient id="lamp" cx="0.18" cy="0.12" r="0.7">
-        <stop offset="0%" stop-color="#dcefff" stop-opacity="0.42"/>
-        <stop offset="100%" stop-color="#dcefff" stop-opacity="0"/>
+        <stop offset="0%" stop-color="${at('#dcefff')}" stop-opacity="0.42"/>
+        <stop offset="100%" stop-color="${at('#dcefff')}" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="glow" cx="0.84" cy="0.9" r="0.55">
-        <stop offset="0%" stop-color="#61e0d8" stop-opacity="0.3"/>
-        <stop offset="100%" stop-color="#61e0d8" stop-opacity="0"/>
+        <stop offset="0%" stop-color="${at('#61e0d8')}" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="${at('#61e0d8')}" stop-opacity="0"/>
       </radialGradient>
     </defs>
     <rect width="800" height="300" fill="url(#sea)"/>
@@ -80,7 +92,7 @@ const SAMPLE_STAGE = (() => {
     <rect width="800" height="300" fill="url(#glow)"/>
   </svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-})()
+}
 
 /**
  * Page 1 — glass material.
@@ -94,11 +106,13 @@ export function MaterialPage(props: AquaPageComponentProps) {
   const { t, setBlur, setFrost, useStore } = props
   const blur = useStore(s => s.blur)
   const frost = useStore(s => s.frost)
+  const theme = useStore(s => s.theme)
+  const stage = sampleStage(hueOf(theme))
 
   return (
     <section className={css.section} data-dsh-theme-card>
       <div className={css.sectionTitle}>{t('aqua.materialCard')}</div>
-      <div className={css.sampleStage} style={{ backgroundImage: SAMPLE_STAGE }}>
+      <div className={css.sampleStage} style={{ backgroundImage: stage }}>
         <div className={css.samplePane}>
           <div className={css.sampleTitle}>{t('aqua.materialSample')}</div>
           <div className={css.sampleBody}>{t('aqua.materialSampleText')}</div>

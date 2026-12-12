@@ -2024,6 +2024,16 @@ export class AquaLayer {
     const glass = channelColour(this.settings.theme, 'glass', scheme)
     if (glass === '') style.removeProperty('--dsh-aqua-theme-glass')
     else style.setProperty('--dsh-aqua-theme-glass', glass)
+    // The edge: every hairline and every drop shadow this skin draws. Both sheets
+    // stated it twice — a navy on the light board, a pale blue on the dark one — so
+    // a theme recoloured the fills and left the outlines blue. It follows the ink,
+    // because the outline belongs to the text's family and not to the accent: an
+    // orange theme with orange outlines reads as a second accent, not as an edge.
+    // The accent stands in when the reader has switched the ink off.
+    const edge = channelColour(this.settings.theme, 'ink', scheme)
+      || channelColour(this.settings.theme, 'accent', scheme)
+    if (edge === '') style.removeProperty('--dsh-aqua-theme-edge')
+    else style.setProperty('--dsh-aqua-theme-edge', edge)
     // Glow, fish and mesh are NOT written here: applyEffectTuning owns them and
     // consults the theme first. Writing them in two places is what made a themed
     // glow look inert — the effect pane's own pass removed the property right after.
