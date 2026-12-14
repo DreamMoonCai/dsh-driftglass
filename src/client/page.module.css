@@ -1386,6 +1386,14 @@
   gap: 12px;
 }
 
+/* The follow button belongs at the far end of the row. `.rowHead` is a flex row and
+   `.footToggle` is `flex: none`, so without this the title keeps its content width and
+   the button sits right beside it instead of against the row's right edge. */
+.rowHead > .sectionTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .rowHead .rowText {
   display: flex;
   flex-direction: column;
@@ -2149,6 +2157,201 @@
   border-color: rgba(148, 180, 220, 0.26);
   background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(52 74 104)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
   color: color-mix(in srgb, var(--dsw-alias-label-primary, rgb(226 238 252)) 82%, transparent);
+}
+
+/* ---------- The scope map ----------
+
+   The two surfaces that sit outside the window's layer tree: code (blocks,
+   inline chips and tool output) and the side terminal. The map is a frame with
+   two pressable blocks, each sketched with the thing it configures. */
+
+.scopeMap {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1000 / 360;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(19, 45, 83, 0.16);
+  background:
+    radial-gradient(60% 70% at 18% 12%, rgba(126, 176, 236, 0.28), transparent 70%),
+    radial-gradient(70% 80% at 88% 88%, rgba(96, 160, 236, 0.22), transparent 72%),
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+:global(body[data-ds-dark-theme]) .scopeMap {
+  border-color: rgba(148, 180, 220, 0.2);
+  background:
+    radial-gradient(60% 70% at 18% 12%, rgba(58, 104, 172, 0.34), transparent 70%),
+    radial-gradient(70% 80% at 88% 88%, rgba(38, 78, 138, 0.3), transparent 72%),
+    color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(20 30 44)) calc(48% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.scopeBlock {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(19, 45, 83, 0.2);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(38% * var(--dsh-aqua-frost, 1)), transparent);
+  color: rgba(22, 33, 51, 0.7);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.scopeBlock:hover {
+  border-color: rgba(19, 45, 83, 0.44);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  transform: translateY(-1px);
+}
+
+:global(body[data-ds-dark-theme]) .scopeBlock {
+  border-color: rgba(148, 180, 220, 0.26);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(52 74 104)) calc(44% * var(--dsh-aqua-frost, 1)), transparent);
+  color: color-mix(in srgb, var(--dsw-alias-label-primary, rgb(226 238 252)) 76%, transparent);
+}
+
+:global(body[data-ds-dark-theme]) .scopeBlock:hover {
+  border-color: rgba(180, 210, 250, 0.55);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(72 100 136)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+.scopeInside {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.scopeLabel {
+  flex: none;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scopeCodeLine {
+  display: block;
+  width: 82%;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.42;
+}
+
+.scopeCodeLineShort {
+  display: block;
+  width: 56%;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.3;
+}
+
+.scopeRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.scopeChip {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  opacity: 0.5;
+}
+
+.scopeToolRow {
+  display: block;
+  width: 64%;
+  height: 8px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  opacity: 0.35;
+}
+
+.scopeTermLine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.scopePrompt {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.scopeTermBar {
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.38;
+}
+
+.scopeTermBarShort {
+  flex: 0 0 54%;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.3;
+}
+
+/* ---------- The host's 字号大小 row ----------
+
+   `settings.general.item` is a list slot; registering the same `id` at a lower
+   priority shadows the host's own row, so the theme's notice renders in its place.
+   The host divider is a bottom hairline and a fixed padding, so the notice uses
+   the same geometry. */
+
+.hostFontRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.hostFontText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hostFontTitle {
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.hostFontDesc {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 /* ---------- The switch ---------- */

@@ -41,6 +41,9 @@ const OWN_SIZE = '--dsh-aqua-own-size'
 /** The element's own font weight, as the host computed it. */
 const OWN_WEIGHT = '--dsh-aqua-own-weight'
 
+/** The element's own line height, as the host computed it, in px. */
+const OWN_LEADING = '--dsh-aqua-own-leading'
+
 /** One role's five answers, already resolved for the pane the element sits in. */
 export interface RoleValues {
   /** The ink, or '' to keep whatever the host gave the element. */
@@ -51,19 +54,21 @@ export interface RoleValues {
   size: number
   /** The weight delta in stops, 0 to keep the host's. */
   weight: number
+  /** The leading delta in percent, 0 to keep the host's. */
+  leading: number
 }
 
 /** Pane id (or '' for the window layer) → role → answers. */
 export type RoleTable = Readonly<Record<string, Readonly<Record<InkRole, RoleValues>>>>
 
 /** Nothing set: every answer is "keep what the host drew". */
-const NO_VALUES: RoleValues = { ink: '', family: '', size: 0, weight: 0 }
+const NO_VALUES: RoleValues = { ink: '', family: '', size: 0, weight: 0, leading: 0 }
 
 /** The table the stamper reads. Replaced wholesale whenever a setting changes. */
 let table: RoleTable = {}
 
 /** What the host itself had written inline before we touched an element. */
-const originals = new WeakMap<HTMLElement, Partial<Record<'color' | 'font-family' | 'font-size' | 'font-weight', string>>>()
+const originals = new WeakMap<HTMLElement, Partial<Record<'color' | 'font-family' | 'font-size' | 'font-weight' | 'line-height', string>>>()
 
 /**
  * Class-name stems that mean "this element is a heading".
@@ -127,9 +132,14 @@ const HEADING_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
  */
 export function roleOf(tag: string, classes: readonly string[]): InkRole {
   if (HEADING_TAGS.has(tag)) return 'heading'
-  // The module hash is followed by `_name`, so the stem is everything after the first
-  // underscore. Matching the whole token keeps `_subtitle` from matching `title`.
-  const names = classes.map(cls => cls.slice(cls.indexOf('_') + 1)).filter(name => name !== '')
+  // Module class names come in both `<hash>_name` and `_<hash>_name` shapes
+  // (e.g. `GRA1Wq_markdown` and `_7qxJPq_desc`), so the stem is whatever follows
+  // the LAST underscore: the hash never spells a role stem, while the local name
+  // always does. A token like `_hint_so0he_39` has its trailing index after the
+  // last underscore, which keeps an icon class from being read as a hint.
+  const names = classes
+    .map(cls => cls.slice(cls.lastIndexOf('_') + 1))
+    .filter(name => name !== '')
   const any = (stems: readonly string[]): boolean =>
     names.some(name => stems.some(stem => name === stem || name.startsWith(stem)))
   if (any(HEADING_STEMS)) return 'heading'
@@ -204,23 +214,27 @@ function stampElement(el: HTMLElement): void {
       'font-family': el.style.getPropertyValue('font-family'),
       'font-size': el.style.getPropertyValue('font-size'),
       'font-weight': el.style.getPropertyValue('font-weight'),
+      'line-height': el.style.getPropertyValue('line-height'),
     })
     const computed = getComputedStyle(el)
     const size = Number.parseFloat(computed.fontSize)
     const weight = Number.parseInt(computed.fontWeight, 10)
+    const leading = Number.parseFloat(computed.lineHeight)
     if (Number.isFinite(size) && size > 0) el.style.setProperty(OWN_SIZE, `${size}px`)
     if (Number.isFinite(weight) && weight > 0) el.style.setProperty(OWN_WEIGHT, String(weight))
+    if (Number.isFinite(leading) && leading > 0) el.style.setProperty(OWN_LEADING, `${leading}px`)
   }
 
   const values = table[paneOf(el)]?.[role] ?? NO_VALUES
   const ownSize = Number.parseFloat(el.style.getPropertyValue(OWN_SIZE))
   const ownWeight = Number.parseInt(el.style.getPropertyValue(OWN_WEIGHT), 10)
+  const ownLeading = Number.parseFloat(el.style.getPropertyValue(OWN_LEADING))
 
   // Colour and face: an empty answer means "keep what the host drew". That is a
   // RESTORE of whatever the host had inline, not a bare removal: an element the host
   // itself colours inline would lose it, and there are elements that do.
   const saved = originals.get(el)
-  const keep = (prop: 'color' | 'font-family' | 'font-size' | 'font-weight', value: string): void => {
+  const keep = (prop: 'color' | 'font-family' | 'font-size' | 'font-weight' | 'line-height', value: string): void => {
     const original = saved?.[prop] ?? ''
     if (value === '') {
       if (original === '') el.style.removeProperty(prop)
@@ -236,6 +250,12 @@ function stampElement(el: HTMLElement): void {
   const baseWeight = Number.isFinite(ownWeight) ? ownWeight : ROLE_PALETTE[role].weight
   keep('font-size', values.size === 0 ? '' : `${Math.max(1, baseSize + values.size)}px`)
   keep('font-weight', values.weight === 0 ? '' : String(Math.min(1000, Math.max(1, baseWeight + values.weight))))
+  // Leading: the host's own line height, scaled by the delta. A percentage keeps the
+  // rhythm's shape — the body's 24px becomes 26px at +10% while a 20px row title
+  // becomes 22px, so one knob moves this role without flattening the others.
+  keep('line-height', values.leading === 0 || !Number.isFinite(ownLeading)
+    ? ''
+    : `${Math.max(1, Math.round(ownLeading * (100 + values.leading) / 100))}px`)
 }
 
 /** Walk the document and stamp every carrier. */
@@ -270,13 +290,14 @@ export function setRoleTable(next: RoleTable): void {
 function clearElement(el: HTMLElement): void {
   const saved = originals.get(el)
   el.removeAttribute(ROLE_ATTRIBUTE)
-  for (const prop of ['color', 'font-family', 'font-size', 'font-weight'] as const) {
+  for (const prop of ['color', 'font-family', 'font-size', 'font-weight', 'line-height'] as const) {
     const original = saved?.[prop] ?? ''
     if (original === '') el.style.removeProperty(prop)
     else el.style.setProperty(prop, original)
   }
   el.style.removeProperty(OWN_SIZE)
   el.style.removeProperty(OWN_WEIGHT)
+  el.style.removeProperty(OWN_LEADING)
   originals.delete(el)
 }
 

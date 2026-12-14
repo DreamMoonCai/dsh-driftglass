@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- Code and terminal scopes are now editable from their own map on the text page. A
+  fence, an inline chip, a tool output and the rail terminal each read a code or
+  terminal colour, weight and strength stored outside the window layer tree; the face
+  and size still ride the host's font service.
+- The host font-size row in General is replaced by a note pointing at the glass theme
+  settings, since every role's size already lives on the text page.
+- Line rhythm moved into each role's custom card, and a role's weight/strength/leading
+  rows are per-role answers rather than a layer-wide knob. The explanatory-copy font
+  card on the conversation pane is gone: each role card carries its own face now.
+- The text map is labelled 文字舆图, and its follow buttons sit at the right edge of
+  the card head.
 - Every text role now reaches the element that draws the text, in one place. The five
   answers (colour, face, weight, size, strength) used to be custom properties read by
   stylesheet rules keyed off a pane selector, which could never win: the host declares

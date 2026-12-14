@@ -22,12 +22,13 @@ import { CrittersSample, MeshSample, PressSample, SpotlightSample } from './live
 import { useColumnCollapse } from './side-sheet.tsx'
 import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
-import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
+import { INK_REGIONS, SCOPE_IDS, type InkRegion, type ScopeId } from './text-tuning.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import { RegionPane, PressSharpCard } from './region-pane.tsx'
 import { MediaLibraryPane } from './media-pane.tsx'
 import { TextPage } from './text-page.tsx'
 import { InkPane } from './ink-pane.tsx'
+import { ScopePane } from './scope-pane.tsx'
 import { ThemePage } from './theme-page.tsx'
 import { SessionPane } from './session-pane.tsx'
 import { LayerPane } from './layer-pane.tsx'
@@ -64,6 +65,14 @@ export interface AquaPageActions {
   openSessionPane: () => void
   /** Open one ink layer's text settings. */
   openLayerPane: (id: InkLayer) => void
+  /** Open the code or terminal scope's own settings. */
+  openScopePane: (id: ScopeId) => void
+}
+
+/** Copy keys for each scope's pane title and hint. */
+const SCOPE_COPY: Readonly<Record<ScopeId, { title: AquaLocaleKey; hint: AquaLocaleKey }>> = {
+  code: { title: 'aqua.scopeCode', hint: 'aqua.scopeCodeHint' },
+  terminal: { title: 'aqua.scopeTerminal', hint: 'aqua.scopeTerminalHint' },
 }
 
 /** One page in the tab strip. */
@@ -174,6 +183,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openInkPane: (id) => { setPane(`ink:${id}`) },
     openSessionPane: () => { setPane('session') },
     openLayerPane: (id) => { setPane(`layer:${id}`) },
+    openScopePane: (id) => { setPane(`scope:${id}`) },
   }
   const closePane = (): void => { setPane(null) }
 
@@ -321,6 +331,19 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
               open={pane === `layer:${layer}`}
               onClose={closePane}
               hint={t(INK_LAYER_HINT[layer] as AquaLocaleKey)}
+            />
+          ))}
+          {/* The code and terminal scopes: surfaces outside the window tree, so
+              they live in their own map and open their own panes here. */}
+          {SCOPE_IDS.map(id => (
+            <ScopePane
+              key={id}
+              {...props}
+              id={id}
+              open={pane === `scope:${id}`}
+              onClose={closePane}
+              title={t(SCOPE_COPY[id].title)}
+              hint={t(SCOPE_COPY[id].hint)}
             />
           ))}
           {/* The backdrop library shares the rail: it is the same kind of

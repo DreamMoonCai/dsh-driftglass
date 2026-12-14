@@ -3632,12 +3632,61 @@ html[data-dsh-float][data-dsh-aqua] :not(pre) > code {
   background-color: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(52% * var(--dsh-aqua-frost, 1)), transparent);
   border-color: rgba(19, 45, 83, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: var(--dsh-aqua-scope-code-ink, inherit);
+  font-weight: var(--dsh-aqua-scope-code-weight, 400);
   /* NO `backdrop-filter` here, deliberately. A chip is an inline element and it
      wraps: `code` spanning two lines is two fragments, and Chromium puts the
      element's own painted text into the blurred region for the fragment that
      follows the break — half the sentence turned into a smear. Nothing needs the
      blur anyway: the chip sits on a translucent plate over prose, so the fill and
      the highline are the whole effect. */
+}
+
+/* ---------- The code and terminal scopes.
+
+   The two scopes on the text page sit outside the window's layer tree: a fence
+   lives in the transcript, a terminal lives in the rail's workbench. Their three
+   ink answers reach the document as two root properties (written by applyText,
+   with strength already folded into the colour), so one custom property covers
+   every code surface and one covers the terminal rows. The face and the size
+   still ride the host's theme service — it already publishes
+   `--dsh-code-font-size` and the family lists — and only paint lands here. ---------- */
+[data-dsh-float] :global(.md-code-block) {
+  --shiki-foreground: var(--dsh-aqua-scope-code-ink, var(--dsw-alias-label-primary));
+  color: var(--dsh-aqua-scope-code-ink, inherit);
+  font-weight: var(--dsh-aqua-scope-code-weight, 400);
+}
+
+[data-dsh-float] :is([data-diff], [data-read], [data-terminal]) {
+  --shiki-foreground: var(--dsh-aqua-scope-code-ink, var(--dsw-alias-label-primary));
+  color: var(--dsh-aqua-scope-code-ink, inherit);
+  font-weight: var(--dsh-aqua-scope-code-weight, 400);
+}
+
+[data-dsh-float] [data-tool] [class*='ioCard'],
+[data-dsh-float] [data-tool] [class*='output'],
+[data-dsh-float] [data-tool] [class*='detailsBodyWrap'] [class*='_root'] {
+  --shiki-foreground: var(--dsh-aqua-scope-code-ink, var(--dsw-alias-label-primary));
+  color: var(--dsh-aqua-scope-code-ink, inherit);
+  font-weight: var(--dsh-aqua-scope-code-weight, 400);
+}
+
+/* The terminal rows are styled by an inline <style> xterm writes on every
+   render (`.xterm-dom-renderer-owner-N .xterm-rows { color: … }`), so this
+   selector out-ranks it on specificity. It must not mention
+   [data-sidebar-terminal]: that hook is reserved for the screen's paint
+   (terminal-pane.test.ts keeps the rows out of it), and xterm's own class names
+   pass through attribute selectors so lightningcss cannot rewrite them. */
+[data-dsh-float] :global(.xterm) :global(.xterm-rows) {
+  color: var(--dsh-aqua-scope-terminal-ink, inherit);
+}
+
+[data-dsh-float] :global(.xterm) :global(.xterm-rows) span:not([class~='xterm-bold']) {
+  font-weight: var(--dsh-aqua-scope-terminal-weight, 400);
+}
+
+[data-dsh-float] :global(.xterm) :global(.xterm-rows) span[class~='xterm-bold'] {
+  font-weight: calc(var(--dsh-aqua-scope-terminal-weight, 400) + 300);
 }
 
 html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {

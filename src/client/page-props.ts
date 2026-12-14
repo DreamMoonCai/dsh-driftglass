@@ -13,7 +13,7 @@ import type { AquaScheme, BackdropSource } from './theme-layer.ts'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { PressRegion, RegionMode } from './region-tuning.ts'
 import type { FontRole, ImportedFont, WeightRole } from './typography.ts'
-import type { InkRegion, RegionWeight, TextSettings } from './text-tuning.ts'
+import type { InkRegion, RegionWeight, ScopeId, ScopeInk, TextSettings } from './text-tuning.ts'
 import type { InkLayer, InkMode, InkRole } from './ink-tree.ts'
 import type { ThemeChannel } from './theme-preset.ts'
 import type { MediaEntry, MediaKind, MediaLibrary } from './media-library.ts'
@@ -104,6 +104,7 @@ export interface AquaPageInjected {
     weight: number,
     size: number,
     opacity: number,
+    leading: number,
   ) => void
   /** Choose where one role of one layer takes its ink. */
   setLayerInkMode: (layer: InkLayer, role: InkRole, mode: InkMode) => void
@@ -117,6 +118,12 @@ export interface AquaPageInjected {
     weight: number,
     size: number,
     opacity: number,
+    leading: number,
+  ) => void
+  /** Give the code or terminal scope its own weight, colour and strength. */
+  setScopeInk: (
+    id: ScopeId,
+    patch: Partial<ScopeInk>,
   ) => void
   /** Choose the theme preset ('' for none). */
   setThemePreset: (id: string) => void

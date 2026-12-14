@@ -15,9 +15,16 @@ import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { FontSections } from './font-page.tsx'
 import { UiMapSection, regionLabelKey } from './ui-map.tsx'
+import { ScopeMap } from './scope-map.tsx'
 import { INK_LAYER_LABEL } from './ink-tree.ts'
+import { type ScopeId } from './text-tuning.ts'
 import type { AquaPageActions } from './panel-page.tsx'
 import css from './page.module.css'
+/** Copy keys for each half of the scope map. */
+const SCOPE_LABEL: Readonly<Record<ScopeId, AquaLocaleKey>> = {
+  code: 'aqua.scopeCode',
+  terminal: 'aqua.scopeTerminal',
+}
 
 /**
  * Render the text page.
@@ -45,6 +52,18 @@ export function TextPage(props: AquaPageComponentProps & { pageActions: AquaPage
           sessionLabel={t('aqua.regionSession')}
           onPickLayer={pageActions.openLayerPane}
           layerLabel={(id) => t(INK_LAYER_LABEL[id] as AquaLocaleKey)}
+        />
+      </section>
+
+      {/* The code and terminal scopes: surfaces that sit outside the window's
+          layer tree, so the window map cannot point at them. Their own map can,
+          and one press opens that scope's pane. */}
+      <section className={css.section} data-dsh-theme-card>
+        <div className={css.sectionTitle}>{t('aqua.scopeMapTitle')}</div>
+        <div className={css.sectionHint}>{t('aqua.scopeMapHint')}</div>
+        <ScopeMap
+          label={(id) => t(SCOPE_LABEL[id])}
+          onPick={pageActions.openScopePane}
         />
       </section>
 

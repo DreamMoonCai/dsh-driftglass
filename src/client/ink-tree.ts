@@ -114,6 +114,16 @@ export interface RoleInk {
    */
   size: number
   /**
+   * The leading as a DELTA from the element's own line height, in percent; 0 means
+   * "leave it alone".
+   *
+   * A percentage rather than an absolute multiple because the host already draws four
+   * different rhythms, and one absolute multiple would flatten them the way an absolute
+   * size flattened the scale. Every element of the role grows by the same proportion from
+   * ITS own leading.
+   */
+  leading: number
+  /**
    * The strength as a DELTA from the element's own ink, in percent; 0 means "leave it
    * alone".
    *
@@ -133,7 +143,7 @@ export function layerInkDefaults(layer: InkLayer): LayerInk {
   // inheritance that would resolve to nothing.
   const mode: InkMode = INK_LAYER_PARENT[layer] === null ? 'preset' : 'inherit'
   const role = (): RoleInk => ({
-    mode, light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0,
+    mode, light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0,
   })
   return { heading: role(), body: role(), hint: role(), caption: role() }
 }
@@ -212,6 +222,14 @@ export const WEIGHT_DELTAS: readonly number[] = [-300, -200, -100, 0, 100, 200, 
  */
 export const OPACITY_DELTAS: readonly number[] = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60]
 
+/**
+ * The leading DELTAS a role may be set to, in percent.
+ *
+ * The host draws its own line height per role, so a multiple cannot be right for two
+ * roles at once. A percentage moves every element of the role away from ITS own leading.
+ */
+export const LEADING_DELTAS: readonly number[] = [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30]
+
 /** One axis a part row walks: its ends and the step the browser snaps to. */
 export interface AxisSpec {
   min: number
@@ -234,6 +252,9 @@ export const SIZE_AXIS: AxisSpec = { min: -6, max: 6, step: 1 }
 
 /** The strength axis, a delta in percent, centred the same way. */
 export const STRENGTH_AXIS: AxisSpec = { min: -60, max: 60, step: 5 }
+
+/** The leading axis, a delta in percent of the element's own line height. */
+export const LEADING_AXIS: AxisSpec = { min: -30, max: 30, step: 5 }
 
 /**
  * Read one stored layer, clamped and defaulted.
@@ -301,6 +322,7 @@ export function normaliseLayerInk(layer: InkLayer, stored: unknown): LayerInk {
       // The strength's own absolute was 100 for "full ink", so its zero point is 100
       // rather than the role's palette entry (which is 100 for every role anyway).
       opacity: normaliseDelta(raw.opacity, 100, OPACITY_DELTAS),
+      leading: normaliseDelta(raw.leading, 0, LEADING_DELTAS),
     }
   }
   return {
@@ -339,6 +361,8 @@ export interface ResolvedRole {
   ink: string
   /** The face, or '' to keep the palette's. */
   family: string
+  /** The leading delta in percent; 0 means "leave the element alone". */
+  leading: number
   /** The size delta in px; 0 means "leave the element alone". */
   size: number
   /** The weight delta in stops; 0 means "leave the element alone". */
@@ -348,7 +372,7 @@ export interface ResolvedRole {
 }
 
 /** Nothing set: every answer is "leave the palette / the element alone". */
-const NO_ROLE: ResolvedRole = { ink: '', family: '', size: 0, weight: 0, opacity: 0 }
+const NO_ROLE: ResolvedRole = { ink: '', family: '', size: 0, weight: 0, opacity: 0, leading: 0 }
 
 /**
  * Resolve one PANE's role all the way to a single answer.
@@ -387,6 +411,7 @@ export function resolvePaneRole(
       size: own.size,
       weight: own.weight,
       opacity: own.opacity,
+      leading: own.leading,
     }
   }
   if (own !== undefined && own.mode === 'preset') {
@@ -426,6 +451,7 @@ export function resolveLayerRole(
         size: ink.size,
         weight: ink.weight,
         opacity: ink.opacity,
+        leading: ink.leading,
       }
     }
     if (ink.mode === 'preset') return { ...NO_ROLE, ink: themed }

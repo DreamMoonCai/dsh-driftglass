@@ -1,10 +1,10 @@
 /**
  * The conversation layer's own text settings.
  *
- * The conversation is not a pane of the window the way a rail or the composer is: the
- * title row, the transcript and the composer all sit inside it. So it is one of the
- * four ink layers, and this pane shows that layer's three roles plus the two knobs
- * only a layer with prose can use — the small copy's family and the line rhythm.
+ * The conversation is one of the four ink layers, and this pane shows that layer's
+ * three roles. The small copy's family and the layer-wide line rhythm used to live
+ * here too; both are per-role answers now, so they sit inside each role's card and
+ * this pane is only the three role cards.
  *
  * The single 会话字色 row that used to live here is gone, folded into the body role.
  * It had the wrong reach: its switch was the theme's document-wide ink channel, so
@@ -16,10 +16,7 @@
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
-import { LINE_HEIGHT, clampLineHeight } from './text-tuning.ts'
-import { TEXT_FONT_PRESETS } from './typography.ts'
 import { LayerRoles } from './layer-ink.tsx'
-import { Knob } from './AquaControls.tsx'
 import { SideSheet } from './side-sheet.tsx'
 import css from './page.module.css'
 
@@ -46,8 +43,7 @@ function CloseIcon(): ReactElement {
  * @returns the pane.
  */
 export function SessionPane(props: SessionPaneProps): ReactElement {
-  const { t, useStore, open, onClose, setLineHeight, setHintFamily } = props
-  const text = useStore(s => s.text)
+  const { t, open, onClose } = props
 
   return (
     <SideSheet open={open} onClose={onClose} label={t('aqua.inkLayerSession')}>
@@ -63,41 +59,6 @@ export function SessionPane(props: SessionPaneProps): ReactElement {
 
       <div className={css.paneSection} aria-label={t('aqua.inkLayerSession')}>
         <LayerRoles {...props} layer="session" />
-
-        <section className={css.paneCard} data-dsh-theme-card>
-          <div className={css.sectionTitle}>{t('aqua.inkHintFont')}</div>
-          <label className={css.inkRow}>
-            <span className={css.inkLabel}>{t('aqua.inkHintFont')}</span>
-            <select
-              className={css.fontSelect}
-              aria-label={t('aqua.inkHintFont')}
-              value={text.hintFamily}
-              onChange={(event) => { setHintFamily(event.target.value) }}
-            >
-              {/* '' is "follow the body", and it is the reason this list starts with a
-                  value no preset can carry: a family named "follow" would be a face. */}
-              <option value="">{t('aqua.inkHintFontFollow')}</option>
-              {TEXT_FONT_PRESETS.filter(preset => preset.stack !== '').map(preset => (
-                <option key={preset.id} value={preset.stack}>{preset.label as AquaLocaleKey}</option>
-              ))}
-            </select>
-          </label>
-          <div className={css.sectionHint}>{t('aqua.inkHintFontHint')}</div>
-        </section>
-
-        <section className={css.paneCard} data-dsh-theme-card>
-          <div className={css.sectionTitle}>{t('aqua.inkLineHeight')}</div>
-          <div className={css.sectionHint}>{t('aqua.inkLineHeightHint')}</div>
-          <Knob
-            label={t('aqua.inkLineHeight')}
-            value={text.lineHeight}
-            min={LINE_HEIGHT.min}
-            max={LINE_HEIGHT.max}
-            step={LINE_HEIGHT.step}
-            unit="x"
-            onChange={(value) => { setLineHeight(clampLineHeight(value)) }}
-          />
-        </section>
       </div>
     </SideSheet>
   )

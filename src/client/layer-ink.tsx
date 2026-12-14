@@ -27,6 +27,7 @@ import {
   SIZE_AXIS,
   STRENGTH_AXIS,
   WEIGHT_AXIS,
+  LEADING_AXIS,
   type InkLayer,
   type InkMode,
   type InkRole,
@@ -123,7 +124,7 @@ export interface RoleRowsProps {
   /** The board on screen; the colour row's seed is per scheme. */
   scheme: 'light' | 'dark'
   onColour: (value: string) => void
-  onFace: (family: string, weight: number, size: number, opacity: number) => void
+  onFace: (family: string, weight: number, size: number, opacity: number, leading: number) => void
 }
 
 /** Render a role's colour, face, weight, size and strength. */
@@ -167,7 +168,7 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
           className={css.fontSelect}
           aria-label={`${name} ${t('aqua.inkFace')}`}
           value={record.family}
-          onChange={(event) => { onFace(event.target.value, record.weight, record.size, record.opacity) }}
+          onChange={(event) => { onFace(event.target.value, record.weight, record.size, record.opacity, record.leading) }}
         >
           {/* '' is "keep the palette's face", and it is why this list starts with a value
               no preset can carry. */}
@@ -196,8 +197,8 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
         following={false}
         followingOnLabel={t('aqua.unfollowWeight')}
         followingOffLabel={t('aqua.followWeight')}
-        onChange={(value) => { onFace(record.family, value, record.size, record.opacity) }}
-        onToggleFollow={() => { onFace(record.family, 0, record.size, record.opacity) }}
+        onChange={(value) => { onFace(record.family, value, record.size, record.opacity, record.leading) }}
+        onToggleFollow={() => { onFace(record.family, 0, record.size, record.opacity, record.leading) }}
       />
       <PartSlider
         label={t('aqua.inkSize')}
@@ -211,8 +212,8 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
         following={false}
         followingOnLabel={t('aqua.unfollowSize')}
         followingOffLabel={t('aqua.followSize')}
-        onChange={(value) => { onFace(record.family, record.weight, value, record.opacity) }}
-        onToggleFollow={() => { onFace(record.family, record.weight, 0, record.opacity) }}
+        onChange={(value) => { onFace(record.family, record.weight, value, record.opacity, record.leading) }}
+        onToggleFollow={() => { onFace(record.family, record.weight, 0, record.opacity, record.leading) }}
       />
       <PartSlider
         label={t('aqua.inkStrength')}
@@ -226,8 +227,25 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
         following={false}
         followingOnLabel={t('aqua.unfollowStrength')}
         followingOffLabel={t('aqua.followStrength')}
-        onChange={(value) => { onFace(record.family, record.weight, record.size, value) }}
-        onToggleFollow={() => { onFace(record.family, record.weight, record.size, 0) }}
+        onChange={(value) => { onFace(record.family, record.weight, record.size, value, record.leading) }}
+        onToggleFollow={() => { onFace(record.family, record.weight, record.size, 0, record.leading) }}
+      />
+      {/* Leading is a delta in percent of the element's own line height, so a
+          role keeps the host's rhythm and moves by the same proportion. */}
+      <PartSlider
+        label={t('aqua.inkLeading')}
+        signed
+        value={record.leading}
+        palette={0}
+        min={LEADING_AXIS.min}
+        max={LEADING_AXIS.max}
+        step={LEADING_AXIS.step}
+        unit="%"
+        following={false}
+        followingOnLabel={t('aqua.unfollowLeading')}
+        followingOffLabel={t('aqua.followLeading')}
+        onChange={(value) => { onFace(record.family, record.weight, record.size, record.opacity, value) }}
+        onToggleFollow={() => { onFace(record.family, record.weight, record.size, record.opacity, 0) }}
       />
     </>
   )
@@ -252,7 +270,7 @@ export interface RoleCardProps {
   scheme: 'light' | 'dark'
   onMode: (mode: InkMode) => void
   onColour: (value: string) => void
-  onFace: (family: string, weight: number, size: number, opacity: number) => void
+  onFace: (family: string, weight: number, size: number, opacity: number, leading: number) => void
 }
 
 /** Render one role's card. */
@@ -334,8 +352,8 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
             scheme={scheme}
             onMode={(mode) => { setLayerInkMode(layer, role, mode) }}
             onColour={(value) => { setLayerInkColour(layer, role, value, scheme) }}
-            onFace={(family, weight, size, opacity) => {
-              setLayerInkFace(layer, role, family, weight, size, opacity)
+            onFace={(family, weight, size, opacity, leading) => {
+              setLayerInkFace(layer, role, family, weight, size, opacity, leading)
             }}
           />
         )

@@ -13,7 +13,7 @@
  */
 
 /** Tabs the page can show; kept in step with `panel-page.tsx`'s PAGES table. */
-import { INK_REGIONS, type InkRegion } from './text-tuning.ts'
+import { INK_REGIONS, SCOPE_IDS, type InkRegion, type ScopeId } from './text-tuning.ts'
 import { INK_LAYER_IDS, type InkLayer } from './ink-tree.ts'
 
 export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'theme' | 'text'
@@ -108,6 +108,8 @@ export type PaneId =
   // One per pane of the window: the text page opens a pane's ink settings the same
   // way the press page opens its tilt settings.
   | `ink:${InkRegion}`
+  // The code and terminal scopes, outside the window tree.
+  | `scope:${ScopeId}`
 
 /**
  * The pane that was open when the page was last visited.
@@ -125,6 +127,7 @@ export function loadPaneOpen(): PaneId | null {
     ...INK_LAYER_IDS.map(id => `layer:${id}`),
     'window',
     ...INK_REGIONS.map(id => `ink:${id}`),
+    ...SCOPE_IDS.map(id => `scope:${id}`),
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null
 }

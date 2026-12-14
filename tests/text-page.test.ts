@@ -24,6 +24,7 @@ import {
   effectiveWeight,
   markdownShorthands,
   normaliseRegionWeight,
+  resolveScopeInk,
 } from '../src/client/text-tuning.ts'
 
 const page = readFileSync(resolve(process.cwd(), 'src/client/text-page.tsx'), 'utf8')
@@ -60,7 +61,7 @@ describe('the ink', () => {
     expect(layer).toContain('if (stored.layers === undefined)')
     expect(layer).toContain("if (legacy.chatInk === 'custom')")
     expect(layer).toContain("layers.session.body = {")
-    expect(layer).toContain("layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0 }")
+    expect(layer).toContain("layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0, leading: 0 }")
     expect(layer).toContain("document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')")
   })
 })
@@ -98,7 +99,7 @@ describe('the line rhythm', () => {
 
 describe('the region weights', () => {
   it('reads 0 as follow rather than as falsy', () => {
-    const role = { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 }
+    const role = { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0 }
     const roles = { heading: role, body: role, hint: role, caption: role }
     const none = { body: 0, heading: 0, roles }
     expect(normaliseRegionWeight(undefined)).toEqual(none)
@@ -115,7 +116,7 @@ describe('the region weights', () => {
     // goes; dropping it would send the rail back to the palette for no reason.
     const carried = normaliseRegionWeight({ ink: { light: '#112233', dark: '#445566' } })
     expect(carried.roles.body).toEqual({
-      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0, size: 0, opacity: 0,
+      mode: 'custom', light: '#112233', dark: '#445566', family: '', weight: 0, size: 0, opacity: 0, leading: 0,
     })
     expect(carried.roles.hint.mode).toBe('inherit')
   })
@@ -165,6 +166,34 @@ describe('the region weights', () => {
   })
 })
 
+describe('the code and terminal scopes', () => {
+  it('writes one root property per scope and folds strength into the ink', () => {
+    // The two scopes sit outside the window's layer tree, so their answers cannot live
+    // on a pane element: they arrive as two root properties the sheet reads.
+    expect(layer).toContain('resolveScopeInk(')
+    expect(layer).toContain('`--dsh-aqua-scope-${id}-ink`')
+    expect(layer).toContain('`--dsh-aqua-scope-${id}-weight`')
+    // A scope that follows writes nothing, so the host keeps painting its own colour.
+    expect(resolveScopeInk({ weight: 0, light: '', dark: '', opacity: 0 }, 'light')).toEqual({ ink: '', weight: 0 })
+    // Strength dims the ink without making a second channel.
+    const dimmed = resolveScopeInk({ weight: 200, light: '#112233', dark: '', opacity: -20 }, 'light')
+    expect(dimmed.ink).toBe('color-mix(in srgb, #112233 80%, transparent)')
+    expect(dimmed.weight).toBe(200)
+  })
+
+  it('is drawn on the text page as its own map and opens a pane per block', () => {
+    expect(page).toContain('<ScopeMap')
+    expect(page).toContain('pageActions.openScopePane')
+    expect(panel).toContain('openScopePane')
+    expect(panel).toContain('scope:')
+    expect(state).toContain('scope:')
+    const pane = readFileSync(resolve(process.cwd(), 'src/client/scope-pane.tsx'), 'utf8')
+    for (const setter of ['setScopeInk', 'setFontPick', 'setFontSize']) {
+      expect(pane).toContain(setter)
+    }
+  })
+})
+
 describe('the page', () => {
   it('is the sixth tab and is remembered', () => {
     expect(panel).toContain("id: 'text'")
@@ -205,10 +234,14 @@ describe('the page', () => {
     for (const setter of ['setLayerInkMode', 'setLayerInkColour']) {
       expect(layers).toContain(setter)
     }
-    for (const setter of ['setLineHeight', 'setHintFamily']) {
-      expect(session).toContain(setter)
-    }
+    // The layer-wide line rhythm and small-copy family are gone: both are answers
+    // each role's own card carries (layer-ink.tsx), and the scope panes carry the
+    // code and terminal scopes' controls.
     expect(session).toContain('<LayerRoles')
+    const scope = readFileSync(resolve(process.cwd(), 'src/client/scope-pane.tsx'), 'utf8')
+    for (const setter of ['setScopeInk', 'setFontPick', 'setFontSize']) {
+      expect(scope).toContain(setter)
+    }
   })
 
   it('opens the conversation pane from the map, not from a card', () => {
@@ -223,7 +256,10 @@ describe('the page', () => {
     // An empty value, not a preset id: the follow state has to be expressible and a
     // family literally named "follow" would be a face nobody has.
     expect(TEXT_DEFAULTS.hintFamily).toBe('')
-    expect(session).toContain('value=""')
+    // The face control lives inside each role's card now; '' is still the option that
+    // means "follow the palette's face", which is why the picker starts with it.
+    const roles = readFileSync(resolve(process.cwd(), 'src/client/layer-ink.tsx'), 'utf8')
+    expect(roles).toContain('<option value="">')
     const pageCss = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
     expect(pageCss).toContain('font-family: var(--dsh-aqua-hint-family, inherit)')
   })

@@ -101,10 +101,14 @@ describe('the theme has its own page', () => {
     expect(contract).toContain('export {}')
   })
 
-  it('no longer registers into the General section', () => {
+  it('replaces only the host font-size row in the General section', () => {
     // The knobs moved to the page; keeping both would give two live copies of the
-    // same state, and the page writes on every pointer move of a slider.
-    expect(code).not.toContain('settings.general.item')
+    // same state. The one thing that still has to reach General is its own 字号大小
+    // row: it is shadowed with the host's id and a lower priority so the reader
+    // sees the takeover notice where the host control used to be.
+    expect(code).toContain("name: 'settings.general.item'")
+    expect(code).toContain("id: 'font-size'")
+    expect(code).toContain('priority: -10')
   })
 })
 

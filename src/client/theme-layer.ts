@@ -80,12 +80,18 @@ import {
   clampLineHeight,
   markdownShorthands,
   normaliseRegionWeight,
+  normaliseScope,
+  resolveScopeInk,
+  SCOPE_IDS,
   type InkRegion,
   type RegionWeight,
+  type ScopeId,
+  type ScopeInk,
   type TextSettings,
 } from './text-tuning.ts'
 import {
   INK_ROLE_IDS,
+  LEADING_DELTAS,
   OPACITY_DELTAS,
   SIZE_DELTAS,
   WEIGHT_DELTAS,
@@ -783,7 +789,7 @@ function readText(): TextSettings {
         family: '',
         weight: 0,
         size: 0,
-        opacity: 0,
+        opacity: 0, leading: 0
       }
     }
     const carried: ReadonlyArray<[InkRole, Partial<Record<EffectScheme, unknown>>]> = [
@@ -794,7 +800,7 @@ function readText(): TextSettings {
       const light = keep(source.light)
       const dark = keep(source.dark)
       if (light === '' && dark === '') continue
-      layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0 }
+      layers.window[role] = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0, leading: 0 }
     }
   }
   return {
@@ -809,6 +815,10 @@ function readText(): TextSettings {
     },
     lineHeight: clampLineHeight(Number(stored.lineHeight ?? LINE_HEIGHT.default)),
     hintFamily: typeof stored.hintFamily === 'string' ? stored.hintFamily : '',
+    scopes: {
+      code: normaliseScope((stored as { scopes?: { code?: unknown } }).scopes?.code),
+      terminal: normaliseScope((stored as { scopes?: { terminal?: unknown } }).scopes?.terminal),
+    },
     layers: normaliseLayers(stored.layers),
   }
 }
@@ -1984,17 +1994,20 @@ export class AquaLayer {
     weight: number,
     size: number,
     opacity: number,
+    leading: number,
   ): void {
     const current = this.settings.text.regions[id]
     const own = current.roles[role]
     const nextWeight = WEIGHT_DELTAS.includes(weight) ? weight : 0
     const nextSize = SIZE_DELTAS.includes(size) ? size : 0
     const nextOpacity = OPACITY_DELTAS.includes(opacity) ? opacity : 0
+    const nextLeading = LEADING_DELTAS.includes(leading) ? leading : 0
     if (
       own.family === family
       && own.weight === nextWeight
       && own.size === nextSize
       && own.opacity === nextOpacity
+      && own.leading === nextLeading
       && own.mode === 'custom'
     ) return
     this.commitRegionInk(id, {
@@ -2008,6 +2021,7 @@ export class AquaLayer {
           weight: nextWeight,
           size: nextSize,
           opacity: nextOpacity,
+          leading: nextLeading,
         },
       },
     })
@@ -2104,16 +2118,19 @@ export class AquaLayer {
     weight: number,
     size: number,
     opacity: number,
+    leading: number,
   ): void {
     const current = this.settings.text.layers[layer][role]
     const nextWeight = WEIGHT_DELTAS.includes(weight) ? weight : 0
     const nextSize = SIZE_DELTAS.includes(size) ? size : 0
     const nextOpacity = OPACITY_DELTAS.includes(opacity) ? opacity : 0
+    const nextLeading = LEADING_DELTAS.includes(leading) ? leading : 0
     if (
       current.family === family
       && current.weight === nextWeight
       && current.size === nextSize
       && current.opacity === nextOpacity
+      && current.leading === nextLeading
     ) return
     const layers = {
       ...this.settings.text.layers,
@@ -2126,6 +2143,7 @@ export class AquaLayer {
           weight: nextWeight,
           size: nextSize,
           opacity: nextOpacity,
+          leading: nextLeading,
         },
       },
     }
@@ -2150,6 +2168,31 @@ export class AquaLayer {
     this.settings = { ...this.settings, text }
     writeText(text)
     if (this.enabled) this.applyTypography()
+  }
+
+  /**
+   * Write one scope's (code or terminal) answers, and repaint.
+   *
+   * The face and the size ride the host theme (it owns those two), so only the
+   * weight, colour and strength are stored here. A changed answer goes through
+   * the same write path every other knob uses: store, then stamp.
+   * @param id - which scope.
+   * @param patch - the fields to change.
+   */
+  setScopeInk(id: ScopeId, patch: Partial<ScopeInk>): void {
+    const current = this.settings.text.scopes[id]
+    const next = normaliseScope({ ...current, ...patch })
+    if (
+      next.weight === current.weight
+      && next.light === current.light
+      && next.dark === current.dark
+      && next.opacity === current.opacity
+    ) return
+    const scopes = { ...this.settings.text.scopes, [id]: next }
+    const text: TextSettings = { ...this.settings.text, scopes }
+    this.settings = { ...this.settings, text }
+    writeText(text)
+    if (this.enabled) this.applyText()
   }
 
   /**
@@ -2863,6 +2906,7 @@ export class AquaLayer {
           family: resolved.family,
           size: resolved.size,
           weight: resolved.weight,
+          leading: resolved.leading,
         }
       }
       roleTable[id] = own
@@ -2887,6 +2931,21 @@ export class AquaLayer {
       const deltaName = `--dsh-aqua-content-delta-${id}`
       if (bodyResolved.size !== 0) style.setProperty(deltaName, `${bodyResolved.size}px`)
       else style.removeProperty(deltaName)
+    }
+    // The code and terminal scopes sit outside the window tree, so they get their
+    // own pair of properties: the ink (strength already folded in) and the weight
+    // delta turned into an absolute weight off the host's 400 baseline. An empty
+    // ink removes the property so the host's own colour paints again.
+    for (const id of SCOPE_IDS) {
+      const resolved = resolveScopeInk(
+        text.scopes[id],
+        scheme,
+        channelColour(this.settings.theme, ROLE_CHANNEL.body, scheme) || 'var(--dsw-alias-label-primary)',
+      )
+      if (resolved.ink === '') style.removeProperty(`--dsh-aqua-scope-${id}-ink`)
+      else style.setProperty(`--dsh-aqua-scope-${id}-ink`, resolved.ink)
+      if (resolved.weight === 0) style.removeProperty(`--dsh-aqua-scope-${id}-weight`)
+      else style.setProperty(`--dsh-aqua-scope-${id}-weight`, String(Math.max(100, 400 + resolved.weight)))
     }
     // The layer loop above is gone with the pane loop: one resolved table is now the
     // only place a role's answers exist, and the stamper writes them onto the elements.
@@ -3228,6 +3287,10 @@ export class AquaLayer {
     this.submenuHoldDisposer?.()
     this.submenuHoldDisposer = undefined
     document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')
+    for (const id of SCOPE_IDS) {
+      document.documentElement.style.removeProperty(`--dsh-aqua-scope-${id}-ink`)
+      document.documentElement.style.removeProperty(`--dsh-aqua-scope-${id}-weight`)
+    }
     this.titleTipDisposer?.()
     this.titleTipDisposer = undefined
   }

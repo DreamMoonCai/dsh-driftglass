@@ -11,6 +11,7 @@ import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { AquaPanelIcon, AquaPanelPage } from './panel-page.tsx'
+import { HostFontSizeNotice } from './host-font-size.tsx'
 import type { AquaPageInjected } from './page-props.ts'
 import { createAquaRowStore, type AquaSettingsPayload } from './settings-store.ts'
 import { en, NS, zh } from './locales.ts'
@@ -247,8 +248,8 @@ export function apply(ctx: ClientContext): void {
         layer.setRegionInkColour(id, role, value, scheme)
         sync()
       },
-      setRegionInkFace: (id, role, family, weight, size, opacity) => {
-        layer.setRegionInkFace(id, role, family, weight, size, opacity)
+      setRegionInkFace: (id, role, family, weight, size, opacity, leading) => {
+        layer.setRegionInkFace(id, role, family, weight, size, opacity, leading)
         sync()
       },
       setLayerInkMode: (layerId, role, mode) => {
@@ -259,8 +260,12 @@ export function apply(ctx: ClientContext): void {
         layer.setLayerInkColour(layerId, role, value, scheme)
         sync()
       },
-      setLayerInkFace: (layerId, role, family, weight, size, opacity) => {
-        layer.setLayerInkFace(layerId, role, family, weight, size, opacity)
+      setLayerInkFace: (layerId, role, family, weight, size, opacity, leading) => {
+        layer.setLayerInkFace(layerId, role, family, weight, size, opacity, leading)
+        sync()
+      },
+      setScopeInk: (id, patch) => {
+        layer.setScopeInk(id, patch)
         sync()
       },
       setLineHeight: (value) => {
@@ -309,4 +314,16 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     inject: appearanceInjected,
   }, AquaPanelPage))
+
+  // The glass theme owns every font knob now, so the host's own 字号大小 row in
+  // 通用设置 is replaced by a note pointing at the theme page. A list cell is
+  // shadowed by a lower priority for the same id: the host registers `font-size`
+  // at the default priority 0, so -10 wins and the row renders our notice instead.
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item',
+    id: 'font-size',
+    order: 11,
+    priority: -10,
+    locale: NS,
+  }, HostFontSizeNotice))
 }

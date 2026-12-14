@@ -56,6 +56,7 @@ function state(overrides: Record<string, unknown> = {}) {
     },
     text: {
       hintFamily: '',
+      scopes: { code: { weight: 0, light: '', dark: '', opacity: 0 }, terminal: { weight: 0, light: '', dark: '', opacity: 0 } },
       regions: {
         sidebar: { body: 0, heading: 0, roles: {
             heading: { mode: 'inherit', light: '', dark: '' },

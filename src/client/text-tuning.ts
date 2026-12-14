@@ -24,6 +24,7 @@ import type { EffectScheme } from './effect-tuning.ts'
 import { REGION_IDS, type PressRegion } from './region-tuning.ts'
 import {
   INK_LAYERS_DEFAULTS,
+  LEADING_DELTAS,
   OPACITY_DELTAS,
   SIZE_DELTAS,
   WEIGHT_DELTAS,
@@ -86,10 +87,10 @@ export const REGION_WEIGHT_DEFAULTS: RegionWeight = {
   body: 0,
   heading: 0,
   roles: {
-    heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
-    body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
-    hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
-    caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0 },
+    heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0 },
+    body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0 },
+    hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0 },
+    caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0 },
   },
 }
 
@@ -129,6 +130,7 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
       weight: WEIGHT_DELTAS.includes(Number(slot.weight)) ? Number(slot.weight) : 0,
       size: SIZE_DELTAS.includes(Number(slot.size)) ? Number(slot.size) : 0,
       opacity: OPACITY_DELTAS.includes(Number(slot.opacity)) ? Number(slot.opacity) : 0,
+      leading: LEADING_DELTAS.includes(Number(slot.leading)) ? Number(slot.leading) : 0,
     }
   }
   const roles: Record<InkRole, RoleInk> = {
@@ -144,7 +146,7 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
     const light = colour(legacy.light)
     const dark = colour(legacy.dark)
     if (light !== '' || dark !== '') {
-      roles.body = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0 }
+      roles.body = { mode: 'custom', light, dark, family: '', weight: 0, size: 0, opacity: 0, leading: 0 }
     }
   }
   return { body: stop(record.body), heading: stop(record.heading), roles }
@@ -204,12 +206,92 @@ export function markdownShorthands(input: MarkdownTypeInput): Record<string, str
   }
 }
 
+/** One independent scope (code or terminal) outside the pane tree. */
+export interface ScopeInk {
+  /** Weight delta in stops, 0 to keep the host's. */
+  weight: number
+  /** Colour on the light board, or '' to keep the host's. */
+  light: string
+  /** Colour on the dark board, or '' to keep the host's. */
+  dark: string
+  /** Strength delta in percent, 0 to keep the host's. */
+  opacity: number
+}
+
+/** The scopes that sit outside the window/panes tree. */
+export type ScopeId = 'code' | 'terminal'
+
+/** Every extra scope, in the order the text page lists them. */
+export const SCOPE_IDS: readonly ScopeId[] = ['code', 'terminal']
+
+/** The palette ink a scope dims when it has strength but no colour of its own. */
+export const SCOPE_PALETTE_INK = 'var(--dsw-alias-label-primary)'
+
+/** The palette hex a scope colour row seeds from when following stops. */
+export const SCOPE_PALETTE_HEX: Readonly<Record<'light' | 'dark', string>> = {
+  light: '#1f2328',
+  dark: '#e8edf5',
+}
+
+/** Nothing set: every answer keeps what the host drew. */
+function freshScope(): ScopeInk {
+  return { weight: 0, light: '', dark: '', opacity: 0 }
+}
+
+/** Normalise one stored scope record. */
+export function normaliseScope(stored: unknown): ScopeInk {
+  const raw = (stored ?? {}) as Partial<ScopeInk>
+  const colour = (value: unknown): string =>
+    (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : '')
+  return {
+    weight: WEIGHT_DELTAS.includes(Number(raw.weight)) ? Number(raw.weight) : 0,
+    light: colour(raw.light),
+    dark: colour(raw.dark),
+    opacity: OPACITY_DELTAS.includes(Number(raw.opacity)) ? Number(raw.opacity) : 0,
+  }
+}
+
+/** One scope's resolved ink, ready to write as custom properties. */
+export interface ResolvedScope {
+  /** The ink for paint, or '' to keep the host's. */
+  ink: string
+  /** The weight delta in stops, 0 to keep the host's. */
+  weight: number
+}
+
+/**
+ * Resolve one scope's three stored answers into what the stylesheet paints.
+ *
+ * The strength is folded into the colour the same way a role's is: `color-mix`
+ * towards transparent dims the glyphs without dimming the surface behind them,
+ * and with no colour of its own the palette ink is what gets dimmed.
+ * @param record - the stored scope record.
+ * @param scheme - the scheme on screen.
+ * @param palette - the palette ink, or the theme's channel colour.
+ * @returns the ink and the weight delta.
+ */
+export function resolveScopeInk(
+  record: ScopeInk,
+  scheme: EffectScheme,
+  palette: string = SCOPE_PALETTE_INK,
+): ResolvedScope {
+  const own = scheme === 'dark' ? record.dark : record.light
+  const strength = Math.max(0, Math.min(100, 100 + record.opacity))
+  const base = own === '' ? (record.opacity === 0 ? '' : palette) : own
+  const ink = base === '' || strength >= 100
+    ? base
+    : `color-mix(in srgb, ${base} ${strength}%, transparent)`
+  return { ink, weight: record.weight }
+}
+
 /** Everything the text page stores. */
 export interface TextSettings {
   /** Region weight overrides; 0 follows the global pair. */
   regions: Record<InkRegion, RegionWeight>
   /** Line rhythm, as a multiple of the host's own 1.5. */
   lineHeight: number
+  /** The code and terminal scopes, outside the pane tree. */
+  scopes: Record<ScopeId, ScopeInk>
   /**
    * The small copy's own family, or '' to follow the body.
    *
@@ -236,10 +318,10 @@ function freshRegion(): RegionWeight {
     body: 0,
     heading: 0,
     roles: {
-      heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
-      body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
-      hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
-      caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0},
+      heading: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0, leading: 0},
+      body: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0, leading: 0},
+      hint: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0, leading: 0},
+      caption: { mode: 'inherit', light: '', dark: '', family: '', weight: 0, size: 0 , opacity: 0, leading: 0},
     },
   }
 }
@@ -257,6 +339,7 @@ export const TEXT_DEFAULTS: TextSettings = {
   },
   lineHeight: LINE_HEIGHT.default,
   hintFamily: '',
+  scopes: { code: freshScope(), terminal: freshScope() },
   layers: INK_LAYERS_DEFAULTS,
 }
 
