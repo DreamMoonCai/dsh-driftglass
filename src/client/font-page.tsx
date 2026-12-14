@@ -1,15 +1,14 @@
 /**
- * The font sections: the faces this machine can draw, and the one knob that belongs to
- * no single role.
+ * The font sections: the faces this machine can draw.
  *
  * Only the two monospace roles are here — 代码 and 终端 — because a face is a
  * per-role answer and the two prose roles take theirs from the 文字 page, where every
  * role's card carries its own family, weight, size and ink strength next to its colour.
  *
- * The size and the weight used to be two cards of their own on this page. They are rows
- * on each role's card now, because a heading has to be able to be larger and heavier
- * than the prose it leads, and a document-wide pair cannot express that. What is left
- * here is the explanatory copy's opacity, which really is nobody's role in particular.
+ * Three cards used to sit beside the faces: sizes, weights and the explanatory copy's
+ * opacity. All three are rows on a role's own card now. A size, a weight and a strength
+ * are properties of a role, and a document-wide set could not make a heading larger,
+ * heavier or quieter than the prose it leads.
  *
  * A family still belongs to the host: its theme service owns `setFontFamily`, and the
  * stack this page writes is the same value 设置 → 外观 edits.
@@ -17,16 +16,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
-import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import {
   FONT_ROLES,
-  HINT_OPACITY,
   presetsFor,
   type FontRole,
   type ImportedFont,
 } from './typography.ts'
-import { FontPicker, Knob } from './AquaControls.tsx'
+import { FontPicker } from './AquaControls.tsx'
 import {
   FontImportError,
   deleteImportedFont,
@@ -61,11 +58,8 @@ const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
  * @returns the cards.
  */
 export function FontSections(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setFontPick, setHintOpacity } = props
+  const { t, useStore, setFontPick } = props
   const fonts = useStore(s => s.fonts)
-  const typography = useStore(s => s.typography)
-  const dark = useStore(s => s.dark)
-  const scheme: EffectScheme = dark ? 'dark' : 'light'
 
   const [imported, setImported] = useState<readonly ImportedFont[]>([])
   const [failure, setFailure] = useState<FontImportFailure | null>(null)
@@ -187,25 +181,6 @@ export function FontSections(props: AquaPageComponentProps): ReactElement {
             ))}
           </ul>
         )}
-      </section>
-
-      {/* The sizes and the weights used to be two cards of their own here. They are
-          rows on each role's card now: a size and a weight are properties of a role,
-          and a document-wide pair could not make a heading larger than the prose it
-          leads. Exactly one knob is left on this page, because it belongs to no single
-          role: how strongly the explanatory copy is dimmed. */}
-      <section className={css.section} data-dsh-theme-card>
-        <div className={css.sectionTitle}>{t('aqua.hintOpacity')}</div>
-        <div className={css.sectionHint}>{t('aqua.hintOpacityHint')}</div>
-        <Knob
-          label={t('aqua.hintOpacity')}
-          value={typography.hintOpacity[scheme]}
-          min={HINT_OPACITY.min}
-          max={HINT_OPACITY.max}
-          step={HINT_OPACITY.step}
-          unit="%"
-          onChange={(value) => { setHintOpacity(value, scheme) }}
-        />
       </section>
     </>
   )

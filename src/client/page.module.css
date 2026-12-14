@@ -2213,39 +2213,6 @@
 
 /* ---- the font page ---------------------------------------------------- */
 
-/* A stepped slider puts its knob row and its tick row in one column, so the
-   ticks line up under the track rather than under the label. */
-.stopKnob {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.stopRow {
-  display: flex;
-  justify-content: space-between;
-  margin: -6px 0 0 94px;
-  padding-right: 74px;
-}
-
-.stopTick {
-  flex: none;
-  width: 22px;
-  font-size: 10px;
-  line-height: 14px;
-  color: var(--dsw-alias-label-quaternary);
-  text-align: center;
-  border-radius: 4px;
-}
-
-/* The value the knob is parked on. Without it the row reads as decoration and
-   the reader cannot tell 500 from 600 at a glance. */
-.stopTickOn {
-  color: var(--dsw-alias-label-primary);
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-
 /* One family picker row: name on the left, dropdown on the right, matching the
    knob rows so the page reads as one column of controls. */
 .fontRow {
@@ -2370,11 +2337,6 @@
 .importRemove:hover {
   background: rgba(19, 45, 83, 0.1);
   color: var(--dsw-alias-label-primary);
-}
-
-:global(body[data-ds-dark-theme]) .stopTickOn {
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 :global(body[data-ds-dark-theme]) .number {

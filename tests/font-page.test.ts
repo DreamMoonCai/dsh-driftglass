@@ -130,18 +130,21 @@ describe('the page', () => {
     expect(textPage).toContain('<FontSections {...props} />')
   })
 
-  it('leaves only the hint knob, because sizes and weights are per role now', () => {
-    // The size card and the weight card used to live here. They are rows on each role's
-    // card on the 文字 page now: a heading has to be able to be larger and heavier than
-    // the prose it leads, and a document-wide pair cannot express that.
+  it('leaves only the faces, because sizes, weights and strengths are per role now', () => {
+    // Three cards used to sit beside the faces: sizes, weights and the explanatory
+    // copy's opacity. They are rows on each role's card on the 文字 page now: a heading
+    // has to be able to be larger, heavier and quieter than the prose it leads, and a
+    // document-wide set cannot express that.
     expect(page).not.toContain('setFontSize(role, value)')
     expect(page).not.toContain('setWeight(role, clampWeight(value, spec), scheme)')
     expect(page).not.toContain('FONT_SIZE_SPECS')
     expect(page).not.toContain('weightStops')
-    // What is left is the one knob that belongs to no single role.
-    expect(page).toContain('setHintOpacity')
-    expect(page).toContain('HINT_OPACITY')
-    // And the rows themselves: three sliders with their own follow buttons, per role.
+    expect(page).not.toContain('setHintOpacity')
+    // What is left is the faces themselves.
+    expect(page).toContain('FontPicker')
+    expect(page).toContain('export function FontSections')
+    // The rows themselves: three sliders with their own follow buttons, per role, plus
+    // the colour row's own. That is where every one of these values is set now.
     const ink = readFileSync(resolve(process.cwd(), 'src/client/layer-ink.tsx'), 'utf8')
     expect(ink).toContain('<PartSlider')
     expect(ink).toContain('<FollowButton')

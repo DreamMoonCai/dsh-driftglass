@@ -3082,13 +3082,11 @@ export class AquaLayer {
     for (const role of WEIGHT_ROLES) {
       root.setProperty(WEIGHT_SPECS[role].variable, String(tuning.weight[role][scheme]))
     }
-    // The document-wide hint opacity. 100 is the shipped value, and it is written as
-    // no property at all so an install that never opened the knob paints exactly what
-    // the stylesheet ships with. The stylesheet reads it as `opacity`, so the value is
-    // a share, not a percentage.
-    const hintOpacity = tuning.hintOpacity[scheme]
-    if (hintOpacity >= HINT_OPACITY.default) root.removeProperty('--dsh-aqua-hint-opacity')
-    else root.setProperty('--dsh-aqua-hint-opacity', String(hintOpacity / 100))
+    // The document-wide explanation strength is gone from the page: every role's card
+    // carries its own, which is the only place a strength can be per-role. The property
+    // is still cleared here so an install that stored a value before this reads exactly
+    // the shipped look.
+    root.removeProperty('--dsh-aqua-hint-opacity')
 
     const text = this.settings.text
     // The global pair is what a region without an override falls back to; the

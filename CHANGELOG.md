@@ -8,10 +8,11 @@
   all-followed or all-own. A row that follows now shows the number the palette paints and
   starts its grip there; the first move or one press makes that number its own. The colour
   row carries the same button, because it was the one row with no way back to the theme.
-- The size card and the weight card are gone from the text page's font sections. A size and
-  a weight are properties of a role, and a document-wide pair could not make a heading
-  larger or heavier than the prose it leads; every role's card owns both now. What is left
-  there is the one knob that belongs to no single role: the explanatory copy's opacity.
+- All three cards beside the faces are gone from the text page's font sections: sizes,
+  weights and the explanatory copy's opacity. All three are properties of a role, and a
+  document-wide set could not make a heading larger, heavier or quieter than the prose it
+  leads; every role's card owns them now, which is the only place a per-role answer can
+  live. What is left there is the faces themselves.
 - "Keep text sharp while pressed" is a per-pane answer with the same three sources as the
   angle and the strength, and it lives under 自定义 on each region's sheet. It also had no
   effect before: the value never reached the page (the store's sync skipped it), and the
