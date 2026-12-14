@@ -24,7 +24,9 @@ import type { EffectScheme } from './effect-tuning.ts'
 import { REGION_IDS, type PressRegion } from './region-tuning.ts'
 import {
   INK_LAYERS_DEFAULTS,
-  OPACITY_RANGE,
+  OPACITY_DELTAS,
+  SIZE_DELTAS,
+  WEIGHT_DELTAS,
   type InkLayer,
   type InkMode,
   type InkRole,
@@ -121,9 +123,12 @@ export function normaliseRegionWeight(stored: unknown): RegionWeight {
       light: colour(slot.light),
       dark: colour(slot.dark),
       family: typeof slot.family === 'string' ? slot.family : '',
-      weight: REGION_WEIGHT_STOPS.includes(Number(slot.weight)) ? Number(slot.weight) : 0,
-      size: Number.isInteger(Number(slot.size)) ? Number(slot.size) : 0,
-      opacity: OPACITY_RANGE.includes(Number(slot.opacity)) ? Number(slot.opacity) : 0,
+      // Deltas, not absolutes: a role's weight is a stop away from what the host drew,
+      // and its size is a px step. A stored absolute from the older shape fails these
+      // lists and lands on 0 (centred), which is the safe answer.
+      weight: WEIGHT_DELTAS.includes(Number(slot.weight)) ? Number(slot.weight) : 0,
+      size: SIZE_DELTAS.includes(Number(slot.size)) ? Number(slot.size) : 0,
+      opacity: OPACITY_DELTAS.includes(Number(slot.opacity)) ? Number(slot.opacity) : 0,
     }
   }
   const roles: Record<InkRole, RoleInk> = {

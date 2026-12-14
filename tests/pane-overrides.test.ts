@@ -2,176 +2,184 @@
  * Every pane answer has to reach the page.
  *
  * The text page offers five answers per role — colour, face, weight, size and strength —
- * on seven panes. Each one is a custom property: `theme-layer.ts` WRITES it, and
- * `aqua.module.css` READS it. Nothing in the toolchain connects the two, so a rename on
- * one side is silent: the row keeps accepting input, the store keeps the value, and the
- * page shows nothing.
+ * on seven panes. Each answer has to end up ON THE ELEMENT THAT DRAWS THE TEXT, because
+ * that is the only place it can win: the host declares its own `color` in 1959 rules and
+ * its own `font-size` in 1261, and every one of them sits closer to the text than the pane
+ * container. A value written on the container is inherited into a shadow.
  *
- * That is exactly how all five failed at once. The writers emitted
- * `--dsh-aqua-face-<pane>-<role>` while the sheet read
- * `--dsh-aqua-pane-face-<pane>-<role>`, so the first choice was always unset and every
- * pane fell through to its layer. On the two rails it was worse: without the `pane-`
- * infix the pane loop and the layer loop wrote the SAME name, and the layer loop runs
- * last, so the rail's own answer was deleted a few lines after being written.
+ * That is how all five failed at once. They used to be custom properties on the pane, read
+ * by stylesheet rules keyed off a selector, and the selectors were wrong in three ways:
+ * one role's answers were split across three different selector sets, `strong`/`b` were
+ * counted as headings, and hint and caption shared one selector so they overwrote each
+ * other.
  *
- * These tests are written from the property builders themselves rather than from literal
- * names, so any future pane, role or channel is covered without editing the test.
+ * So the answers are inline declarations now, and these tests check the two halves that
+ * have to agree: the writer produces a value for every pane and role, and the stamper
+ * writes all of it onto the element. Both are read from the source rather than from
+ * literal property names, so a future role is covered without editing the test.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import {
-  INK_ROLE_IDS,
-  PANE_LAYER,
-  paneFaceProperty,
-  paneOpacityProperty,
-  paneScaleProperty,
-  paneSizeProperty,
-  paneWeightProperty,
-} from '../src/client/ink-tree.ts'
+import { INK_ROLE_IDS, PANE_LAYER, paneScaleProperty } from '../src/client/ink-tree.ts'
+import { ROLE_ATTRIBUTE, roleOf } from '../src/client/role-stamper.ts'
 
 const css = readFileSync(resolve(__dirname, '../src/client/aqua.module.css'), 'utf8')
 const flat = css.replace(/\/\*[\s\S]*?\*\//g, '')
 const layer = readFileSync(resolve(__dirname, '../src/client/theme-layer.ts'), 'utf8')
-
-/** Every custom property the stylesheet reads through `var()`. */
-function readProperties(): Set<string> {
-  const found = new Set<string>()
-  for (const match of flat.matchAll(/var\((--dsh-aqua-[a-z0-9-]+)/g)) found.add(match[1])
-  return found
-}
-
-const reads = readProperties()
+const stamper = readFileSync(resolve(__dirname, '../src/client/role-stamper.ts'), 'utf8')
 
 /** The panes the text page draws a card for. */
 const panes = Object.keys(PANE_LAYER)
 
-describe('a pane override reaches the stylesheet', () => {
-  it('reads the face, weight and size of every role on every pane', () => {
-    // These three are the ones that were written under a name nothing read, so a rail
-    // could hold a face and a size and still paint the layer's.
-    const missing: string[] = []
-    for (const pane of panes) {
-      for (const role of INK_ROLE_IDS) {
-        for (const name of [
-          paneFaceProperty(pane, role),
-          paneWeightProperty(pane, role),
-          paneSizeProperty(pane, role),
-        ]) {
-          if (!reads.has(name)) missing.push(name)
-        }
-      }
-    }
-    expect(missing).toEqual([])
+describe('the writer resolves every pane and role', () => {
+  it('builds one table entry per pane and per role', () => {
+    // The window layer is the eighth key, written as '' — it is what an element that sits
+    // in no pane at all reads, and leaving it out would strand the settings sheet.
+    expect(layer).toContain("const paneIds = ['', 'transcript', ...INK_REGIONS]")
+    expect(layer).toContain('for (const role of INK_ROLE_IDS)')
+    expect(layer).toContain('roleTable[id] = own')
+    expect(layer).toContain('setRoleTable(roleTable)')
   })
 
-  it('reads the ink of every role on every pane', () => {
-    // The strength has no property of its own: it is folded into this one as a
-    // `color-mix`, because `opacity` on the pane would fade the glass and the children
-    // with the text. So one property per role carries both answers, and this is the one
-    // the sheet has to read.
-    const missing: string[] = []
-    for (const pane of panes) {
-      for (const role of INK_ROLE_IDS) {
-        const name = `--dsh-aqua-pane-ink-${pane}-${role}`
-        if (!reads.has(name)) missing.push(name)
-      }
-    }
-    expect(missing).toEqual([])
+  it('resolves follow by walking the pane to its layer, not by a CSS fallback', () => {
+    // The old chain expressed "follow" by omitting a property and letting `var()` fall
+    // through. That works one level deep and stops at two — which is why a rail following
+    // a window setting showed nothing.
+    expect(layer).toContain('resolvePaneRole(text, id, role, scheme, themed)')
+    expect(layer).toContain("resolveLayerRole(text.layers, 'window', role, scheme, themed)")
   })
 
-  it('folds the strength into the ink rather than writing a second property', () => {
-    // A pane's 浓度 row writes `opacity`; the layer has to mix it into the colour it
-    // already writes, or the row would store a number nothing reads.
-    expect(layer).toContain('tinted(ink === \'\' ? PALETTE_INK[role] : ink, strength)')
-    expect(layer).toContain(
-      "const strength = own.mode === 'custom' && own.opacity > 0 ? own.opacity : 100",
-    )
-    // The two name builders for a separate strength property are unused by design.
-    expect(layer).not.toContain('paneOpacityProperty(id')
-    expect(layer).not.toContain('layerOpacityProperty(layer')
-  })
-
-  it('keeps a pane property distinct from the layer property it falls back to', () => {
-    // The two rails are both a layer and the pane that fills it. If a builder returned
-    // the layer name for them, the layer loop — which runs last — would overwrite the
-    // pane's answer and the rail could only ever show its layer's.
-    for (const pane of panes) {
-      for (const role of INK_ROLE_IDS) {
-        expect(paneFaceProperty(pane, role)).not.toBe(
-          `--dsh-aqua-face-${PANE_LAYER[pane]}-${role}`,
-        )
-        expect(paneWeightProperty(pane, role)).not.toBe(
-          `--dsh-aqua-font-weight-${PANE_LAYER[pane]}-${role}`,
-        )
-        expect(paneSizeProperty(pane, role)).not.toBe(
-          `--dsh-aqua-font-size-${PANE_LAYER[pane]}-${role}`,
-        )
-      }
-    }
-  })
-
-  it('writes the name the builder returns, never a literal of its own', () => {
-    // A literal in the writer is how the two sides drifted apart in the first place.
-    expect(layer).toContain('paneFaceProperty(id, role)')
-    expect(layer).toContain('paneWeightProperty(id, role)')
-    expect(layer).toContain('paneSizeProperty(id, role)')
+  it('folds the strength into the colour rather than writing a second number', () => {
+    // `opacity` on the pane would fade the glass and the children with the text, and a
+    // second number would need every rule to branch on its sign.
+    expect(layer).toContain('const strength = Math.max(0, Math.min(100, 100 + resolved.opacity))')
+    expect(layer).toContain('tinted(resolved.ink, strength)')
   })
 })
 
-describe('the pane rules out-rank the layer rules they sit inside', () => {
-  it('declares each pane property at the pane hook, not the layer hook', () => {
-    // A rule keyed on `[class*='sidebarCol']` reaches every pane inside the rail, so it
-    // can only carry the layer's answer. Each pane needs its own region hook.
-    for (const pane of panes) {
-      expect(flat).toContain(`[data-dsh-aqua] [data-dsh-aqua-region='${pane}'] {`)
-    }
+describe('the stamper writes the answers where they win', () => {
+  it('declares each answer on the element itself', () => {
+    // Inline declarations outrank every host rule. The four answers are removed rather
+    // than set to `inherit` when the reader keeps what the host drew: `color: inherit`
+    // would take the card's ink, which is not this element's.
+    expect(stamper).toContain("el.style.setProperty(prop, value)")
+    expect(stamper).toContain("el.style.removeProperty(prop)")
+    expect(stamper).toContain("keep('font-family', values.family)")
+    expect(stamper).toContain("keep('font-size',")
+    expect(stamper).toContain("keep('font-weight',")
   })
 
-  it('lets the pane weight beat the legacy per-region column', () => {
-    // The region sheet predates the role cards and writes `--dsh-aqua-wb-<region>`. The
-    // pane's own role weight has to be the first choice or a card picked on a pane loses
-    // to a column set two releases ago.
-    for (const pane of panes) {
-      expect(flat).toContain(
-        `font-weight: var(--dsh-aqua-pane-weight-${pane}-body, var(--dsh-aqua-wb-${pane},`,
-      )
-    }
+  it('stamps one role per element, so two roles cannot both own it', () => {
+    // A role is an attribute, not a selector: the four selector sets used to overlap, so
+    // one knob moved text that belonged to another role.
+    expect(ROLE_ATTRIBUTE).toBe('data-aqua-role')
+    expect(stamper).toContain('if (el.getAttribute(ROLE_ATTRIBUTE) !== role) el.setAttribute(ROLE_ATTRIBUTE, role)')
+    // `strong` is emphasis inside prose, not a heading — that was the overlap.
+    expect(roleOf('STRONG', [])).toBe('body')
+    expect(roleOf('H2', [])).toBe('heading')
+    // A module class is `hash_name`, and the stem is what carries the meaning.
+    expect(roleOf('SPAN', ['wnFoaW_title'])).toBe('heading')
+    expect(roleOf('SPAN', ['wnFoaW_subtitle'])).toBe('body')
   })
 
-  it('gives the heading role its own size and ink on every pane', () => {
-    // A heading is a different size at a different weight. Its layer ink property was
-    // written and read by nothing at all before this.
-    for (const pane of panes) {
-      expect(flat).toContain(`--dsh-aqua-pane-size-${pane}-heading`)
-      expect(flat).toContain(`--dsh-aqua-pane-ink-${pane}-heading`)
-    }
+  it('keeps hint and caption apart, because they used to share one selector', () => {
+    expect(roleOf('SPAN', ['x_panelHint'])).toBe('hint')
+    expect(roleOf('SPAN', ['x_meta'])).toBe('caption')
+    // The green wash came from matching any class with the `tertiary` stem. A role is
+    // now decided per element, so a class name cannot paint another role's text.
+    expect(roleOf('SPAN', ['x_tertiaryNote'])).not.toBe('heading')
+  })
+
+  it('reads the pane an element sits in, so a nested card cannot borrow its host', () => {
+    expect(stamper).toContain("el.closest('[data-dsh-aqua-region]')")
+    expect(stamper).toContain("region.getAttribute('data-dsh-aqua-region') ?? ''")
+    // The transcript has no region hook of its own — it is the session layer's body and
+    // the header/composer/env card are its siblings — so it gets its own key.
+    expect(stamper).toContain("el.closest('[data-conversation-scroll]') !== null ? 'transcript' : ''")
+    expect(layer).toContain("id === 'transcript'")
   })
 })
 
-describe('a size that reaches text the host sizes itself', () => {
+describe('a size is relative, so the ladder survives', () => {
+  it('adds the answer to what the host drew rather than replacing it', () => {
+    // The host draws text from 8px to 26px. One absolute value per role flattens that,
+    // which is what made the environment card grow when a role was turned on.
+    expect(stamper).toContain('baseSize + values.size')
+    expect(stamper).toContain('baseWeight + values.weight')
+    expect(stamper).toContain('--dsh-aqua-own-size')
+    expect(stamper).toContain('--dsh-aqua-own-weight')
+  })
+
+  it('measures the host value once, before writing anything', () => {
+    // Re-measuring would read back an already-adjusted size and the delta would compound.
+    expect(stamper).toContain("const first = el.style.getPropertyValue(OWN_SIZE) === ''")
+    expect(stamper).toContain('if (first) {')
+  })
+
+  it('touches only the text the host draws itself', () => {
+    // A wrapper is not a carrier (its children inherit), and a code block or an input
+    // keeps its own face — neither carries a role.
+    expect(stamper).toContain('return el.children.length === 0')
+    expect(stamper).toContain("tag === 'CODE'")
+    expect(stamper).toContain("tag === 'INPUT'")
+  })
+})
+
+describe('the text the stamper cannot reach still scales', () => {
   it('re-points the host content-size variable inside the pane', () => {
-    // The transcript, the bubble text and the composer card are pinned to
-    // `--dsh-content-font-size`; the host derives its leading from
-    // `--dsh-content-font-delta` on <body>. A `font-size` on the pane reaches neither.
+    // An input draws the caret and a code block is monospaced, so neither carries a role.
+    // The host sizes both from `--dsh-content-font-size`; a pane adds its body answer to
+    // that instead of replacing it, so the reader's own font setting survives.
     for (const pane of panes) {
       const rule = new RegExp(
-        `\\[data-dsh-aqua-region='${pane}'\\] \\{[^}]*--dsh-content-font-size: var\\(--dsh-aqua-pane-size-${pane}-body, inherit\\)`,
+        `\\[data-dsh-aqua-region='${pane}'\\] \\{[^}]*--dsh-content-font-size: calc\\(var\\(--dsh-aqua-content-base\\) \\+ var\\(--dsh-aqua-content-delta-${pane}, 0px\\)\\)`,
       )
       expect(flat).toMatch(rule)
     }
   })
 
+  it('does not self-reference the property it re-points', () => {
+    // `--dsh-content-font-size: calc(var(--dsh-content-font-size) + …)` is a cycle and
+    // the whole declaration is dropped, which was a real failure mode here.
+    expect(flat).toContain('--dsh-aqua-content-base: var(--dsh-content-font-size, 14px)')
+    for (const block of flat.split('{').slice(1)) {
+      if (!block.includes('--dsh-content-font-size:')) continue
+      const declaration = block.slice(block.indexOf('--dsh-content-font-size:'))
+      expect(declaration.slice(0, declaration.indexOf(';'))).not.toContain(
+        'calc(var(--dsh-content-font-size',
+      )
+    }
+  })
+
   it('scales the rail rows the host sizes with literal px', () => {
-    // A session row is three spans at 14px / 12px / 10px. One multiplier moves all three
-    // and keeps the ratio between them; `14px` writes a scale of 1, so a following rail
-    // paints exactly what the host draws.
+    // A session row is three spans at 14px / 12px / 10px — literals inside the spans, so
+    // no inherited size reaches them. One multiplier moves all three and keeps the ratio.
     for (const stem of ['_title', '_meta', '_time']) {
       expect(flat).toContain(`[class*='sidebarCol'] [class*='${stem}']`)
     }
     expect(flat).toContain('var(--dsh-aqua-pane-scale-sidebar, 1)')
     expect(layer).toContain('const SHIPPED_BODY_PX = 14')
-    expect(layer).toContain('bodySize / SHIPPED_BODY_PX')
+    expect(layer).toContain('(SHIPPED_BODY_PX + bodyResolved.size) / SHIPPED_BODY_PX')
     expect(paneScaleProperty('sidebar')).toBe('--dsh-aqua-pane-scale-sidebar')
+  })
+})
+
+describe('the stylesheet no longer tries to reach the text itself', () => {
+  it('has no per-role rule left, because a rule cannot win that fight', () => {
+    // A selector on the pane loses to the host's own declaration on the element. Any rule
+    // that still names a role's face, size or ink here is dead weight that will silently
+    // stop working the next time the host adds a `color` to another class.
+    expect(flat).not.toContain('--dsh-aqua-pane-ink-')
+    expect(flat).not.toContain('--dsh-aqua-pane-face-')
+    expect(flat).not.toContain('--dsh-aqua-pane-weight-')
+    expect(flat).not.toContain('--dsh-aqua-pane-size-')
+  })
+
+  it('keeps the one property it does need, the rail scale', () => {
+    // The multiplier is read by a rule that targets the row spans the host sizes in px.
+    // It is the only text property the sheet still reads, and it must stay.
+    expect(flat).toContain('--dsh-aqua-pane-scale-sidebar')
+    expect(flat).toContain('--dsh-aqua-content-base')
   })
 })

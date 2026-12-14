@@ -131,9 +131,14 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
   const { t, role, record, colour, scheme, onColour, onFace } = props
   const name = t(INK_ROLE_LABEL[role] as AquaLocaleKey)
   const palette = ROLE_PALETTE[role]
-  const weight = record.weight > 0 ? record.weight : null
-  const size = record.size > 0 ? record.size : null
-  const strength = record.opacity > 0 ? record.opacity : null
+  // Every row is a DELTA from what the host drew, so 0 is the centred answer and the
+  // row is never "following" in the old sense: a role in 自定义 always owns its three
+  // numbers, and 0 means "keep the host's own value for this element". Negative values
+  // are the whole point — a reader asks for "this role two px smaller", not "every
+  // heading in the app at 19px".
+  const weight = record.weight
+  const size = record.size
+  const strength = record.opacity
   return (
     <>
       {/* The colour, with its own follow button on the right. It used to be a bare
@@ -172,53 +177,57 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
           ))}
         </select>
       </label>
+      {/* The three sliders. Each is a DELTA from what the host drew, centred on 0:
+          a reader asks for "this role two px smaller", not "every heading in the app at
+          19px". Moving a slider left lowers this role on its own scale and right raises
+          it, so a 26px panel headline stays a headline and a 10px stat stays a stat.
+          Every element in the role moves the same way, which is the promise the old
+          absolute rows could not keep — one value flattened the ladder, and that is what
+          made the environment card grow when a role was turned on. */}
       <PartSlider
         label={t('aqua.inkWeight')}
+        signed
         value={weight}
-        palette={palette.weight}
+        palette={0}
         min={WEIGHT_AXIS.min}
         max={WEIGHT_AXIS.max}
         step={WEIGHT_AXIS.step}
         unit=""
-        following={weight === null}
+        following={false}
         followingOnLabel={t('aqua.unfollowWeight')}
         followingOffLabel={t('aqua.followWeight')}
         onChange={(value) => { onFace(record.family, value, record.size, record.opacity) }}
-        onToggleFollow={() => {
-          onFace(record.family, weight === null ? palette.weight : 0, record.size, record.opacity)
-        }}
+        onToggleFollow={() => { onFace(record.family, 0, record.size, record.opacity) }}
       />
       <PartSlider
         label={t('aqua.inkSize')}
+        signed
         value={size}
-        palette={palette.size}
+        palette={0}
         min={SIZE_AXIS.min}
         max={SIZE_AXIS.max}
         step={SIZE_AXIS.step}
         unit="px"
-        following={size === null}
+        following={false}
         followingOnLabel={t('aqua.unfollowSize')}
         followingOffLabel={t('aqua.followSize')}
         onChange={(value) => { onFace(record.family, record.weight, value, record.opacity) }}
-        onToggleFollow={() => {
-          onFace(record.family, record.weight, size === null ? palette.size : 0, record.opacity)
-        }}
+        onToggleFollow={() => { onFace(record.family, record.weight, 0, record.opacity) }}
       />
       <PartSlider
         label={t('aqua.inkStrength')}
+        signed
         value={strength}
-        palette={palette.opacity}
+        palette={0}
         min={STRENGTH_AXIS.min}
         max={STRENGTH_AXIS.max}
         step={STRENGTH_AXIS.step}
         unit="%"
-        following={strength === null}
+        following={false}
         followingOnLabel={t('aqua.unfollowStrength')}
         followingOffLabel={t('aqua.followStrength')}
         onChange={(value) => { onFace(record.family, record.weight, record.size, value) }}
-        onToggleFollow={() => {
-          onFace(record.family, record.weight, record.size, strength === null ? palette.opacity : 0)
-        }}
+        onToggleFollow={() => { onFace(record.family, record.weight, record.size, 0) }}
       />
     </>
   )

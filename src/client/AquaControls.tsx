@@ -110,6 +110,8 @@ export interface PartSliderProps {
   followingOnLabel: string
   followingOffLabel: string
   disabled?: boolean
+  /** A DELTA row: show a sign in the number box and centre the track on 0. */
+  signed?: boolean
 }
 
 /**
@@ -122,7 +124,7 @@ export interface PartSliderProps {
  */
 export function PartSlider({
   label, value, palette, min, max, step, unit, following, onChange, onToggleFollow,
-  followingOnLabel, followingOffLabel, disabled = false,
+  followingOnLabel, followingOffLabel, disabled = false, signed = false,
 }: PartSliderProps) {
   const shown = value ?? palette
   // Following locks the value controls but never the follow button: the button is the
@@ -160,6 +162,7 @@ export function PartSlider({
           step={step}
           value={shown}
           disabled={locked}
+          title={signed ? `${shown > 0 ? '+' : ''}${shown}${unit}` : undefined}
           onChange={(event) => {
             const next = Number(event.target.value)
             if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)))

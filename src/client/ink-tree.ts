@@ -92,24 +92,34 @@ export interface RoleInk {
   dark: string
   /** The face, when the mode is `custom`; '' means the palette's own. */
   family: string
-  /** The weight, when the mode is `custom`; 0 means the palette's own. */
+  /**
+   * The weight as a DELTA from what the element itself carries, in stops; 0 means "leave
+   * it alone".
+   *
+   * A relative value is the only honest one here. The host draws 377 rules with their own
+   * literal `font-weight` — a card name at 600, a stat at 500, a badge at 600 — so an
+   * absolute weight flattened a card name and a badge to the same number. A delta moves
+   * every element of the role away from ITS OWN weight, which keeps the differences the
+   * design drew while making one knob mean one thing.
+   */
   weight: number
   /**
-   * The size in px, when the mode is `custom`; 0 means the palette's own.
+   * The size as a DELTA from what the element itself carries, in px; 0 means "leave it
+   * alone".
    *
-   * A size is what makes a heading a heading, and it is the one part of the type that
-   * used to live on a page of its own: a single 字号 knob for the whole document, which
-   * could not make a heading larger than the prose it led. It belongs here, with the
-   * face and the weight, on the role that actually uses it.
+   * Same reason as the weight, and a stronger case: the host has 1261 rules with their
+   * own literal `font-size`, from an 8px badge to a 26px panel headline. Setting one
+   * absolute size for a role collapsed that whole ladder into one number, which is why a
+   * followed environment card came out larger than the panel it sits in.
    */
   size: number
   /**
-   * The ink's own strength, percent, when the mode is `custom`; 0 means the palette's.
+   * The strength as a DELTA from the element's own ink, in percent; 0 means "leave it
+   * alone".
    *
-   * This is the knob the font page called 说明文字浓度. It dims a role without changing
-   * its colour, which is how a hint stays the same hue as the prose while reading
-   * quieter than it — and it belongs to the role, because how quiet a hint reads is a
-   * property of being a hint, not of the page it is on.
+   * Negative fades the role toward transparent; positive mixes it toward the primary
+   * label ink, which is what makes a hint read louder without changing its hue. Both
+   * directions are relative, so a caption that the design drew quieter stays quieter.
    */
   opacity: number
 }
@@ -145,11 +155,10 @@ export const WEIGHTS: readonly number[] = [300, 400, 500, 600, 700, 800]
 /**
  * The shipped look's own value for each role, per part.
  *
- * 0 in a stored record means "the palette's own", and a slider cannot park its grip
- * on a value that is not on its scale. So the row shows and starts at these numbers
- * while it follows, and the first move away from them is what stops following. They
- * are the values the host's own tokens already paint, so a followed row is showing
- * what the reader actually sees.
+ * These are the numbers the row SHOWS while it follows, and they are the zero point of
+ * every relative control: a stored 0 means "leave the element alone", so following is
+ * the absence of a delta rather than a particular delta. The numbers are what the host's
+ * own tokens paint at the default, which is what a followed row is displaying.
  */
 export const ROLE_PALETTE: Readonly<Record<InkRole, { weight: number; size: number; opacity: number }>> = {
   heading: { weight: 600, size: 21, opacity: 100 },
@@ -176,24 +185,32 @@ export const ROLE_PALETTE_HEX: Readonly<Record<InkRole, Record<'light' | 'dark',
 }
 
 /**
- * The sizes a role may be set to, in px, with the shipped step.
+ * The size DELTAS a role may be set to, in px.
  *
- * The range is the union of what the host allows its own text (10–22), its code (10–16)
- * and its terminal (10–20), plus the two steps a heading needs above the body. A single
- * role-sized knob has to cover all of them, so the range is the union rather than one
- * host spec.
+ * A delta, not a size: the host draws its own text from 8px (a badge) to 26px (a panel
+ * headline), so one absolute size for a role cannot be right for any two of them. −6…+6
+ * covers a full step up or down on every rung of that ladder without letting a row push
+ * text past the layout it was designed for.
  */
-export const SIZE_RANGE: readonly number[] = Array.from({ length: 13 }, (_, index) => 10 + index)
+export const SIZE_DELTAS: readonly number[] = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
 
 /**
- * The strengths a role may be dimmed to, in percent, with the shipped step.
+ * The weight DELTAS a role may be set to, in stops.
  *
- * 100 is "the palette's own", and it is stored as 0 rather than as 100 so the stylesheet
- * can tell "kept at full ink" from "set to full ink": the first writes no property at all.
- * The floor is 40% — below that a hint stops reading as quieter ink and starts reading as
- * a disabled control.
+ * One stop is one of the six weights a face actually has. A delta keeps a card name at
+ * 600 − 1 = 500 while a badge at 600 − 1 = 500 as well, which is the point: both moved,
+ * and neither was flattened onto a shared absolute number.
  */
-export const OPACITY_RANGE: readonly number[] = Array.from({ length: 13 }, (_, index) => 40 + index * 5)
+export const WEIGHT_DELTAS: readonly number[] = [-300, -200, -100, 0, 100, 200, 300]
+
+/**
+ * The strength DELTAS a role may be set to, in percent.
+ *
+ * Negative fades the role, positive adds ink. The floor of −60 keeps a hint reading as
+ * quieter ink rather than as a disabled control; the ceiling of +60 is where a caption
+ * stops reading as metadata and starts competing with the prose it annotates.
+ */
+export const OPACITY_DELTAS: readonly number[] = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60]
 
 /** One axis a part row walks: its ends and the step the browser snaps to. */
 export interface AxisSpec {
@@ -202,14 +219,21 @@ export interface AxisSpec {
   step: number
 }
 
-/** The weight axis: the six stops a face actually has, one step each. */
-export const WEIGHT_AXIS: AxisSpec = { min: 300, max: 800, step: 100 }
+/**
+ * The weight axis: a delta in stops, centred so 0 is the middle of the travel.
+ *
+ * Centred on purpose. Every control that carries a relative value starts at 0 and the
+ * reader moves it left or right, so the grip has to begin in the middle of the track —
+ * a grip parked at the far left reads as "set to nothing" and was the reason the old
+ * follow-style rows looked broken.
+ */
+export const WEIGHT_AXIS: AxisSpec = { min: -300, max: 300, step: 100 }
 
-/** The size axis, in px. */
-export const SIZE_AXIS: AxisSpec = { min: 10, max: 22, step: 1 }
+/** The size axis, a delta in px, centred the same way. */
+export const SIZE_AXIS: AxisSpec = { min: -6, max: 6, step: 1 }
 
-/** The strength axis, in percent. */
-export const STRENGTH_AXIS: AxisSpec = { min: 40, max: 100, step: 5 }
+/** The strength axis, a delta in percent, centred the same way. */
+export const STRENGTH_AXIS: AxisSpec = { min: -60, max: 60, step: 5 }
 
 /**
  * Read one stored layer, clamped and defaulted.
@@ -221,6 +245,37 @@ export const STRENGTH_AXIS: AxisSpec = { min: 40, max: 100, step: 5 }
  * @param stored - whatever came out of storage.
  * @returns a complete layer.
  */
+/**
+ * Read one stored part as a delta, migrating the absolute values older builds stored.
+ *
+ * Two shapes have to be understood, because a record written before the controls became
+ * relative still holds an absolute: a weight of 600, a size of 21, a strength of 100. The
+ * migration is `absolute − the palette's own`, which lands every stored value on the same
+ * meaning the row now shows — a reader who had pinned a heading to 21px gets a delta of 0
+ * against the palette's 21, i.e. "unchanged", rather than 21px applied on top of 21px.
+ *
+ * 0 means "leave the element alone" in both shapes, so it needs no special case.
+ * @param stored - whatever came out of storage.
+ * @param palette - the shipped value for this role and part.
+ * @param deltas - the legal deltas.
+ * @returns a legal delta.
+ */
+function normaliseDelta(stored: unknown, palette: number, deltas: readonly number[]): number {
+  const value = Number(stored)
+  if (!Number.isFinite(value) || value === 0) return 0
+  if (deltas.includes(value)) return value
+  // Not a delta: it is a value an older build stored as an absolute. Shift it.
+  const shifted = value - palette
+  if (deltas.includes(shifted)) return shifted
+  // A legacy absolute that does not land on a stop: keep the nearest legal delta so a
+  // stored record never silently reverts to "leave it alone".
+  const nearest = deltas.reduce(
+    (best, next) => (Math.abs(next - shifted) < Math.abs(best - shifted) ? next : best),
+    deltas[0],
+  )
+  return Math.abs(nearest - shifted) <= Math.max(...deltas.map(Math.abs)) ? nearest : 0
+}
+
 export function normaliseLayerInk(layer: InkLayer, stored: unknown): LayerInk {
   const base = layerInkDefaults(layer)
   const record = (stored ?? {}) as Partial<Record<InkRole, Partial<RoleInk>>>
@@ -235,14 +290,17 @@ export function normaliseLayerInk(layer: InkLayer, stored: unknown): LayerInk {
       : raw.mode === 'inherit' && INK_LAYER_PARENT[layer] !== null
         ? 'inherit'
         : fallback
+    const palette = ROLE_PALETTE[id]
     return {
       mode,
       light: colour(raw.light),
       dark: colour(raw.dark),
       family: typeof raw.family === 'string' ? raw.family : '',
-      weight: WEIGHTS.includes(Number(raw.weight)) ? Number(raw.weight) : 0,
-      size: SIZE_RANGE.includes(Number(raw.size)) ? Number(raw.size) : 0,
-      opacity: OPACITY_RANGE.includes(Number(raw.opacity)) ? Number(raw.opacity) : 0,
+      weight: normaliseDelta(raw.weight, palette.weight, WEIGHT_DELTAS),
+      size: normaliseDelta(raw.size, palette.size, SIZE_DELTAS),
+      // The strength's own absolute was 100 for "full ink", so its zero point is 100
+      // rather than the role's palette entry (which is 100 for every role anyway).
+      opacity: normaliseDelta(raw.opacity, 100, OPACITY_DELTAS),
     }
   }
   return {
@@ -275,6 +333,107 @@ export function normaliseLayers(stored: unknown): Record<InkLayer, LayerInk> {
  * @param themed - the theme's colour for that role, or '' when its channel is off.
  * @returns a colour, or '' to leave the palette alone.
  */
+/** One role's resolved answers, in the form the stylesheet consumes. */
+export interface ResolvedRole {
+  /** The colour, or '' to leave the palette alone. */
+  ink: string
+  /** The face, or '' to keep the palette's. */
+  family: string
+  /** The size delta in px; 0 means "leave the element alone". */
+  size: number
+  /** The weight delta in stops; 0 means "leave the element alone". */
+  weight: number
+  /** The strength delta in percent; 0 means "leave the element alone". */
+  opacity: number
+}
+
+/** Nothing set: every answer is "leave the palette / the element alone". */
+const NO_ROLE: ResolvedRole = { ink: '', family: '', size: 0, weight: 0, opacity: 0 }
+
+/**
+ * Resolve one PANE's role all the way to a single answer.
+ *
+ * The CSS chain that used to do this (`pane property → layer property → inherit`) had a
+ * failure mode nobody could see: a property left unwritten means "follow", and following
+ * was expressed by letting the browser fall through `var()` fallbacks. That works for one
+ * level and silently stops working for two, which is why a window-layer setting never
+ * reached the rail's hints even though the rail was following. Following is now resolved
+ * HERE, by walking the same tree the editor draws, so "follow" is a computed value rather
+ * than a hope about cascade order.
+ *
+ * The walk is pane → its layer → that layer's parent → … → window. The first `custom`
+ * along the way wins, because a depth that says "mine" has answered the question; a
+ * `preset` means "the theme's own", which is also an answer (nothing to write); and
+ * `inherit` keeps walking.
+ * @param text - the stored text settings.
+ * @param pane - the pane being painted.
+ * @param role - which text role.
+ * @param scheme - the board on screen.
+ * @param themed - the theme's ink for this role, or '' when its channel is off.
+ * @returns the resolved answers.
+ */
+export function resolvePaneRole(
+  text: { layers: Record<InkLayer, LayerInk>; regions: Record<string, { roles: Record<InkRole, RoleInk> }> },
+  pane: string,
+  role: InkRole,
+  scheme: EffectScheme,
+  themed: string,
+): ResolvedRole {
+  const own = text.regions[pane]?.roles[role]
+  if (own !== undefined && own.mode === 'custom') {
+    return {
+      ink: scheme === 'dark' ? own.dark : own.light,
+      family: own.family,
+      size: own.size,
+      weight: own.weight,
+      opacity: own.opacity,
+    }
+  }
+  if (own !== undefined && own.mode === 'preset') {
+    return { ...NO_ROLE, ink: themed }
+  }
+  // Follow: the pane's layer, and then that layer's own chain.
+  const layer = PANE_LAYER[pane]
+  if (layer === undefined) return NO_ROLE
+  const resolved = resolveLayerRole(text.layers, layer, role, scheme, themed)
+  return resolved
+}
+
+/**
+ * Resolve one LAYER's role through the layer tree.
+ * @param layers - every layer's stored setting.
+ * @param layer - the layer being resolved.
+ * @param role - which text role.
+ * @param scheme - the board on screen.
+ * @param themed - the theme's ink for this role.
+ * @returns the resolved answers.
+ */
+export function resolveLayerRole(
+  layers: Record<InkLayer, LayerInk>,
+  layer: InkLayer,
+  role: InkRole,
+  scheme: EffectScheme,
+  themed: string,
+): ResolvedRole {
+  let current: InkLayer | null = layer
+  for (let depth = 0; depth < INK_LAYER_IDS.length && current !== null; depth += 1) {
+    const ink = layers[current]?.[role]
+    if (ink === undefined) return NO_ROLE
+    if (ink.mode === 'custom') {
+      return {
+        ink: scheme === 'dark' ? ink.dark : ink.light,
+        family: ink.family,
+        size: ink.size,
+        weight: ink.weight,
+        opacity: ink.opacity,
+      }
+    }
+    if (ink.mode === 'preset') return { ...NO_ROLE, ink: themed }
+    current = INK_LAYER_PARENT[current]
+  }
+  return NO_ROLE
+}
+
 /**
  * The face and weight a layer paints one role in, resolved through the tree.
  *
@@ -399,100 +558,15 @@ export const INK_MODE_HINT: Readonly<Record<InkMode, string>> = {
   custom: 'aqua.inkModeCustomHint',
 }
 
-/**
- * Which custom property carries one role of one layer.
+/* The property-name builders are gone with the properties.
  *
- * Two properties, one per scheme, and the layer writes only the active half. That is
- * the same shape the conversation's single ink already used, and for the same
- * reason: a property resolved for the light board is the wrong ink on the dark one,
- * and rewriting all of them on every scheme change is a repaint nobody asked for.
- * @param layer - which layer.
- * @param role - which role.
- * @returns the property name, without the scheme suffix.
+ * A role's five answers used to be custom properties on the pane, read by stylesheet
+ * rules keyed off a selector. That cannot work: the host declares its own `color` in
+ * 1959 rules and its own `font-size` in 1261, and every one of those sits closer to the
+ * text than the pane, so a value inherited from a container lost. The five answers are
+ * inline declarations now, written by `role-stamper.ts` onto the element that owns the
+ * text, and this module only resolves what those answers are.
  */
-export function layerInkProperty(layer: InkLayer, role: InkRole): string {
-  return `--dsh-aqua-ink-${layer}-${role}`
-}
-
-/**
- * Which custom property carries one role's face.
- * @param layer - which layer.
- * @param role - which role.
- * @returns the property name.
- */
-export function layerFaceProperty(layer: InkLayer, role: InkRole): string {
-  return `--dsh-aqua-face-${layer}-${role}`
-}
-
-/**
- * Which custom property carries one role's weight.
- * @param layer - which layer.
- * @param role - which role.
- * @returns the property name.
- */
-export function layerWeightProperty(layer: InkLayer, role: InkRole): string {
-  return `--dsh-aqua-font-weight-${layer}-${role}`
-}
-
-/**
- * Which custom property carries one role's size.
- * @param layer - which layer.
- * @param role - which role.
- * @returns the property name.
- */
-export function layerSizeProperty(layer: InkLayer, role: InkRole): string {
-  return `--dsh-aqua-font-size-${layer}-${role}`
-}
-
-/**
- * Which custom property carries one role's ink strength.
- * @param layer - which layer.
- * @param role - which role.
- * @returns the property name.
- */
-export function layerOpacityProperty(layer: InkLayer, role: InkRole): string {
-  return `--dsh-aqua-ink-strength-${layer}-${role}`
-}
-
-/*
- * The same four answers for a PANE, which sits one depth inside its layer.
- *
- * A pane's card carries the same rows a layer's does, so a pane that stores a face has
- * to paint it or the row does nothing. The names are kept apart from the layer's because
- * `sidebar` and `rightbar` are both a layer and the pane that fills it: one name would
- * carry two meanings and the last writer would win on both.
- */
-
-/*
- * The `pane-` infix is load-bearing, not decoration.
- *
- * `sidebar` and `rightbar` are BOTH a layer of the tree and the pane that fills that
- * layer. Without the infix the pane loop and the layer loop emit the same three names
- * for those two, and the layer loop runs last — so a rail's own face, weight and size
- * were deleted by the layer's answer a few lines after being written, and the rail
- * could only ever show what its layer said. The infix gives the pane its own slot and
- * leaves the layer's name to be the fallback the stylesheet already reads.
- */
-
-/** Which custom property carries one role's face inside a pane. */
-export function paneFaceProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-pane-face-${id}-${role}`
-}
-
-/** Which custom property carries one role's weight inside a pane. */
-export function paneWeightProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-pane-weight-${id}-${role}`
-}
-
-/** Which custom property carries one role's size inside a pane. */
-export function paneSizeProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-pane-size-${id}-${role}`
-}
-
-/** Which custom property carries one role's ink strength inside a pane. */
-export function paneOpacityProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-pane-ink-strength-${id}-${role}`
-}
 
 /**
  * Which custom property carries a pane's body-size SCALE.

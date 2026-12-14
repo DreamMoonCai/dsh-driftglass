@@ -163,12 +163,17 @@ describe('the pane text sizes reach the rows the host sizes in px', () => {
     expect(rail).toContain('var(--dsh-aqua-pane-scale-sidebar, 1)')
   })
 
-  it('declares a body size on every layer, not only on three roles', () => {
-    // The body role had a face and a weight but no size, so the property the page
-    // wrote for it was read by nothing.
-    for (const selector of ['body', "[data-conversation-scroll]", "[class*='sidebarCol']", '[data-dsh-details]']) {
-      const matched = all.filter(rule => rule.selector === `[data-dsh-aqua] ${selector}`).map(rule => rule.body).join(' ')
-      expect(matched).toContain('font-size: var(--dsh-aqua-pane-size-')
+  it('re-points the host content size on every pane, not only on three roles', () => {
+    // The body role had a face and a weight but no size, so the property the page wrote
+    // for it was read by nothing. An input and a code block are the text the stamper does
+    // not touch — it has no element of its own to declare on — so each pane hands them a
+    // delta added to the reader's own size.
+    for (const pane of ['sidebar', 'rightbar', 'header', 'composer', 'env', 'dialog', 'viewer']) {
+      const matched = all
+        .filter(rule => rule.selector === `[data-dsh-aqua] [data-dsh-aqua-region='${pane}']`)
+        .map(rule => rule.body)
+        .join(' ')
+      expect(matched).toContain(`var(--dsh-aqua-content-delta-${pane}, 0px)`)
     }
   })
 
@@ -177,7 +182,7 @@ describe('the pane text sizes reach the rows the host sizes in px', () => {
     // rail. The layer is where the ratio is computed.
     const layer = readFileSync(resolve(__dirname, '../src/client/theme-layer.ts'), 'utf8')
     expect(layer).toContain('const SHIPPED_BODY_PX = 14')
-    expect(layer).toContain('bodySize / SHIPPED_BODY_PX')
+    expect(layer).toContain('(SHIPPED_BODY_PX + bodyResolved.size) / SHIPPED_BODY_PX')
     expect(layer).toContain('paneScaleProperty(id)')
   })
 })

@@ -30,6 +30,7 @@ import {
   type MediaLibrary,
 } from './media-library.ts'
 import { attachFluidInteractions } from './fluid-interactions.ts'
+import { setRoleTable, startRoleStamper, type RoleValues } from './role-stamper.ts'
 import { startSeamStamper } from './seam-stamper.ts'
 import { mountWhale, type WhaleHandle } from './whale.ts'
 import { mountMesh, type MeshHandle } from './mesh.ts'
@@ -84,25 +85,14 @@ import {
   type TextSettings,
 } from './text-tuning.ts'
 import {
-  INK_LAYER_IDS,
   INK_ROLE_IDS,
-  PANE_LAYER,
-  layerFaceProperty,
-  layerInkProperty,
-  layerOpacityProperty,
-  layerSizeProperty,
-  layerWeightProperty,
-  OPACITY_RANGE,
-  paneFaceProperty,
-  paneOpacityProperty,
-  paneScaleProperty,
-  paneSizeProperty,
-  paneWeightProperty,
-  SIZE_RANGE,
+  OPACITY_DELTAS,
+  SIZE_DELTAS,
+  WEIGHT_DELTAS,
   normaliseLayers,
-  resolveLayerFace,
-  resolveLayerInk,
-  WEIGHTS,
+  paneScaleProperty,
+  resolveLayerRole,
+  resolvePaneRole,
   type InkLayer,
   type InkMode,
   type InkRole,
@@ -1373,6 +1363,7 @@ export class AquaLayer {
   private mainFluid: FluidShaderHandle | undefined
   private interactionDisposer: (() => void) | undefined
   private themeListener: (() => void) | undefined
+  private roleDisposer: (() => void) | undefined
   private seamDisposer: (() => void) | undefined
   private spotlightDisposer: (() => void) | undefined
   private titleTipDisposer: (() => void) | undefined
@@ -1982,9 +1973,9 @@ export class AquaLayer {
    * @param id - which pane.
    * @param role - which text role.
    * @param family - a font-family stack, or '' for the palette's.
-   * @param weight - a stop from WEIGHTS, or 0 for the palette's.
-   * @param size - a px size from SIZE_RANGE, or 0 for the palette's.
-   * @param opacity - a strength from OPACITY_RANGE, or 0 for full ink.
+   * @param weight - a stop DELTA from WEIGHT_DELTAS, or 0 to keep the host's.
+   * @param size - a px DELTA from SIZE_DELTAS, or 0 to keep the host's.
+   * @param opacity - a strength DELTA from OPACITY_DELTAS, or 0 for full ink.
    */
   setRegionInkFace(
     id: InkRegion,
@@ -1996,9 +1987,9 @@ export class AquaLayer {
   ): void {
     const current = this.settings.text.regions[id]
     const own = current.roles[role]
-    const nextWeight = WEIGHTS.includes(weight) ? weight : 0
-    const nextSize = SIZE_RANGE.includes(size) ? size : 0
-    const nextOpacity = OPACITY_RANGE.includes(opacity) ? opacity : 0
+    const nextWeight = WEIGHT_DELTAS.includes(weight) ? weight : 0
+    const nextSize = SIZE_DELTAS.includes(size) ? size : 0
+    const nextOpacity = OPACITY_DELTAS.includes(opacity) ? opacity : 0
     if (
       own.family === family
       && own.weight === nextWeight
@@ -2115,9 +2106,9 @@ export class AquaLayer {
     opacity: number,
   ): void {
     const current = this.settings.text.layers[layer][role]
-    const nextWeight = WEIGHTS.includes(weight) ? weight : 0
-    const nextSize = SIZE_RANGE.includes(size) ? size : 0
-    const nextOpacity = OPACITY_RANGE.includes(opacity) ? opacity : 0
+    const nextWeight = WEIGHT_DELTAS.includes(weight) ? weight : 0
+    const nextSize = SIZE_DELTAS.includes(size) ? size : 0
+    const nextOpacity = OPACITY_DELTAS.includes(opacity) ? opacity : 0
     if (
       current.family === family
       && current.weight === nextWeight
@@ -2832,117 +2823,76 @@ export class AquaLayer {
     // expressed by REMOVING the property so the stylesheet's fallback (the global
     // custom property) takes over. Writing 0px would be a real, invalid weight.
     const scheme = this.scheme()
-    for (const id of INK_REGIONS) {
-      const record = text.regions[id]
-      for (const [column, value] of [['body', record.body], ['heading', record.heading]] as const) {
-        const name = `--dsh-aqua-w${column === 'body' ? 'b' : 'h'}-${id}`
-        if (value > 0) style.setProperty(name, String(value))
-        else style.removeProperty(name)
-      }
-      // The pane's three roles, resolved one depth further in than its layer. The
-      // pane's own colour wins over its layer's, and the stylesheet reads the layer's
-      // as the fallback — which is why a role left at 跟随上层 writes nothing here.
-      const parent = PANE_LAYER[id]
-      for (const role of INK_ROLE_IDS) {
-        const themed = channelColour(this.settings.theme, ROLE_CHANNEL[role], scheme)
-        const own = record.roles[role]
-        const inherited = parent === undefined
-          ? ''
-          : resolveLayerInk(text.layers, parent, role, scheme, themed)
-        const ink = own.mode === 'custom'
-          ? (scheme === 'dark' ? own.dark : own.light)
-          : own.mode === 'preset'
-            ? themed
-            : inherited
-        // `pane-` and not just the id: `sidebar` and `rightbar` are BOTH a layer of the
-        // tree and a pane inside the window, so one property name would carry two
-        // meanings and the last writer would win on both.
-        const strength = own.mode === 'custom' && own.opacity > 0 ? own.opacity : 100
-        const name = `--dsh-aqua-pane-ink-${id}-${role}`
-        if (ink === '' && strength === 100) style.removeProperty(name)
-        else style.setProperty(name, tinted(ink === '' ? PALETTE_INK[role] : ink, strength))
-      }
-      // The pane's own face, weight and size, one property each per role. A pane at
-      // 跟随上层 writes nothing, which is what lets its layer's values show through: the
-      // stylesheet reads these with the layer's property as the fallback.
-      for (const role of INK_ROLE_IDS) {
-        const own = record.roles[role]
-        const byOwn = own.mode === 'custom'
-        const faceName = paneFaceProperty(id, role)
-        if (byOwn && own.family !== '') style.setProperty(faceName, own.family)
-        else style.removeProperty(faceName)
-        const weightName = paneWeightProperty(id, role)
-        if (byOwn && own.weight > 0) style.setProperty(weightName, String(own.weight))
-        else style.removeProperty(weightName)
-        const sizeName = paneSizeProperty(id, role)
-        if (byOwn && own.size > 0) style.setProperty(sizeName, `${own.size}px`)
-        else style.removeProperty(sizeName)
-      }
-      // The body size as a multiplier, for the rows the host sizes in literal px.
-      // A `font-size` on the pane cannot move those, so the sheet scales each literal
-      // by this number — one knob, and the ratio between a title, its meta line and
-      // its timestamp survives. The pane's own answer wins and its layer's is the
-      // fallback, exactly like the `font-size` properties above; a follow writes
-      // nothing, so the shipped sizes stay exactly as drawn.
-      const ownBody = record.roles.body
-      const layerBody = parent === undefined
-        ? 0
-        : (text.layers[parent].body.mode === 'custom' ? text.layers[parent].body.size : 0)
-      const bodySize = ownBody.mode === 'custom' && ownBody.size > 0 ? ownBody.size : layerBody
-      const scaleName = paneScaleProperty(id)
-      if (bodySize > 0) style.setProperty(scaleName, String(Math.round((bodySize / SHIPPED_BODY_PX) * 1000) / 1000))
-      else style.removeProperty(scaleName)
-    }
-    // The ink tree: one property per layer and role, written only when the tree
-    // resolves to a colour. The window layer's `preset` resolves to the theme's own
-    // ink for that role, so a reader who only chooses a theme writes nothing here and
-    // the palette keeps painting — which is what makes this feature additive rather
-    // than a second thing every install has to configure.
+    // Every role's answers, resolved for every pane, then handed to the stamper.
     //
-    // The two step roles also set a document attribute each. Their stylesheet rules
-    // override `--dsw-alias-label-tertiary` / `-caption`, and those are tokens the
-    // palette itself defines: a rule that overrode them unconditionally would take the
-    // palette's hint ink away from every install, including the ones that never opened
-    // the page. The attributes say "some layer has a colour for this step", so the
-    // overrides only exist while there is something to say.
-    for (const role of INK_ROLE_IDS) {
-      let painted = false
-      for (const layer of INK_LAYER_IDS) {
+    // The answers cannot be custom properties read from an ancestor. The host declares
+    // its own `color` in 1959 rules and its own `font-size` in 1261, and those sit
+    // closer to the text than any container this sheet can reach — a value inherited
+    // from the pane loses to every one of them, which is why turning a role on used to
+    // change nothing at all. The stamper therefore writes the five answers as inline
+    // declarations on the element that draws the text (see `role-stamper.ts`).
+    //
+    // Following is resolved HERE, not by a CSS fallback chain: `resolvePaneRole` walks
+    // pane → its layer → that layer's parent → window, so a rail that follows a window
+    // setting actually reads it. The old chain expressed "follow" by omitting a
+    // property and letting `var()` fall through, which works one level deep and stops
+    // working at two.
+    const roleTable: Record<string, Record<InkRole, RoleValues>> = {}
+    // `transcript` is a table key of its own: the transcript carries no region hook (it
+    // is the session layer's body, and the header, composer and environment card are its
+    // siblings), so the stamper gives it this key while `paneOf` walks. It resolves
+    // against the session layer, exactly like a pane that follows it.
+    const paneIds = ['', 'transcript', ...INK_REGIONS]
+    for (const id of paneIds) {
+      const own = {} as Record<InkRole, RoleValues>
+      for (const role of INK_ROLE_IDS) {
         const themed = channelColour(this.settings.theme, ROLE_CHANNEL[role], scheme)
-        const ink = resolveLayerInk(text.layers, layer, role, scheme, themed)
-        const face = resolveLayerFace(text.layers, layer, role)
-        // The strength is folded into the colour rather than carried by a property of its
-        // own. `opacity` on the layer's element would fade the glass and the children with
-        // the text, and a second property would need a rule per role per layer on top of
-        // the four that already exist — a `color-mix` says the same thing in the one place
-        // the colour is already written.
-        const name = layerInkProperty(layer, role)
-        const strength = face.opacity > 0 ? face.opacity : 100
-        if (ink === '' && strength === 100) style.removeProperty(name)
-        else {
-          // With no colour of its own the role is still the palette's, so the mix starts
-          // from the palette's token: setting a strength alone has to dim something.
-          const base = ink === '' ? PALETTE_INK[role] : ink
-          style.setProperty(name, tinted(base, strength))
-          painted = true
+        const resolved = id === ''
+          ? resolveLayerRole(text.layers, 'window', role, scheme, themed)
+          : id === 'transcript'
+            ? resolveLayerRole(text.layers, 'session', role, scheme, themed)
+            : resolvePaneRole(text, id, role, scheme, themed)
+        // The strength is folded into the colour. A separate number would need the
+        // element rule to branch on its sign, and `color-mix` can express both
+        // directions in the one place the ink is already known.
+        const strength = Math.max(0, Math.min(100, 100 + resolved.opacity))
+        own[role] = {
+          ink: resolved.ink === ''
+            ? (resolved.opacity === 0 ? '' : tinted(PALETTE_INK[role], strength))
+            : tinted(resolved.ink, strength),
+          family: resolved.family,
+          size: resolved.size,
+          weight: resolved.weight,
         }
-        // The face and the weight follow the same walk, and both are expressed by the
-        // ABSENCE of a property: '' and 0 mean "keep the palette's", and an empty family
-        // or a 0 weight would be a declaration the browser drops.
-        const faceName = layerFaceProperty(layer, role)
-        if (face.family === '') style.removeProperty(faceName)
-        else style.setProperty(faceName, face.family)
-        const weightName = layerWeightProperty(layer, role)
-        if (face.weight > 0) style.setProperty(weightName, String(face.weight))
-        else style.removeProperty(weightName)
-        const sizeName = layerSizeProperty(layer, role)
-        if (face.size > 0) style.setProperty(sizeName, `${face.size}px`)
-        else style.removeProperty(sizeName)
       }
-      if (role !== 'body') {
-        document.documentElement.toggleAttribute(`data-dsh-aqua-ink-${role}`, painted)
-      }
+      roleTable[id] = own
     }
+    setRoleTable(roleTable)
+    // The rail's rows are the one place the host writes a literal size that no
+    // ancestor can reach, so they keep a multiplier. It is derived from the same
+    // resolved body size, which means it can never disagree with the row control.
+    //
+    // The same body answer also feeds the text that carries no role: an input and a
+    // code block draw from the host's `--dsh-content-font-size`, so the pane gets a
+    // DELTA to add to it rather than a replacement size. A reader who leaves the row
+    // centred therefore keeps the host's own font setting, and a −2 moves a 14px pane
+    // to 12px while a pane the host already draws at 16px goes to 14px.
+    for (const id of INK_REGIONS) {
+      const bodyResolved = resolvePaneRole(text, id, 'body', scheme, channelColour(this.settings.theme, ROLE_CHANNEL.body, scheme))
+      const scaleName = paneScaleProperty(id)
+      if (bodyResolved.size !== 0) {
+        const ratio = (SHIPPED_BODY_PX + bodyResolved.size) / SHIPPED_BODY_PX
+        style.setProperty(scaleName, String(Math.round(ratio * 1000) / 1000))
+      } else style.removeProperty(scaleName)
+      const deltaName = `--dsh-aqua-content-delta-${id}`
+      if (bodyResolved.size !== 0) style.setProperty(deltaName, `${bodyResolved.size}px`)
+      else style.removeProperty(deltaName)
+    }
+    // The layer loop above is gone with the pane loop: one resolved table is now the
+    // only place a role's answers exist, and the stamper writes them onto the elements.
+    // A layer is not a paint target of its own — it is the middle of the walk the
+    // resolver performs — so writing it into document-level properties as well would
+    // be a second copy of the same answer, kept by hand, that the page no longer reads.
   }
 
   /** Mount or drop the submenu hold to match the flag. */
@@ -2971,6 +2921,7 @@ export class AquaLayer {
     this.syncSubmenuHold()
     this.mountFluid()
     this.startSeamStamper()
+    this.startRoleStamper()
     this.startSpotlightFeed()
     this.startTitleTips()
     this.syncFonts()
@@ -3270,6 +3221,8 @@ export class AquaLayer {
     this.teardownFluid()
     removeAmbientScene()
     removePageFades()
+    this.roleDisposer?.()
+    this.roleDisposer = undefined
     this.seamDisposer?.()
     this.seamDisposer = undefined
     this.submenuHoldDisposer?.()
@@ -3332,6 +3285,18 @@ export class AquaLayer {
   }
 
   /** Stamp the data-* seams the stylesheet keys off (self-contained mode). */
+  /**
+   * Attach the text-role stamper (idempotent per mount).
+   *
+   * A role is an attribute on the element that draws the text, not a CSS selector: the
+   * host declares its own colour in 1959 rules and its own size in 1261, so nothing
+   * handed down from a pane container can win. See `role-stamper.ts`.
+   */
+  private startRoleStamper(): void {
+    if (this.roleDisposer !== undefined) return
+    this.roleDisposer = startRoleStamper()
+  }
+
   private startSeamStamper(): void {
     if (this.seamDisposer !== undefined) return
     this.seamDisposer = startSeamStamper()

@@ -5053,416 +5053,44 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 }
 
 
-/* ---------- Per-region text weights and ink.
-
-   The layer writes one custom property per region and channel
-   (--dsh-aqua-wb-<region> / --dsh-aqua-wh-<region> / --dsh-aqua-ink-<region>) and
-   REMOVES it when the region follows the global pair or the palette, so each
-   var()'s fallback is what "follow" means. Writing a 0 weight or an empty colour
-   would be a declaration the browser drops instead of falling back.
-
-   The declaration on the pane is plain `font-weight` rather than a `font:`
-   shorthand: a shorthand resets the size and the family on every element it
-   touches. The global pair reaches the transcript through the host's own markdown
-   shorthands (see applyTypography), so these rules only cover the panes those
-   shorthands do not paint.
-
-   The region hooks are the same attributes the press uses, so a pane cannot be one
-   region for its tilt and another for its text. ---------- */
-[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] {
-  font-family: var(--dsh-aqua-pane-face-sidebar-body, var(--dsh-aqua-face-sidebar-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-sidebar-body, var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-weight-body, 400)));
-  font-size: var(--dsh-aqua-pane-size-sidebar-body, var(--dsh-aqua-font-size-sidebar-body, inherit));
-  /* The pane's own ink, inherited by the text inside it. No !important and no
-     descendant list: a colour declared on the pane reaches exactly the text that
-     has not declared one of its own, so hints and links keep the tones that make
-     them readable as hints and links. */
-  color: var(--dsh-aqua-pane-ink-sidebar-body, var(--dsh-aqua-ink-sidebar, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-family: var(--dsh-aqua-pane-face-sidebar-heading, var(--dsh-aqua-face-sidebar-heading, inherit));
-  font-size: var(--dsh-aqua-pane-size-sidebar-heading, var(--dsh-aqua-font-size-sidebar-heading, inherit));
-  color: var(--dsh-aqua-pane-ink-sidebar-heading, var(--dsh-aqua-ink-sidebar-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-pane-weight-sidebar-heading, var(--dsh-aqua-wh-sidebar, var(--dsh-aqua-weight-heading, 600)));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='rightbar'] {
-  font-family: var(--dsh-aqua-pane-face-rightbar-body, var(--dsh-aqua-face-rightbar-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-rightbar-body, var(--dsh-aqua-wb-rightbar, var(--dsh-aqua-weight-body, 400)));
-  font-size: var(--dsh-aqua-pane-size-rightbar-body, var(--dsh-aqua-font-size-rightbar-body, inherit));
-  /* The pane's own ink, inherited by the text inside it. No !important and no
-     descendant list: a colour declared on the pane reaches exactly the text that
-     has not declared one of its own, so hints and links keep the tones that make
-     them readable as hints and links. */
-  color: var(--dsh-aqua-pane-ink-rightbar-body, var(--dsh-aqua-ink-rightbar, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='rightbar'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-family: var(--dsh-aqua-pane-face-rightbar-heading, var(--dsh-aqua-face-rightbar-heading, inherit));
-  font-size: var(--dsh-aqua-pane-size-rightbar-heading, var(--dsh-aqua-font-size-rightbar-heading, inherit));
-  color: var(--dsh-aqua-pane-ink-rightbar-heading, var(--dsh-aqua-ink-rightbar-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='rightbar'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-pane-weight-rightbar-heading, var(--dsh-aqua-wh-rightbar, var(--dsh-aqua-weight-heading, 600)));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='composer'] {
-  font-family: var(--dsh-aqua-pane-face-composer-body, var(--dsh-aqua-face-session-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-composer-body, var(--dsh-aqua-wb-composer, var(--dsh-aqua-weight-body, 400)));
-  font-size: var(--dsh-aqua-pane-size-composer-body, var(--dsh-aqua-font-size-session-body, inherit));
-  /* The pane's own ink, inherited by the text inside it. No !important and no
-     descendant list: a colour declared on the pane reaches exactly the text that
-     has not declared one of its own, so hints and links keep the tones that make
-     them readable as hints and links. */
-  color: var(--dsh-aqua-pane-ink-composer-body, var(--dsh-aqua-ink-session, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-family: var(--dsh-aqua-pane-face-composer-heading, var(--dsh-aqua-face-session-heading, inherit));
-  font-size: var(--dsh-aqua-pane-size-composer-heading, var(--dsh-aqua-font-size-session-heading, inherit));
-  color: var(--dsh-aqua-pane-ink-composer-heading, var(--dsh-aqua-ink-session-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-pane-weight-composer-heading, var(--dsh-aqua-wh-composer, var(--dsh-aqua-weight-heading, 600)));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='header'] {
-  font-family: var(--dsh-aqua-pane-face-header-body, var(--dsh-aqua-face-session-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-header-body, var(--dsh-aqua-wb-header, var(--dsh-aqua-weight-body, 400)));
-  font-size: var(--dsh-aqua-pane-size-header-body, var(--dsh-aqua-font-size-session-body, inherit));
-  /* The pane's own ink, inherited by the text inside it. No !important and no
-     descendant list: a colour declared on the pane reaches exactly the text that
-     has not declared one of its own, so hints and links keep the tones that make
-     them readable as hints and links. */
-  color: var(--dsh-aqua-pane-ink-header-body, var(--dsh-aqua-ink-session, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-family: var(--dsh-aqua-pane-face-header-heading, var(--dsh-aqua-face-session-heading, inherit));
-  font-size: var(--dsh-aqua-pane-size-header-heading, var(--dsh-aqua-font-size-session-heading, inherit));
-  color: var(--dsh-aqua-pane-ink-header-heading, var(--dsh-aqua-ink-session-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-pane-weight-header-heading, var(--dsh-aqua-wh-header, var(--dsh-aqua-weight-heading, 600)));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='env'] {
-  font-family: var(--dsh-aqua-pane-face-env-body, var(--dsh-aqua-face-session-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-env-body, var(--dsh-aqua-wb-env, var(--dsh-aqua-weight-body, 400)));
-  font-size: var(--dsh-aqua-pane-size-env-body, var(--dsh-aqua-font-size-session-body, inherit));
-  /* The pane's own ink, inherited by the text inside it. No !important and no
-     descendant list: a colour declared on the pane reaches exactly the text that
-     has not declared one of its own, so hints and links keep the tones that make
-     them readable as hints and links. */
-  color: var(--dsh-aqua-pane-ink-env-body, var(--dsh-aqua-ink-session, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='env'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-family: var(--dsh-aqua-pane-face-env-heading, var(--dsh-aqua-face-session-heading, inherit));
-  font-size: var(--dsh-aqua-pane-size-env-heading, var(--dsh-aqua-font-size-session-heading, inherit));
-  color: var(--dsh-aqua-pane-ink-env-heading, var(--dsh-aqua-ink-session-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='env'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-pane-weight-env-heading, var(--dsh-aqua-wh-env, var(--dsh-aqua-weight-heading, 600)));
-}
-
-/* The sheets: their own ink and weights, because a plate over a dim is read in a
-   different light from the column behind it. Keyed off the same region attribute
-   the press uses, so one hook covers both effects. */
-[data-dsh-aqua] [data-dsh-aqua-region='dialog'] {
-  font-family: var(--dsh-aqua-pane-face-dialog-body, var(--dsh-aqua-face-window-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-dialog-body, var(--dsh-aqua-wb-dialog, var(--dsh-aqua-weight-body, 400)));
-  font-size: var(--dsh-aqua-pane-size-dialog-body, var(--dsh-aqua-font-size-window-body, inherit));
-  color: var(--dsh-aqua-pane-ink-dialog-body, var(--dsh-aqua-ink-window, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='dialog'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-family: var(--dsh-aqua-pane-face-dialog-heading, var(--dsh-aqua-face-window-heading, inherit));
-  font-size: var(--dsh-aqua-pane-size-dialog-heading, var(--dsh-aqua-font-size-window-heading, inherit));
-  color: var(--dsh-aqua-pane-ink-dialog-heading, var(--dsh-aqua-ink-window-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='dialog'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-pane-weight-dialog-heading, var(--dsh-aqua-wh-dialog, var(--dsh-aqua-weight-heading, 600)));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='viewer'] {
-  font-family: var(--dsh-aqua-pane-face-viewer-body, var(--dsh-aqua-face-window-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-viewer-body, var(--dsh-aqua-wb-viewer, var(--dsh-aqua-weight-body, 400)));
-  font-size: var(--dsh-aqua-pane-size-viewer-body, var(--dsh-aqua-font-size-window-body, inherit));
-  color: var(--dsh-aqua-pane-ink-viewer-body, var(--dsh-aqua-ink-window, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='viewer'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-family: var(--dsh-aqua-pane-face-viewer-heading, var(--dsh-aqua-face-window-heading, inherit));
-  font-size: var(--dsh-aqua-pane-size-viewer-heading, var(--dsh-aqua-font-size-window-heading, inherit));
-  color: var(--dsh-aqua-pane-ink-viewer-heading, var(--dsh-aqua-ink-window-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='viewer'] :is(h1, h2, h3, h4, h5, h6, strong, b) {
-  font-weight: var(--dsh-aqua-pane-weight-viewer-heading, var(--dsh-aqua-wh-viewer, var(--dsh-aqua-weight-heading, 600)));
-}
-
-/* ---------- The ink tree: four layers, three roles each.
-
-   The body role of each layer is a plain `color`, so it needs no gate: the custom
-   property is removed when the layer follows, and `inherit` is what the fallback
-   says. The two step roles are TOKEN overrides, and those DO need one. Hint and
-   caption text is painted by the host's own rules off `--dsw-alias-label-tertiary`
-   and `-caption`; writing those tokens on `body` with a fallback of `inherit` would
-   replace the palette's hint ink with the value of the very token being defined, for
-   every install, whether or not a colour was ever picked. So they hang off attributes
-   that say "at least one layer has a step colour of its own", and inside them each
-   layer reads its own property with NO fallback: a layer with no colour resolves to
-   the guaranteed-invalid value, which for a custom property behaves as inherit, and
-   the rail picks up the window's hint colour the way the tree says it should.
-
-   The scopes are the layers: the conversation is the transcript, the title row and
-   the composer (the environment card is its own pane and is NOT part of it), and the
-   rails are the columns. The window layer is `body`, which is also what every pane
-   inherits from before its own colour applies. */
-
-[data-dsh-aqua] body {
-  --dsh-aqua-ink-window: var(--dsh-aqua-ink-window-body, inherit);
-  color: var(--dsh-aqua-ink-window);
-}
-
-/* The session layer's colour has to be declared on every element a session pane can
-   BE, not only on the transcript. A custom property inherits down from where it is
-   set, and the header and the composer are siblings of the transcript rather than
-   children of it — so with the alias set on the scroller alone, both fell through to
-   `inherit` and took the window layer's ink instead of their own layer's. */
-[data-dsh-aqua] [data-conversation-scroll],
-[data-dsh-aqua] [data-dsh-aqua-region='header'],
-[data-dsh-aqua] [data-dsh-aqua-region='composer'],
-[data-dsh-aqua] [data-dsh-aqua-region='env'] {
-  --dsh-aqua-ink-session: var(--dsh-aqua-ink-session-body, inherit);
-}
-
-[data-dsh-aqua] [data-conversation-scroll] {
-  color: var(--dsh-aqua-ink-session);
-}
-
-/* The two rails are a layer AND the pane that fills them, so their layer colour is
-   declared on the same element their pane colour is. The pane's rule above reads
-   `--dsh-aqua-ink-sidebar`, which is what this sets: a rail's own colour wins, and a
-   rail with no colour of its own takes the window's, which is what its `inherit` means. */
-[data-dsh-aqua] [class*='sidebarCol'] {
-  --dsh-aqua-ink-sidebar: var(--dsh-aqua-ink-sidebar-body, inherit);
-}
-
-[data-dsh-aqua] [data-dsh-details] {
-  --dsh-aqua-ink-rightbar: var(--dsh-aqua-ink-rightbar-body, inherit);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] body {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-window-hint);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] :is(
-  [data-conversation-scroll],
-  [data-dsh-aqua-region='header'],
-  [data-dsh-inputbar]
-) {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-session-hint);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [class*='sidebarCol'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-sidebar-hint);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-details] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-ink-rightbar-hint);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] body {
-  --dsw-alias-label-caption: var(--dsh-aqua-ink-window-caption);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] :is(
-  [data-conversation-scroll],
-  [data-dsh-aqua-region='header'],
-  [data-dsh-inputbar]
-) {
-  --dsw-alias-label-caption: var(--dsh-aqua-ink-session-caption);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [class*='sidebarCol'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-ink-sidebar-caption);
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-details] {
-  --dsw-alias-label-caption: var(--dsh-aqua-ink-rightbar-caption);
-}
-
-/* The two small steps, per PANE. The layer gates above say which layer a step colour
-   belongs to; these say which pane of that layer overrides it. Same gate attributes,
-   same tokens, one depth further in — a hint colour picked on the composer no longer
-   repaints the transcript it sits under. */
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-aqua-region='sidebar'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-pane-ink-sidebar-hint, var(--dsh-aqua-ink-sidebar-hint));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-aqua-region='rightbar'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-pane-ink-rightbar-hint, var(--dsh-aqua-ink-rightbar-hint));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-aqua-region='header'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-pane-ink-header-hint, var(--dsh-aqua-ink-session-hint));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-aqua-region='composer'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-pane-ink-composer-hint, var(--dsh-aqua-ink-session-hint));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-aqua-region='env'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-pane-ink-env-hint, var(--dsh-aqua-ink-session-hint));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-aqua-region='dialog'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-pane-ink-dialog-hint, var(--dsh-aqua-ink-window-hint));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-hint] [data-dsh-aqua-region='viewer'] {
-  --dsw-alias-label-tertiary: var(--dsh-aqua-pane-ink-viewer-hint, var(--dsh-aqua-ink-window-hint));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-aqua-region='sidebar'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-pane-ink-sidebar-caption, var(--dsh-aqua-ink-sidebar-caption));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-aqua-region='rightbar'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-pane-ink-rightbar-caption, var(--dsh-aqua-ink-rightbar-caption));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-aqua-region='header'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-pane-ink-header-caption, var(--dsh-aqua-ink-session-caption));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-aqua-region='composer'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-pane-ink-composer-caption, var(--dsh-aqua-ink-session-caption));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-aqua-region='env'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-pane-ink-env-caption, var(--dsh-aqua-ink-session-caption));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-aqua-region='dialog'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-pane-ink-dialog-caption, var(--dsh-aqua-ink-window-caption));
-}
-
-[data-dsh-aqua][data-dsh-aqua-ink-caption] [data-dsh-aqua-region='viewer'] {
-  --dsw-alias-label-caption: var(--dsh-aqua-pane-ink-viewer-caption, var(--dsh-aqua-ink-window-caption));
-}
-/* ---------- The face and the weight of each role.
-
-   Colour rides a token the host already reads, so scoping it is exact. A face and a
-   weight have no such token for the two small steps, so the reach is what CSS can
-   honestly offer: the body role sets the family and the weight on the layer's own
-   element, and the two small roles set them on the elements that ARE small text inside
-   that layer. A descendant that declares its own family still wins, which is correct —
-   a code block keeps its monospace face whatever the prose around it is set to.
-
-   The properties are written only while the source is 自定义: an absent property is
-   what "follow" and "preset" mean, so a role that follows paints exactly what the
-   palette does. */
-
-[data-dsh-aqua] body {
-  font-family: var(--dsh-aqua-pane-face-window-body, var(--dsh-aqua-face-window-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-window-body, var(--dsh-aqua-font-weight-window-body, inherit));
-  font-size: var(--dsh-aqua-pane-size-window-body, var(--dsh-aqua-font-size-window-body, inherit));
-}
-
-[data-dsh-aqua] [data-conversation-scroll] {
-  font-family: var(--dsh-aqua-pane-face-session-body, var(--dsh-aqua-face-session-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-session-body, var(--dsh-aqua-font-weight-session-body, inherit));
-  font-size: var(--dsh-aqua-pane-size-session-body, var(--dsh-aqua-font-size-session-body, inherit));
-}
-
-[data-dsh-aqua] [class*='sidebarCol'] {
-  font-family: var(--dsh-aqua-pane-face-sidebar-body, var(--dsh-aqua-face-sidebar-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-sidebar-body, var(--dsh-aqua-font-weight-sidebar-body, inherit));
-  font-size: var(--dsh-aqua-pane-size-sidebar-body, var(--dsh-aqua-font-size-sidebar-body, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-details] {
-  font-family: var(--dsh-aqua-pane-face-rightbar-body, var(--dsh-aqua-face-rightbar-body, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-rightbar-body, var(--dsh-aqua-font-weight-rightbar-body, inherit));
-  font-size: var(--dsh-aqua-pane-size-rightbar-body, var(--dsh-aqua-font-size-rightbar-body, inherit));
-}
-
-/* The heading role. A heading is not a bold body: it is a different size at a different
-   weight, so it gets its own three properties on the elements that ARE the larger voice.
-   The size has to be a `font-size` AND a line-height ratio, because the host sets the
-   leading as part of a `font:` shorthand and a bare size would leave a 24px line under a
-   30px heading. The plain `font-size` wins over the shorthand's size and the shorthand's
-   leading keeps applying, which is why the ratio is written separately. */
-[data-dsh-aqua] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-pane-face-window-heading, var(--dsh-aqua-face-window-heading, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-window-heading, var(--dsh-aqua-font-weight-window-heading, inherit));
-}
-
-[data-dsh-aqua] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-pane-size-window-heading, var(--dsh-aqua-font-size-window-heading, inherit));
-}
-
-[data-dsh-aqua] :is([data-conversation-scroll], [data-dsh-aqua-region='header'], [data-dsh-inputbar])
-  :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-pane-face-session-heading, var(--dsh-aqua-face-session-heading, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-session-heading, var(--dsh-aqua-font-weight-session-heading, inherit));
-}
-
-[data-dsh-aqua] :is([data-conversation-scroll], [data-dsh-aqua-region='header'], [data-dsh-inputbar])
-  :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-pane-size-session-heading, var(--dsh-aqua-font-size-session-heading, inherit));
-}
-
-[data-dsh-aqua] [class*='sidebarCol']
-  :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-pane-face-sidebar-heading, var(--dsh-aqua-face-sidebar-heading, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-sidebar-heading, var(--dsh-aqua-font-weight-sidebar-heading, inherit));
-}
-
-[data-dsh-aqua] [class*='sidebarCol'] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-pane-size-sidebar-heading, var(--dsh-aqua-font-size-sidebar-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-details]
-  :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading'], [class*='title'], [class*='Title']) {
-  font-family: var(--dsh-aqua-pane-face-rightbar-heading, var(--dsh-aqua-face-rightbar-heading, inherit));
-  font-weight: var(--dsh-aqua-pane-weight-rightbar-heading, var(--dsh-aqua-font-weight-rightbar-heading, inherit));
-}
-
-[data-dsh-aqua] [data-dsh-details] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
-  font-size: var(--dsh-aqua-pane-size-rightbar-heading, var(--dsh-aqua-font-size-rightbar-heading, inherit));
-}
-
-/* ---------- The rail's rows, which the host sizes in literal px.
+/* ---------- Text: the four roles, answered on the element that draws them.
+
+   There is no rule here per role, and that is the point. A role used to be a set of
+   selectors on the pane container, which could not work in either direction:
+
+     - the host declares its own `color` in 1959 rules and its own `font-size` in
+       1261, so a value inherited from the pane lost to the nearest one of those, and
+       turning a role on changed nothing;
+     - one role's five answers were written against three different selector sets
+       (weight on `h1…h6, strong, b`, size on `h1…h6, [class*=heading]`, face on those
+       plus `[class*=Title]`), so one knob moved one set and the card showed two
+       results — and `strong` counted as a heading, which is one role changing
+       another role's text;
+     - hint and caption shared one selector, so the two roles overwrote each other.
+
+   The answers are now inline declarations written by `role-stamper.ts` on the element
+   that owns the text, keyed by a `data-aqua-role` attribute that module stamps. An
+   inline declaration outranks every host rule, one element carries exactly one role,
+   and every answer reads the same attribute — so the roles cannot overlap and the five
+   answers cannot disagree.
+
+   Two things stay in the sheet because the stamper cannot reach them: the rail's rows,
+   whose sizes are literals inside spans rather than an inherited size, and the text the
+   host draws inside an input or a code block, which carries no role at all and follows
+   its pane's body size through the host's own `--dsh-content-font-size`. */
+
+/* The rail's rows, which the host sizes in literal px.
 
    A session row is three spans: its title at `14px`, its meta line at `12px` and its
-   timestamp at `10px`, each a literal in the host's module (`wnFoaW_title`,
-   `wnFoaW_meta`, `wnFoaW_time`). A `font-size` on the column is inherited by none of
-   them, which is why the body size knob did nothing on the rail even once the column
-   carried one.
+   timestamp at `10px`, each a literal in the host's module. A `font-size` on the column
+   is inherited by none of them, so the body role's size answer is a multiplier here
+   instead: one knob, and the ratio between the three survives. An absent property
+   resolves to 1, so a rail that keeps the centred row paints the shipped sizes.
 
-   The scale is the only number that can move all three without breaking the ratio
-   between them, and the layer writes it from the body role's own size against the
-   14px the palette draws at. An absent property resolves to 1, so a rail that follows
-   paints exactly the shipped sizes.
-
-   The class stems are matched by case-sensitive substring because the module hash
-   changes every release; the stems themselves are stable. Only the three row spans are
-   listed — `_hoverTitle` and its siblings are a hovercard that portals to `<body>` and
-   is not inside the column, and `_searchResultTitle` is capitalised and therefore
-   cannot match `_title` by accident. */
+   The stems are matched by case-sensitive substring because the module hash changes
+   every release; the stems themselves are stable. Only the three row spans are listed —
+   `_hoverTitle` and its siblings are a hovercard that portals to `<body>` and is not
+   inside the column, and `_searchResultTitle` is capitalised and cannot match `_title`. */
 [data-dsh-aqua] [class*='sidebarCol'] [class*='_title'] {
   font-size: calc(14px * var(--dsh-aqua-pane-scale-sidebar, 1));
 }
@@ -5475,121 +5103,53 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   font-size: calc(10px * var(--dsh-aqua-pane-scale-sidebar, 1));
 }
 
-/* The two small steps, per layer. `small`, the host's own step classes and the plugin's
-   explanatory copy are what actually carries tertiary and caption ink; the four layers
-   repeat the same three selectors, because the property that picks the value is per
-   layer and a descendant selector cannot read "the layer I am in". */
+/* The text the stamper does not touch: an input draws the caret and a code block keeps
+   its monospace face whatever the prose around it is set to, so neither carries a role.
+   The host sizes both from `--dsh-content-font-size`, which it declares on `<body>` from
+   the reader's own font setting; re-pointing it inside a pane is what lets the body
+   role's size answer reach them, and `inherit` is the centred answer, because an unset
+   custom property inherits the body value the host computed.
 
-[data-dsh-aqua] body :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-window-hint, var(--dsh-aqua-face-window-hint, var(--dsh-aqua-pane-face-window-caption, var(--dsh-aqua-face-window-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-window-hint, var(--dsh-aqua-font-weight-window-hint, var(--dsh-aqua-pane-weight-window-caption, var(--dsh-aqua-font-weight-window-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-window-hint, var(--dsh-aqua-font-size-window-hint, var(--dsh-aqua-pane-size-window-caption, var(--dsh-aqua-font-size-window-caption, inherit))));
+   `--dsh-aqua-content-base` exists so a pane can add to the reader's own size instead of
+   replacing it. It is read once from the host's declaration on `<body>` and never
+   self-references, which is what keeps `calc(base + delta)` from being a cycle. */
+[data-dsh-aqua] body {
+  --dsh-aqua-content-base: var(--dsh-content-font-size, 14px);
 }
 
-[data-dsh-aqua] [data-conversation-scroll] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint),
-[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(small, [class*='caption'], [class*='tertiary']),
-[data-dsh-aqua] [data-dsh-inputbar] :is(small, [class*='caption'], [class*='tertiary']) {
-  font-family: var(--dsh-aqua-pane-face-session-hint, var(--dsh-aqua-face-session-hint, var(--dsh-aqua-pane-face-session-caption, var(--dsh-aqua-face-session-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-session-hint, var(--dsh-aqua-font-weight-session-hint, var(--dsh-aqua-pane-weight-session-caption, var(--dsh-aqua-font-weight-session-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-session-hint, var(--dsh-aqua-font-size-session-hint, var(--dsh-aqua-pane-size-session-caption, var(--dsh-aqua-font-size-session-caption, inherit))));
-}
-
-[data-dsh-aqua] [class*='sidebarCol'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-sidebar-hint, var(--dsh-aqua-face-sidebar-hint, var(--dsh-aqua-pane-face-sidebar-caption, var(--dsh-aqua-face-sidebar-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-sidebar-hint, var(--dsh-aqua-font-weight-sidebar-hint, var(--dsh-aqua-pane-weight-sidebar-caption, var(--dsh-aqua-font-weight-sidebar-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-sidebar-hint, var(--dsh-aqua-font-size-sidebar-hint, var(--dsh-aqua-pane-size-sidebar-caption, var(--dsh-aqua-font-size-sidebar-caption, inherit))));
-}
-
-[data-dsh-aqua] [data-dsh-details] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-rightbar-hint, var(--dsh-aqua-face-rightbar-hint, var(--dsh-aqua-pane-face-rightbar-caption, var(--dsh-aqua-face-rightbar-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-rightbar-hint, var(--dsh-aqua-font-weight-rightbar-hint, var(--dsh-aqua-pane-weight-rightbar-caption, var(--dsh-aqua-font-weight-rightbar-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-rightbar-hint, var(--dsh-aqua-font-size-rightbar-hint, var(--dsh-aqua-pane-size-rightbar-caption, var(--dsh-aqua-font-size-rightbar-caption, inherit))));
-}
-
-/* The two small steps, per pane. A hint row is drawn by the host off the small-text
-   classes, so it needs its own reach rather than the pane's inherited values; a pane
-   that follows both steps falls through to its layer and paints the palette's ink. */
-[data-dsh-aqua] [data-dsh-aqua-region='sidebar'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-sidebar-hint, var(--dsh-aqua-pane-face-sidebar-caption, var(--dsh-aqua-face-sidebar-hint, var(--dsh-aqua-face-sidebar-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-sidebar-hint, var(--dsh-aqua-pane-weight-sidebar-caption, var(--dsh-aqua-font-weight-sidebar-hint, var(--dsh-aqua-font-weight-sidebar-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-sidebar-hint, var(--dsh-aqua-pane-size-sidebar-caption, var(--dsh-aqua-font-size-sidebar-hint, var(--dsh-aqua-font-size-sidebar-caption, inherit))));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='rightbar'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-rightbar-hint, var(--dsh-aqua-pane-face-rightbar-caption, var(--dsh-aqua-face-rightbar-hint, var(--dsh-aqua-face-rightbar-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-rightbar-hint, var(--dsh-aqua-pane-weight-rightbar-caption, var(--dsh-aqua-font-weight-rightbar-hint, var(--dsh-aqua-font-weight-rightbar-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-rightbar-hint, var(--dsh-aqua-pane-size-rightbar-caption, var(--dsh-aqua-font-size-rightbar-hint, var(--dsh-aqua-font-size-rightbar-caption, inherit))));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='header'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-header-hint, var(--dsh-aqua-pane-face-header-caption, var(--dsh-aqua-face-session-hint, var(--dsh-aqua-face-session-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-header-hint, var(--dsh-aqua-pane-weight-header-caption, var(--dsh-aqua-font-weight-session-hint, var(--dsh-aqua-font-weight-session-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-header-hint, var(--dsh-aqua-pane-size-header-caption, var(--dsh-aqua-font-size-session-hint, var(--dsh-aqua-font-size-session-caption, inherit))));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='composer'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-composer-hint, var(--dsh-aqua-pane-face-composer-caption, var(--dsh-aqua-face-session-hint, var(--dsh-aqua-face-session-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-composer-hint, var(--dsh-aqua-pane-weight-composer-caption, var(--dsh-aqua-font-weight-session-hint, var(--dsh-aqua-font-weight-session-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-composer-hint, var(--dsh-aqua-pane-size-composer-caption, var(--dsh-aqua-font-size-session-hint, var(--dsh-aqua-font-size-session-caption, inherit))));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='env'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-env-hint, var(--dsh-aqua-pane-face-env-caption, var(--dsh-aqua-face-session-hint, var(--dsh-aqua-face-session-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-env-hint, var(--dsh-aqua-pane-weight-env-caption, var(--dsh-aqua-font-weight-session-hint, var(--dsh-aqua-font-weight-session-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-env-hint, var(--dsh-aqua-pane-size-env-caption, var(--dsh-aqua-font-size-session-hint, var(--dsh-aqua-font-size-session-caption, inherit))));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='dialog'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-dialog-hint, var(--dsh-aqua-pane-face-dialog-caption, var(--dsh-aqua-face-window-hint, var(--dsh-aqua-face-window-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-dialog-hint, var(--dsh-aqua-pane-weight-dialog-caption, var(--dsh-aqua-font-weight-window-hint, var(--dsh-aqua-font-weight-window-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-dialog-hint, var(--dsh-aqua-pane-size-dialog-caption, var(--dsh-aqua-font-size-window-hint, var(--dsh-aqua-font-size-window-caption, inherit))));
-}
-
-[data-dsh-aqua] [data-dsh-aqua-region='viewer'] :is(small, [class*='caption'], [class*='tertiary'], .sectionHint) {
-  font-family: var(--dsh-aqua-pane-face-viewer-hint, var(--dsh-aqua-pane-face-viewer-caption, var(--dsh-aqua-face-window-hint, var(--dsh-aqua-face-window-caption, inherit))));
-  font-weight: var(--dsh-aqua-pane-weight-viewer-hint, var(--dsh-aqua-pane-weight-viewer-caption, var(--dsh-aqua-font-weight-window-hint, var(--dsh-aqua-font-weight-window-caption, inherit))));
-  font-size: var(--dsh-aqua-pane-size-viewer-hint, var(--dsh-aqua-pane-size-viewer-caption, var(--dsh-aqua-font-size-window-hint, var(--dsh-aqua-font-size-window-caption, inherit))));
-}
-
-/* The transcript, the bubble text and the composer card do not inherit a size: the
-   host pins them to `--dsh-content-font-size` and derives its leading from
-   `--dsh-content-font-delta` on <body>. A `font-size` on the pane therefore reached
-   none of them. Re-pointing the host's own two variables inside the pane scope is
-   what makes the size row work there — and `inherit` is the follow answer, because a
-   custom property left unset inherits the body value the host computed. */
 [data-dsh-aqua] [data-dsh-aqua-region='sidebar'] {
-  --dsh-content-font-size: var(--dsh-aqua-pane-size-sidebar-body, inherit);
-  --dsh-content-font-delta: calc(var(--dsh-content-font-size, 14px) - 14px);
+  --dsh-content-font-size: calc(var(--dsh-aqua-content-base) + var(--dsh-aqua-content-delta-sidebar, 0px));
+  --dsh-content-font-delta: var(--dsh-aqua-content-delta-sidebar, 0px);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='rightbar'] {
-  --dsh-content-font-size: var(--dsh-aqua-pane-size-rightbar-body, inherit);
-  --dsh-content-font-delta: calc(var(--dsh-content-font-size, 14px) - 14px);
+  --dsh-content-font-size: calc(var(--dsh-aqua-content-base) + var(--dsh-aqua-content-delta-rightbar, 0px));
+  --dsh-content-font-delta: var(--dsh-aqua-content-delta-rightbar, 0px);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='header'] {
-  --dsh-content-font-size: var(--dsh-aqua-pane-size-header-body, inherit);
-  --dsh-content-font-delta: calc(var(--dsh-content-font-size, 14px) - 14px);
+  --dsh-content-font-size: calc(var(--dsh-aqua-content-base) + var(--dsh-aqua-content-delta-header, 0px));
+  --dsh-content-font-delta: var(--dsh-aqua-content-delta-header, 0px);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='composer'] {
-  --dsh-content-font-size: var(--dsh-aqua-pane-size-composer-body, inherit);
-  --dsh-content-font-delta: calc(var(--dsh-content-font-size, 14px) - 14px);
+  --dsh-content-font-size: calc(var(--dsh-aqua-content-base) + var(--dsh-aqua-content-delta-composer, 0px));
+  --dsh-content-font-delta: var(--dsh-aqua-content-delta-composer, 0px);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='env'] {
-  --dsh-content-font-size: var(--dsh-aqua-pane-size-env-body, inherit);
-  --dsh-content-font-delta: calc(var(--dsh-content-font-size, 14px) - 14px);
+  --dsh-content-font-size: calc(var(--dsh-aqua-content-base) + var(--dsh-aqua-content-delta-env, 0px));
+  --dsh-content-font-delta: var(--dsh-aqua-content-delta-env, 0px);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='dialog'] {
-  --dsh-content-font-size: var(--dsh-aqua-pane-size-dialog-body, inherit);
-  --dsh-content-font-delta: calc(var(--dsh-content-font-size, 14px) - 14px);
+  --dsh-content-font-size: calc(var(--dsh-aqua-content-base) + var(--dsh-aqua-content-delta-dialog, 0px));
+  --dsh-content-font-delta: var(--dsh-aqua-content-delta-dialog, 0px);
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='viewer'] {
-  --dsh-content-font-size: var(--dsh-aqua-pane-size-viewer-body, inherit);
-  --dsh-content-font-delta: calc(var(--dsh-content-font-size, 14px) - 14px);
+  --dsh-content-font-size: calc(var(--dsh-aqua-content-base) + var(--dsh-aqua-content-delta-viewer, 0px));
+  --dsh-content-font-delta: var(--dsh-aqua-content-delta-viewer, 0px);
 }
 
 /* ---------- The conversation's own ink.

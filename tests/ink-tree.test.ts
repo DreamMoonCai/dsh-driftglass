@@ -14,7 +14,6 @@ import {
   INK_LAYERS_DEFAULTS,
   INK_MODE_IDS,
   INK_ROLE_IDS,
-  layerInkProperty,
   normaliseLayerInk,
   normaliseLayers,
   resolveLayerInk,
@@ -143,46 +142,39 @@ describe('resolving a role', () => {
 })
 
 describe('the stylesheet', () => {
-  it('names one property per layer and role', () => {
-    for (const id of INK_LAYER_IDS) {
-      for (const role of INK_ROLE_IDS) {
-        expect(layerInkProperty(id, role)).toBe(`--dsh-aqua-ink-${id}-${role}`)
-      }
+  it('carries no per-role property, because a container cannot win that fight', () => {
+    // The host declares its own `color` in 1959 rules and its own `font-size` in 1261, so
+    // a value inherited from the pane loses to the nearest one of those. The answers are
+    // inline declarations now, written by `role-stamper.ts`; a property left behind here
+    // would be one that nothing writes and nothing reads.
+    for (const layerName of INK_LAYER_IDS) {
+      expect(css).not.toContain(`--dsh-aqua-ink-${layerName}-`)
+      expect(css).not.toContain(`--dsh-aqua-face-${layerName}-`)
     }
-    // A layer's body role is read by its panes under the shorter name, which is what
-    // the pane's fallback points at.
-    for (const id of INK_LAYER_IDS) {
-      expect(css).toContain(`--dsh-aqua-ink-${id}-body`)
-    }
-    expect(css).toContain('--dsh-aqua-ink-window: var(--dsh-aqua-ink-window-body, inherit)')
-    expect(css).toContain('--dsh-aqua-ink-session: var(--dsh-aqua-ink-session-body, inherit)')
-    expect(css).toContain('--dsh-aqua-ink-sidebar: var(--dsh-aqua-ink-sidebar-body, inherit)')
-    expect(css).toContain('--dsh-aqua-ink-rightbar: var(--dsh-aqua-ink-rightbar-body, inherit)')
+    expect(css).not.toContain('--dsh-aqua-pane-ink-')
   })
 
-  it('keeps the pane properties apart from the layer ones', () => {
-    // `sidebar` is both a layer and a pane, so one property name would carry two
-    // meanings and the last writer would win on both.
-    expect(layer).toContain('`--dsh-aqua-pane-ink-${id}-${role}`')
-    expect(css).toContain('var(--dsh-aqua-pane-ink-sidebar-body, var(--dsh-aqua-ink-sidebar, inherit))')
-    expect(css).toContain('var(--dsh-aqua-pane-ink-composer-body, var(--dsh-aqua-ink-session, inherit))')
+  it('resolves follow in the resolver, not in a var() fallback chain', () => {
+    // A fallback chain can express "follow" one level deep and stops at two, which is why
+    // a rail following a window setting showed nothing at all.
+    expect(layer).toContain('resolvePaneRole')
+    expect(layer).toContain('resolveLayerRole')
+    expect(layer).toContain('resolveLayerRole(text.layers, \'window\', role, scheme, themed)')
   })
 
-  it('gates the two step tokens, because they are the palette', () => {
-    // Overriding `--dsw-alias-label-tertiary` unconditionally would replace the
-    // palette's hint ink for every install, including one that never opened the page.
-    // The attributes say "some layer has a colour for this step".
-    expect(css).toContain('[data-dsh-aqua][data-dsh-aqua-ink-hint] body')
-    expect(css).toContain('[data-dsh-aqua][data-dsh-aqua-ink-caption] body')
-    expect(layer).toContain("document.documentElement.toggleAttribute(`data-dsh-aqua-ink-${role}`, painted)")
-    // The body role needs no gate: it is a plain colour whose fallback is inherit.
-    expect(css).toContain('--dsh-aqua-ink-window: var(--dsh-aqua-ink-window-body, inherit)')
+  it('hands the resolved table to the stamper', () => {
+    // One table, written on every settings change. The elements are the paint target.
+    expect(layer).toContain('setRoleTable(roleTable)')
+    expect(layer).toContain('startRoleStamper()')
+    const stamper = readFileSync(resolve(process.cwd(), 'src/client/role-stamper.ts'), 'utf8')
+    expect(stamper).toContain('export function setRoleTable')
+    expect(stamper).toContain('el.style.setProperty(prop, value)')
   })
 
-  it('scopes the conversation to the three things it is', () => {
-    // The transcript, the title row and the composer. The environment card is a pane
-    // of its own and must not take the conversation's colour.
-    expect(css).toContain('[data-dsh-aqua][data-dsh-aqua-ink-hint] :is(\n  [data-conversation-scroll],\n  [data-dsh-aqua-region=\'header\'],\n  [data-dsh-inputbar]\n)')
+  it('scopes the window layer to the elements that sit in no pane', () => {
+    // The stamper reads the pane id off the nearest region hook; '' is the window layer,
+    // which is what a settings sheet's own text and every portalled popup read.
+    expect(layer).toContain("const paneIds = ['', 'transcript', ...INK_REGIONS]")
   })
 })
 

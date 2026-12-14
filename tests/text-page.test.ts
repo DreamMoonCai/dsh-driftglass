@@ -126,41 +126,42 @@ describe('the region weights', () => {
     expect(REGION_WEIGHT_STOPS).toEqual([300, 400, 500, 600, 700, 800])
   })
 
-  it('expresses follow by removing the property', () => {
-    // A written 0 would be an invalid weight, and the browser would drop the
-    // declaration instead of falling back to the global value. The same is true of
-    // an empty colour, so the ink is removed too.
-    expect(layer).toMatch(/if \(value > 0\) style\.setProperty\(name, String\(value\)\)\s*\n\s*else style\.removeProperty\(name\)/)
+  it('expresses follow by writing nothing for that role', () => {
+    // A written 0 would be an absolute size, and the centred row has to mean "leave the
+    // host's own value alone". The stamper expresses that by REMOVING the declaration,
+    // which is what lets the host's own rule answer again.
+    expect(layer).toContain('if (bodyResolved.size !== 0)')
+    expect(layer).toContain('else style.removeProperty(deltaName)')
     // The colour and the strength are one write: `color-mix` says "this ink at this
     // strength", so a role with neither writes nothing and a role with a strength but no
     // colour dims the palette's own token.
-    expect(layer).toContain('if (ink === \'\' && strength === 100) style.removeProperty(name)')
-    expect(layer).toContain('const base = ink === \'\' ? PALETTE_INK[role] : ink')
-    expect(css).toContain('var(--dsh-aqua-wb-sidebar, var(--dsh-aqua-weight-body, 400))')
+    expect(layer).toContain('tinted(resolved.ink, strength)')
+    expect(layer).toContain("? (resolved.opacity === 0 ? '' : tinted(PALETTE_INK[role], strength))")
+    // The rail's rows keep the one multiplier, because their sizes are literals.
+    expect(css).toContain('var(--dsh-aqua-pane-scale-sidebar, 1)')
   })
 
   it('covers every region the window has', () => {
-    // The same panes the press map draws, in the same order — including the two
-    // sheets, which are panes of the window too even though they open over it.
+    // The same panes the press map draws, in the same order, including the two sheets,
+    // which are panes of the window too even though they open over it.
     expect(INK_REGIONS).toEqual(['sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer'])
     for (const id of INK_REGIONS) {
       expect(css).toContain(`[data-dsh-aqua-region='${id}']`)
-      // The pane's own prose colour, then its layer's. A pane inside a layer reads the
-      // layer's colour as the fallback, which is how "the whole conversation is blue"
-      // reaches the composer without the composer having a colour of its own.
-      expect(css).toContain(`var(--dsh-aqua-pane-ink-${id}-body,`)
+      // Each pane hands the text the stamper cannot reach a size delta. That is the only
+      // per-pane text property left: everything else is written on the element, where it
+      // can outrank the host's own colour and font-size declarations.
+      expect(css).toContain(`var(--dsh-aqua-content-delta-${id}, 0px)`)
     }
   })
 
-  it('lets a pane fall back to the layer it sits in', () => {
+  it('resolves follow instead of expressing it as a var() fallback', () => {
     // The four panes that belong to a layer: the two rails to their own, the title row
-    // and the composer to the conversation's. The other three are layers of their own
-    // or open outside the tree (the sheets, the picture viewer), so they fall straight
-    // through to the palette.
-    expect(css).toContain('var(--dsh-aqua-pane-ink-sidebar-body, var(--dsh-aqua-ink-sidebar, inherit))')
-    expect(css).toContain('var(--dsh-aqua-pane-ink-rightbar-body, var(--dsh-aqua-ink-rightbar, inherit))')
-    expect(css).toContain('var(--dsh-aqua-pane-ink-composer-body, var(--dsh-aqua-ink-session, inherit))')
-    expect(css).toContain('var(--dsh-aqua-pane-ink-header-body, var(--dsh-aqua-ink-session, inherit))')
+    // and the composer to the conversation's. A fallback chain expresses "follow" one
+    // level deep and stops at two, which is why a rail following a window setting showed
+    // nothing; the resolver walks the whole tree instead.
+    expect(layer).toContain('resolvePaneRole(text, id, role, scheme, themed)')
+    expect(layer).toContain("resolveLayerRole(text.layers, 'window', role, scheme, themed)")
+    expect(css).not.toContain('var(--dsh-aqua-pane-ink-')
   })
 })
 

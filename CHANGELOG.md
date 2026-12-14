@@ -1,6 +1,26 @@
 # Changelog
 
 ## Unreleased
+- Every text role now reaches the element that draws the text, in one place. The five
+  answers (colour, face, weight, size, strength) used to be custom properties read by
+  stylesheet rules keyed off a pane selector, which could never win: the host declares
+  its own color in 1959 rules and its own font-size in 1261, and each of those sits
+  closer to the element than the pane. The answers are inline declarations now, written
+  by a new role-stamper.ts on the element itself, keyed by a single data-aqua-role
+  attribute, so the four roles cannot overlap and the five answers cannot disagree.
+- Size, weight and strength are deltas from a centred 0 rather than absolute values.
+  The host draws text from 8px to 26px, so one absolute size flattened the ladder, and
+  that is what made the environment card grow when a role was switched on. Each element
+  records what the host drew and the reader answer is added to it, so a centred row is
+  pixel-identical to stock and a -2 moves a 26px headline to 24px while moving a 10px
+  stat to 8px.
+- Following is resolved in one place. The old chain expressed "follow" by omitting a
+  property and letting var() fall through, which works one level deep and silently
+  stops at two, so a rail following a window setting did nothing. resolvePaneRole
+  walks pane, layer, parent and window and returns the answer directly.
+- The transcript gets its own table key: it carries no region hook of its own, so its
+  prose resolves against the session layer instead of falling through to the window
+  layer.
 - Every pane's five answers reach the page now. The colour, face, weight, size and
   strength rows all wrote a property the stylesheet read under a different name, so the
   first choice was always unset and every pane silently painted its layer instead; on the

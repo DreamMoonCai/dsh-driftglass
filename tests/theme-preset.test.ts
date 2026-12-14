@@ -40,6 +40,7 @@ import {
 } from '../src/client/media-library.ts'
 
 const layer = readFileSync(resolve(process.cwd(), 'src/client/theme-layer.ts'), 'utf8')
+const inkTree = readFileSync(resolve(process.cwd(), 'src/client/ink-tree.ts'), 'utf8')
 const css = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
 
 /** Everything on, for one preset. */
@@ -177,10 +178,13 @@ describe('per-pane ink', () => {
     // Three sources, one order: a colour of its own, then the theme, then the layer the
     // pane sits in. The hand-picked colour stays stored under the other two, so turning
     // the theme off or following the layer restores it rather than losing it.
-    expect(layer).toContain("own.mode === 'custom'")
-    expect(layer).toContain("own.mode === 'preset'")
-    expect(layer).toContain('resolveLayerInk(text.layers, parent, role, scheme, themed)')
-    expect(css).toContain('var(--dsh-aqua-ink-sidebar, inherit)')
+    // The order lives in the resolver now, not in the writer: the writer asks for one
+    // resolved answer per pane and role, and the resolver is the only place that knows
+    // which of the three sources wins.
+    expect(inkTree).toContain("own.mode === 'custom'")
+    expect(inkTree).toContain("own.mode === 'preset'")
+    expect(inkTree).toContain('resolveLayerRole(text.layers, layer, role, scheme, themed)')
+    expect(layer).toContain('resolvePaneRole(text, id, role, scheme, themed)')
   })
 })
 
