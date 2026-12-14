@@ -19,7 +19,7 @@ import type { AquaLocaleKey } from './locales.ts'
 import { WhalePane } from './whale-pane.tsx'
 import { EffectPane } from './effect-pane.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample } from './live-samples.tsx'
-import { useColumnCollapse } from './side-sheet.tsx'
+import { SheetHandoverContext, useColumnCollapse } from './side-sheet.tsx'
 import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
 import { INK_REGIONS, SCOPE_IDS, type InkRegion, type ScopeId } from './text-tuning.ts'
@@ -168,24 +168,34 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
   // cards open one now, and coming back to the wrong one is a different page than
   // the one that was left.
   const [pane, setPane] = useState<PaneId | null>(() => loadPaneOpen())
+  // True for the render in which one open pane is replaced by another. The lane
+  // stays at its open width through that swap (see SheetHandoverContext), so the
+  // content column does not drop back to the centre for a frame. It stays true
+  // for as long as the incoming pane is open: clearing it after the commit would
+  // re-run the sheet's entrance effect with handover false and replay the slide.
+  const [handover, setHandover] = useState(false)
 
   useEffect(() => { savePageTab(active) }, [active])
   useEffect(() => { savePaneOpen(pane) }, [pane])
   const narrow = useColumnCollapse()
-  const pageActions: AquaPageActions = {
-    openWhalePane: () => { setPane('whale') },
-    openCrittersPane: () => { setPane('critters') },
-    openMeshPane: () => { setPane('mesh') },
-    openSpotlightPane: () => { setPane('spotlight') },
-    openPressPane: () => { setPane('press') },
-    openRegionPane: (id) => { setPane(id) },
-    openLibrary: () => { setPane('library') },
-    openInkPane: (id) => { setPane(`ink:${id}`) },
-    openSessionPane: () => { setPane('session') },
-    openLayerPane: (id) => { setPane(`layer:${id}`) },
-    openScopePane: (id) => { setPane(`scope:${id}`) },
+  const openPane = (next: PaneId | null): void => {
+    setHandover(pane !== null && next !== null)
+    setPane(next)
   }
-  const closePane = (): void => { setPane(null) }
+  const pageActions: AquaPageActions = {
+    openWhalePane: () => { openPane('whale') },
+    openCrittersPane: () => { openPane('critters') },
+    openMeshPane: () => { openPane('mesh') },
+    openSpotlightPane: () => { openPane('spotlight') },
+    openPressPane: () => { openPane('press') },
+    openRegionPane: (id) => { openPane(id) },
+    openLibrary: () => { openPane('library') },
+    openInkPane: (id) => { openPane(`ink:${id}`) },
+    openSessionPane: () => { openPane('session') },
+    openLayerPane: (id) => { openPane(`layer:${id}`) },
+    openScopePane: (id) => { openPane(`scope:${id}`) },
+  }
+  const closePane = (): void => { openPane(null) }
 
   return (
     <div className={css.page} data-narrow={narrow && pane !== null ? '' : undefined}>
@@ -235,9 +245,11 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
       </div>
       {/* One lane, four possible bodies. `SideSheet` is keyed on the pane so a
           switch between two panes replays the entrance rather than swapping the
-          content inside a pane that is already open. */}
+          content inside a pane that is already open. The handover context turns
+          that entrance off for the switch itself: the lane is already open, and
+          replaying it passes the column through the centre. */}
       {enabled && (
-        <>
+        <SheetHandoverContext.Provider value={handover}>
           <WhalePane {...props} open={pane === 'whale'} onClose={closePane} />
           <EffectPane
             {...props}
@@ -356,7 +368,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             scheme={dark ? 'dark' : 'light'}
             mode={background === 'video' ? 'video' : 'image'}
           />
-        </>
+        </SheetHandoverContext.Provider>
       )}
     </div>
   )

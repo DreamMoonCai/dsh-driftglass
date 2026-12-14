@@ -251,6 +251,23 @@ describe('the whale card opens a pane', () => {
     expect(screen.getByRole('complementary').getAttribute('data-phase')).toBe('open')
   })
 
+  it('swaps to another pane without folding the lane closed first', async () => {
+    renderPage()
+    openPane()
+    await act(async () => {
+      await new Promise(resolve => { requestAnimationFrame(() => { requestAnimationFrame(resolve) }) })
+    })
+    expect(screen.getByRole('complementary').getAttribute('data-phase')).toBe('open')
+    // Opening a second pane from the same open state replaces the body while
+    // the lane stays at its open width. Letting the old lane close and the new
+    // one open again would bounce the content column back to the centre.
+    fireEvent.click(screen.getByRole('button', { name: zh['aqua.crittersPaneOpen'] }))
+    const panes = screen.getAllByRole('complementary')
+    expect(panes).toHaveLength(1)
+    expect(panes[0].getAttribute('data-phase')).toBe('open')
+    expect(panes[0].textContent).toContain(zh['aqua.critters'])
+  })
+
   it('closes on Escape', async () => {
     renderPage()
     openPane()

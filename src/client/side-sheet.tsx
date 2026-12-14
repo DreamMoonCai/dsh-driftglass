@@ -16,10 +16,21 @@
  * The width, the open state and the tab all survive leaving the page, because the
  * host's sidebar does and a settings page that resets itself reads as broken.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { clampPaneWidth, loadPaneWidth, savePaneWidth } from './page-state.ts'
 import css from './page.module.css'
+
+/**
+ * Whether the pane currently opening is replacing another one that is already
+ * open, rather than arriving from a closed page.
+ *
+ * A switch keeps the lane at its open width: the outgoing sheet unmounts and the
+ * incoming one appears at full width in the same commit. Animating either end
+ * would pass the lane through zero for a frame and throw the content column back
+ * to the centre before it slid left again — the jump this context exists to stop.
+ */
+export const SheetHandoverContext = createContext(false)
 
 /**
  * The width at which the page's middle column gives way to its right sidebar.
@@ -59,13 +70,20 @@ export function useColumnCollapse(): boolean {
  * @param open - whether the pane should be showing.
  * @returns the phase to render, and a way to read whether it exists at all.
  */
-export function usePanePhase(open: boolean): { phase: PanePhase; mounted: boolean } {
+export function usePanePhase(open: boolean, handover = false): { phase: PanePhase; mounted: boolean } {
   const [phase, setPhase] = useState<PanePhase>(open ? 'open' : 'closed')
   const timer = useRef<number>(0)
 
   useEffect(() => {
     window.clearTimeout(timer.current)
     let raf = 0
+    if (handover) {
+      // A switch keeps the lane reserved: the outgoing pane leaves at once (the
+      // render below already reports it closed), and the incoming one is already
+      // at full width. Neither end travels, so the content column stays put.
+      setPhase(open ? 'open' : 'closed')
+      return
+    }
     if (open) {
       setPhase(current => (current === 'open' ? current : 'opening'))
       // Two frames, not one: the first lets the browser commit the `opening`
@@ -85,9 +103,13 @@ export function usePanePhase(open: boolean): { phase: PanePhase; mounted: boolea
       window.clearTimeout(timer.current)
       window.cancelAnimationFrame(raf)
     }
-  }, [open])
+  }, [open, handover])
 
-  return { phase, mounted: phase !== 'closed' }
+  // During a handover the answer is known on the first render, before any effect
+  // runs. Waiting for the effect would leave the outgoing lane open beside the
+  // incoming one for one commit, reserving twice the width for a frame.
+  const shown: PanePhase = handover ? (open ? 'open' : 'closed') : phase
+  return { phase: shown, mounted: shown !== 'closed' }
 }
 
 /** Props of the pane shell. */
@@ -113,7 +135,8 @@ interface SideSheetProps {
  * @returns the pane.
  */
 export function SideSheet({ open, onClose, label, children }: SideSheetProps): ReactElement | null {
-  const { phase, mounted } = usePanePhase(open)
+  const handover = useContext(SheetHandoverContext)
+  const { phase, mounted } = usePanePhase(open, handover)
   const [width, setWidth] = useState(() => loadPaneWidth(window.innerWidth))
   // The width while dragging. Kept apart from the committed one so a pointermove
   // does not write storage sixty times a second.
