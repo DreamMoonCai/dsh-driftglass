@@ -215,6 +215,10 @@ export function apply(ctx: ClientContext): void {
         layer.setRegionStrength(id, value, scheme)
         sync()
       },
+      setRegionSharp: (id, value) => {
+        layer.setRegionSharp(id, value)
+        sync()
+      },
       setFontSize: (role, px) => {
         layer.setFontSize(role, px)
         sync()

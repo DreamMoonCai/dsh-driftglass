@@ -22,16 +22,18 @@ import {
   INK_ROLE_HINT,
   INK_ROLE_IDS,
   INK_ROLE_LABEL,
-  OPACITY_RANGE,
-  SIZE_RANGE,
-  WEIGHTS,
+  ROLE_PALETTE,
+  ROLE_PALETTE_HEX,
+  SIZE_AXIS,
+  STRENGTH_AXIS,
+  WEIGHT_AXIS,
   type InkLayer,
   type InkMode,
   type InkRole,
   type RoleInk,
 } from './ink-tree.ts'
 import { TEXT_FONT_PRESETS } from './typography.ts'
-import { StopKnob } from './AquaControls.tsx'
+import { FollowButton, PartSlider } from './AquaControls.tsx'
 import css from './page.module.css'
 
 /** What the editor needs beyond the page's own props. */
@@ -99,13 +101,14 @@ const MODE_ICON: Readonly<Record<InkMode, () => ReactElement>> = {
  * other, which is how the page ended up with a document-wide size knob and four roles
  * that could not use it.
  *
- * Three of the four numeric rows are SLIDERS, not dropdowns. The axis a weight, a size
- * or a strength runs along is a scale, and a scale is what a slider draws: the six
- * weights a face actually has are printed under the track so the reader can see where
- * they are, while the size and the strength keep their fourteen and thirteen steps on
- * the track alone. All three reserve their first stop for `0`, which means "keep the
- * palette's own" — that is not a number on the scale, so it is a stop, not a value the
- * arithmetic could ever reach.
+ * Every row is a slider plus a number box plus its own follow button. The follow
+ * decision used to be a per-row dropdown stop ("跟随预设字重" as the first option of a
+ * select, "跟随配色浓度" as stop zero of a stepped track), which had three problems: the
+ * stop list had to carry a value that is not on the scale, the grip parked at the
+ * track's left end read as "set to the minimum", and one button per role could not
+ * express "palette weight, my own size". A row that follows now shows the number the
+ * palette paints and starts its grip there; the first move or one press of 取消跟随
+ * makes that number the reader's own.
  *
  * 强度 is folded into the colour rather than being an alpha channel of its own: it dims the
  * glyphs without dimming the glass behind them, and it applies to a role whose colour the
@@ -117,28 +120,25 @@ export interface RoleRowsProps {
   record: RoleInk
   /** The colour for the scheme on screen. */
   colour: string
+  /** The board on screen; the colour row's seed is per scheme. */
+  scheme: 'light' | 'dark'
   onColour: (value: string) => void
   onFace: (family: string, weight: number, size: number, opacity: number) => void
 }
 
-/** The weight axis, with the palette's own value in front. */
-const WEIGHT_STOPS: readonly number[] = [0, ...WEIGHTS]
-
-/** The size axis; 0 is the palette's, then the thirteen px sizes. */
-const SIZE_STOPS: readonly number[] = [0, ...SIZE_RANGE]
-
-/** The strength axis; 0 is full ink, then the thirteen percentages. */
-const OPACITY_STOPS: readonly number[] = [0, ...OPACITY_RANGE]
-
 /** Render a role's colour, face, weight, size and strength. */
 export function RoleRows(props: RoleRowsProps): ReactElement {
-  const { t, role, record, colour, onColour, onFace } = props
+  const { t, role, record, colour, scheme, onColour, onFace } = props
   const name = t(INK_ROLE_LABEL[role] as AquaLocaleKey)
-  const weightLabels = [t('aqua.inkWeightPalette'), ...WEIGHTS.map(String)]
-  const sizeLabels = [t('aqua.inkSizePalette'), ...SIZE_RANGE.map(px => `${px}px`)]
-  const strengthLabels = [t('aqua.inkStrengthFull'), ...OPACITY_RANGE.map(percent => `${percent}%`)]
+  const palette = ROLE_PALETTE[role]
+  const weight = record.weight > 0 ? record.weight : null
+  const size = record.size > 0 ? record.size : null
+  const strength = record.opacity > 0 ? record.opacity : null
   return (
     <>
+      {/* The colour, with its own follow button on the right. It used to be a bare
+          swatch with the follow decision living on the role's source buttons, so the
+          one row that most needs an escape had none. */}
       <div className={css.inkRow}>
         <span className={css.inkLabel}>{t('aqua.inkColour')}</span>
         <input
@@ -146,7 +146,14 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
           className={css.inkSwatch}
           aria-label={`${name} ${t('aqua.inkColour')}`}
           value={colour === '' ? '#808080' : colour}
+          disabled={colour === ''}
           onChange={(event) => { onColour(event.target.value) }}
+        />
+        <FollowButton
+          following={colour === ''}
+          followingLabel={t('aqua.unfollowColour')}
+          followingOffLabel={t('aqua.followColour')}
+          onToggle={() => { onColour(colour === '' ? ROLE_PALETTE_HEX[role][scheme] : '') }}
         />
       </div>
       <label className={css.inkRow}>
@@ -165,32 +172,53 @@ export function RoleRows(props: RoleRowsProps): ReactElement {
           ))}
         </select>
       </label>
-      <StopKnob
+      <PartSlider
         label={t('aqua.inkWeight')}
-        value={record.weight}
-        stops={WEIGHT_STOPS}
-        labels={weightLabels}
+        value={weight}
+        palette={palette.weight}
+        min={WEIGHT_AXIS.min}
+        max={WEIGHT_AXIS.max}
+        step={WEIGHT_AXIS.step}
         unit=""
+        following={weight === null}
+        followingOnLabel={t('aqua.unfollowWeight')}
+        followingOffLabel={t('aqua.followWeight')}
         onChange={(value) => { onFace(record.family, value, record.size, record.opacity) }}
+        onToggleFollow={() => {
+          onFace(record.family, weight === null ? palette.weight : 0, record.size, record.opacity)
+        }}
       />
-      <StopKnob
+      <PartSlider
         label={t('aqua.inkSize')}
-        value={record.size}
-        stops={SIZE_STOPS}
-        labels={sizeLabels}
-        unit=""
-        // Fourteen stops under one track would overlap; the readout says the value.
-        ticks={false}
+        value={size}
+        palette={palette.size}
+        min={SIZE_AXIS.min}
+        max={SIZE_AXIS.max}
+        step={SIZE_AXIS.step}
+        unit="px"
+        following={size === null}
+        followingOnLabel={t('aqua.unfollowSize')}
+        followingOffLabel={t('aqua.followSize')}
         onChange={(value) => { onFace(record.family, record.weight, value, record.opacity) }}
+        onToggleFollow={() => {
+          onFace(record.family, record.weight, size === null ? palette.size : 0, record.opacity)
+        }}
       />
-      <StopKnob
+      <PartSlider
         label={t('aqua.inkStrength')}
-        value={record.opacity}
-        stops={OPACITY_STOPS}
-        labels={strengthLabels}
-        unit=""
-        ticks={false}
+        value={strength}
+        palette={palette.opacity}
+        min={STRENGTH_AXIS.min}
+        max={STRENGTH_AXIS.max}
+        step={STRENGTH_AXIS.step}
+        unit="%"
+        following={strength === null}
+        followingOnLabel={t('aqua.unfollowStrength')}
+        followingOffLabel={t('aqua.followStrength')}
         onChange={(value) => { onFace(record.family, record.weight, record.size, value) }}
+        onToggleFollow={() => {
+          onFace(record.family, record.weight, record.size, strength === null ? palette.opacity : 0)
+        }}
       />
     </>
   )
@@ -211,6 +239,8 @@ export interface RoleCardProps {
   /** The sources this card may offer; the outermost layer has no parent. */
   modes: readonly InkMode[]
   colour: string
+  /** The board on screen; a colour row seeds from it when it stops following. */
+  scheme: 'light' | 'dark'
   onMode: (mode: InkMode) => void
   onColour: (value: string) => void
   onFace: (family: string, weight: number, size: number, opacity: number) => void
@@ -218,7 +248,7 @@ export interface RoleCardProps {
 
 /** Render one role's card. */
 export function RoleCard(props: RoleCardProps): ReactElement {
-  const { t, role, record, modes, colour, onMode, onColour, onFace } = props
+  const { t, role, record, modes, colour, scheme, onMode, onColour, onFace } = props
   const chosen = record.mode as InkMode
   return (
     <section className={css.paneCard} data-dsh-theme-card>
@@ -255,6 +285,7 @@ export function RoleCard(props: RoleCardProps): ReactElement {
           role={role}
           record={record}
           colour={colour}
+          scheme={scheme}
           onColour={onColour}
           onFace={onFace}
         />
@@ -291,6 +322,7 @@ export function LayerRoles(props: LayerRolesProps): ReactElement {
             record={record}
             modes={modes}
             colour={current}
+            scheme={scheme}
             onMode={(mode) => { setLayerInkMode(layer, role, mode) }}
             onColour={(value) => { setLayerInkColour(layer, role, value, scheme) }}
             onFace={(family, weight, size, opacity) => {

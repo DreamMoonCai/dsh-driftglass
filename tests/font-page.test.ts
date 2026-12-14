@@ -130,21 +130,22 @@ describe('the page', () => {
     expect(textPage).toContain('<FontSections {...props} />')
   })
 
-  it('keeps the size card on the host values, and the weight card off the ink tree', () => {
-    // The sizes are the host's own: the card calls `setFontSize` and the store mirrors
-    // what the host answered, so 设置 → 外观 and this page are one value. A role's own
-    // card on the 文字 page carries a SIZE too, and that one is the role's — a heading
-    // cannot be made larger than its prose by a document-wide number.
-    expect(page).toContain('setFontSize(role, value)')
-    expect(page).toContain('FONT_SIZE_SPECS')
-    // The weights are sliders over the six stops a face has, not dropdowns: a reader
-    // has to be able to see where the stops are.
-    expect(page).toContain('<StopKnob')
-    expect(page).toContain('weightStops(spec)')
-    expect(page).toContain('setWeight(role, clampWeight(value, spec), scheme)')
-    // And the one knob that belongs to no single role.
+  it('leaves only the hint knob, because sizes and weights are per role now', () => {
+    // The size card and the weight card used to live here. They are rows on each role's
+    // card on the 文字 page now: a heading has to be able to be larger and heavier than
+    // the prose it leads, and a document-wide pair cannot express that.
+    expect(page).not.toContain('setFontSize(role, value)')
+    expect(page).not.toContain('setWeight(role, clampWeight(value, spec), scheme)')
+    expect(page).not.toContain('FONT_SIZE_SPECS')
+    expect(page).not.toContain('weightStops')
+    // What is left is the one knob that belongs to no single role.
     expect(page).toContain('setHintOpacity')
     expect(page).toContain('HINT_OPACITY')
+    // And the rows themselves: three sliders with their own follow buttons, per role.
+    const ink = readFileSync(resolve(process.cwd(), 'src/client/layer-ink.tsx'), 'utf8')
+    expect(ink).toContain('<PartSlider')
+    expect(ink).toContain('<FollowButton')
+    expect(ink).toContain('ROLE_PALETTE')
   })
 
   it('says why an import failed instead of swallowing it', () => {

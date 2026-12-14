@@ -80,93 +80,90 @@ export function Knob({ label, value, min, max, step, unit, onChange, disabled = 
 }
 
 /**
- * A stepped slider, for values that only make sense in steps.
+ * One row of a role's type: a slider, a number box, its unit, and the follow button.
  *
- * A weight axis has six usable stops; a continuous 300–800 slider implies the
- * ones between them exist, and dragging there produces a value the face cannot
- * show. The stops are printed under the track so the reader can see where they
- * are instead of discovering them by landing on one.
+ * The follow decision used to be one switch for the whole role, which meant a reader
+ * who wanted the palette's weight but a size of their own had to copy a number out of
+ * the palette to get it. Every part answers that question separately now, and the
+ * answer is carried by the VALUE: `null` is "follow", a number is the reader's own.
  *
- * The track runs over the INDEX of the stop list, not over the values. Several of
- * these axes have a sentinel that is not on the scale at all — `0` means "the
- * palette's own" for a role's weight, size and strength — and no arithmetic step can
- * reach that from 300. Walking the list is the only mapping that can.
+ * While following, the track starts on the value the palette actually paints rather
+ * than at its left end — a grip parked at the minimum reads as "set to nothing", and
+ * the first move has to be away from where the reader already is.
  */
-export interface StopKnobProps {
+export interface PartSliderProps {
   label: string
-  /** The value in force. A value outside `stops` parks the track at the first one. */
-  value: number
-  /** Every reachable value, in order. */
-  stops: readonly number[]
+  /** The value in force; `null` while the row follows. */
+  value: number | null
+  /** What the palette paints for this part, shown while following. */
+  palette: number
+  min: number
+  max: number
+  step: number
   unit: string
-  /** What each stop reads as, in place of its number. */
-  labels?: readonly string[]
-  /**
-   * Whether to print the stop row under the track.
-   *
-   * Six weights are worth labelling — the reader can see the six the face has. A
-   * fourteen-step size axis is not: the row would be wider than the card and the
-   * numbers would overlap, so it keeps the slider and the readout only.
-   */
-  ticks?: boolean
+  /** The row follows the palette right now. */
+  following: boolean
+  /** A number the reader moved to. */
   onChange: (value: number) => void
+  /** The follow button. */
+  onToggleFollow: () => void
+  followingOnLabel: string
+  followingOffLabel: string
   disabled?: boolean
 }
 
-/** Render a stepped knob row. */
-export function StopKnob({
-  label, value, stops, unit, labels, ticks = true, onChange, disabled = false,
-}: StopKnobProps) {
-  const last = Math.max(0, stops.length - 1)
-  const at = stops.indexOf(value)
-  const active = at < 0 ? 0 : at
-  // The same grip/water geometry as the continuous knob, over the index scale.
-  const share = last === 0 ? 0 : active / last
-  const reach = `calc(${GRIP_WIDTH / 2}px + ${share} * (100% - ${GRIP_WIDTH}px))`
+/** Render one part row. */
+export function PartSlider({
+  label, value, palette, min, max, step, unit, following, onChange, onToggleFollow,
+  followingOnLabel, followingOffLabel, disabled = false,
+}: PartSliderProps) {
+  const shown = value ?? palette
   return (
-    <div className={css.stopKnob}>
-      <div className={css.knob}>
-        <span className={css.knobLabel}>{label}</span>
-        <span className={css.sliderWrap}>
-          <span className={css.sliderTrack} aria-hidden="true">
-            <span className={css.sliderWater} style={{ width: reach }} />
-          </span>
-          <input
-            type="range"
-            aria-label={label}
-            className={css.slider}
-            min={0}
-            max={last}
-            step={1}
-            value={active}
-            disabled={disabled}
-            onChange={(event) => {
-              const next = stops[Number(event.target.value)]
-              if (next !== undefined) onChange(next)
-            }}
+    <div className={css.partRow}>
+      <span className={css.knobLabel}>{label}</span>
+      <span className={css.sliderWrap}>
+        <span className={css.sliderTrack} aria-hidden="true">
+          <span
+            className={css.sliderWater}
+            style={{ width: `calc(${GRIP_WIDTH / 2}px + ${max === min ? 0 : Math.min(1, Math.max(0, (shown - min) / (max - min)))} * (100% - ${GRIP_WIDTH}px))` }}
           />
         </span>
-        <span className={css.numberWrap}>
-          {/* A readout, not a field: every value this control can reach is one of the
-              stops, so typing a number would only be a way to be snapped back. */}
-          <span className={`${css.number} ${css.numberValue}`} aria-label={`${label} (${unit})`}>
-            {labels?.[active] ?? String(stops[active] ?? '')}
-          </span>
-          <span className={css.unit}>{unit}</span>
-        </span>
-      </div>
-      {ticks && (
-        <div className={css.stopRow} aria-hidden="true">
-          {stops.map((stop, index) => (
-            <span
-              key={stop}
-              className={index === active ? `${css.stopTick} ${css.stopTickOn}` : css.stopTick}
-            >
-              {labels?.[index] ?? stop}
-            </span>
-          ))}
-        </div>
-      )}
+        <input
+          type="range"
+          aria-label={label}
+          className={css.slider}
+          min={min}
+          max={max}
+          step={step}
+          value={shown}
+          disabled={disabled}
+          onChange={(event) => { onChange(Math.min(max, Math.max(min, Number(event.target.value)))) }}
+        />
+      </span>
+      <span className={css.numberWrap}>
+        <input
+          type="number"
+          aria-label={`${label} (${unit})`}
+          className={css.number}
+          min={min}
+          max={max}
+          step={step}
+          value={shown}
+          disabled={disabled}
+          onChange={(event) => {
+            const next = Number(event.target.value)
+            if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)))
+          }}
+        />
+        <span className={css.unit}>{unit}</span>
+      </span>
+      <FollowButton
+        following={following}
+        followingLabel={followingOnLabel}
+        followingOffLabel={followingOffLabel}
+        onToggle={onToggleFollow}
+        available={!disabled}
+      />
     </div>
   )
 }

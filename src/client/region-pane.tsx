@@ -12,6 +12,7 @@
 import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
 import type { AquaPageComponentProps } from './page-props.ts'
+import type { AquaLocaleKey } from './locales.ts'
 import {
   REGION_ANGLE_RANGE,
   REGION_DEFAULTS,
@@ -80,6 +81,47 @@ function TickIcon(): ReactElement {
   )
 }
 
+/**
+ * The "keep the text crisp while pressed" answer for one region.
+ *
+ * It rides the same three sources as the angle and the strength, because it is the same
+ * question asked a third time: 跟随全局 takes the press pane's switch, 跟随预设 takes the
+ * shipped answer, and 自定义 takes this pane's own. The rows below appear only under
+ * 自定义, exactly like the two number rows next to them.
+ *
+ * Only the press pane's copy of the switch is the global one. This card always edits
+ * THIS region's answer, which is what makes a rail that reads well sharp and a shallow
+ * slab that reads well soft possible at all.
+ */
+export interface RegionSharpRowProps {
+  t: (key: AquaLocaleKey) => string
+  on: boolean
+  onChange: (value: boolean) => void
+}
+
+/** Render the per-region glyph switch. */
+function RegionSharpRow(props: RegionSharpRowProps): ReactElement {
+  const { t, on, onChange } = props
+  return (
+    <div className={css.rowHead}>
+      <span className={css.rowText}>
+        <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
+        <span className={css.sectionHint}>{t('aqua.pressSharpRegionHint')}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={t('aqua.pressSharp')}
+        className={on ? `${css.switch} ${css.switchOn}` : css.switch}
+        onClick={() => { onChange(!on) }}
+      >
+        <span className={css.switchKnob} />
+      </button>
+    </div>
+  )
+}
+
 /** A closing cross. */
 function CloseIcon(): ReactElement {
   return (
@@ -133,7 +175,7 @@ export function PressSharpCard(props: AquaPageComponentProps): ReactElement {
 export function RegionPane(props: RegionPaneProps): ReactElement {
   const {
     t, useStore, open, onClose, id, title, hint,
-    setRegionEnabled, setRegionMode, setRegionAngle, setRegionStrength,
+    setRegionEnabled, setRegionMode, setRegionAngle, setRegionStrength, setRegionSharp,
   } = props
   const dark = useStore(s => s.dark)
   // A region added after the reader's settings were stored has no record yet, so
@@ -236,6 +278,14 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
               step={REGION_STRENGTH_RANGE.step}
               unit={REGION_STRENGTH_RANGE.unit}
               onChange={(value) => { setRegionStrength(id, value, scheme) }}
+            />
+            {/* The third answer 自定义 owns, on the same card and under the same rule:
+                outside 自定义 this pane reads the press pane's switch or the preset,
+                so a switch here would edit a value nothing reads. */}
+            <RegionSharpRow
+              t={t}
+              on={region.sharp !== false}
+              onChange={(value) => { setRegionSharp(id, value) }}
             />
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
           </section>

@@ -143,6 +143,39 @@ const COLOUR = /^#[0-9a-fA-F]{6}$/
 export const WEIGHTS: readonly number[] = [300, 400, 500, 600, 700, 800]
 
 /**
+ * The shipped look's own value for each role, per part.
+ *
+ * 0 in a stored record means "the palette's own", and a slider cannot park its grip
+ * on a value that is not on its scale. So the row shows and starts at these numbers
+ * while it follows, and the first move away from them is what stops following. They
+ * are the values the host's own tokens already paint, so a followed row is showing
+ * what the reader actually sees.
+ */
+export const ROLE_PALETTE: Readonly<Record<InkRole, { weight: number; size: number; opacity: number }>> = {
+  heading: { weight: 600, size: 21, opacity: 100 },
+  body: { weight: 400, size: 14, opacity: 100 },
+  hint: { weight: 400, size: 13, opacity: 100 },
+  caption: { weight: 500, size: 12, opacity: 100 },
+}
+
+/**
+ * The seed a colour row starts from when the reader stops following.
+ *
+ * The palette's ink is a host token, so a colour input cannot show it and a record
+ * cannot store it: `''` means "follow" and there is no hex to fall back to. Pressing
+ * 取消跟随 therefore has to write something, and these are the palette's own values
+ * for each role on each board — the closest a hex can get to the colour the reader was
+ * already looking at, so the row does not jump when it becomes theirs. They are only
+ * ever a starting point: one move of the picker replaces them.
+ */
+export const ROLE_PALETTE_HEX: Readonly<Record<InkRole, Record<'light' | 'dark', string>>> = {
+  heading: { light: '#1f2328', dark: '#e8edf5' },
+  body: { light: '#1f2328', dark: '#e8edf5' },
+  hint: { light: '#6b7280', dark: '#9aa6b8' },
+  caption: { light: '#8b939f', dark: '#7d8798' },
+}
+
+/**
  * The sizes a role may be set to, in px, with the shipped step.
  *
  * The range is the union of what the host allows its own text (10–22), its code (10–16)
@@ -161,6 +194,22 @@ export const SIZE_RANGE: readonly number[] = Array.from({ length: 13 }, (_, inde
  * a disabled control.
  */
 export const OPACITY_RANGE: readonly number[] = Array.from({ length: 13 }, (_, index) => 40 + index * 5)
+
+/** One axis a part row walks: its ends and the step the browser snaps to. */
+export interface AxisSpec {
+  min: number
+  max: number
+  step: number
+}
+
+/** The weight axis: the six stops a face actually has, one step each. */
+export const WEIGHT_AXIS: AxisSpec = { min: 300, max: 800, step: 100 }
+
+/** The size axis, in px. */
+export const SIZE_AXIS: AxisSpec = { min: 10, max: 22, step: 1 }
+
+/** The strength axis, in percent. */
+export const STRENGTH_AXIS: AxisSpec = { min: 40, max: 100, step: 5 }
 
 /**
  * Read one stored layer, clamped and defaulted.

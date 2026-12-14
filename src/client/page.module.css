@@ -2486,6 +2486,22 @@
   white-space: nowrap;
 }
 
+/* One part row: label, slider, number box, and the follow escape on the right.
+ *
+ * The track needs the room: a role card also carries two selects, so the label is
+ * narrower here than on a knob-only card and the follow button sits after the unit
+ * instead of beside a swatch. */
+.partRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.partRow .knobLabel {
+  width: 60px;
+}
+
 /* One ink row: label, control, and the "follow" escape on the right. */
 .inkRow {
   display: flex;

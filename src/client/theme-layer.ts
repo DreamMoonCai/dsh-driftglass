@@ -1823,6 +1823,20 @@ export class AquaLayer {
   }
 
   /**
+   * Set one region's own answer for "keep the glyphs sharp while pressed".
+   *
+   * Only read while the region is on 自定义: the other two sources take their
+   * answer from the press pane's switch or from the shipped preset.
+   * @param id - which pane.
+   * @param value - whether a press on this pane drops its glyph halo.
+   */
+  setRegionSharp(id: PressRegion, value: boolean): void {
+    const current = this.settings.regions[id]
+    if (current.sharp === value) return
+    this.commitRegion(id, { ...current, sharp: value })
+  }
+
+  /**
    * Set one region's own strength, per scheme.
    * @param id - which pane.
    * @param value - share of the gesture.
@@ -3146,29 +3160,40 @@ export class AquaLayer {
     style.setProperty('--dsh-aqua-press-angle', String(custom('press') ? Math.round(press.scale[scheme] * 10) / 10 : 1))
     style.setProperty('--dsh-aqua-press-strength', String(custom('press') ? press.density[scheme] : 1))
 
-    // One pair per region. `global` reads the press effect's own pair, `preset`
+    // One triple per region. `global` reads the press effect's own pair, `preset`
     // means the shipped gesture, and `custom` uses the region's numbers — resolved
     // here so the controller never has to know about modes.
     const globalAngle = custom('press') ? Math.round(press.scale[scheme] * 10) / 10 : 1
     const globalStrength = custom('press') ? press.density[scheme] : 1
-    const resolve = (id: PressRegion): { angle: number; strength: number } => {
+    // The glyph answer rides the same source as the two numbers: 跟随样式 is the built-in
+    // look, which presses with sharp glyphs, so the switch is only read under 自定义.
+    const globalSharp = custom('press') ? this.settings.pressSharp : true
+    // Panes with no region id — a dialog, a menu, the image viewer's picture — read
+    // the unsuffixed property, so it is written once for them.
+    style.setProperty('--dsh-aqua-press-sharp', globalSharp ? '1' : '0')
+    const resolve = (id: PressRegion): { angle: number; strength: number; sharp: boolean } => {
       const region = this.settings.regions[id]
-      // Off is a zero tip rather than a second property: one number the controller
-      // already reads, so the two cannot disagree.
-      if (region.enabled === false) return { angle: 0, strength: 0 }
-      if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme] }
-      if (region.mode === 'preset') return { angle: 1, strength: 1 }
-      return { angle: globalAngle, strength: globalStrength }
+      // Off is zero tip and zero scale rather than a second property: numbers the
+      // controller already reads, so the two cannot disagree.
+      if (region.enabled === false) return { angle: 0, strength: 0, sharp: globalSharp }
+      // The glyph answer follows the same three sources as the two numbers, because
+      // it is the same question: which pane's own setting is in force here.
+      const sharp = region.mode === 'custom'
+        ? region.sharp
+        : region.mode === 'preset'
+          ? true
+          : globalSharp
+      if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme], sharp }
+      if (region.mode === 'preset') return { angle: 1, strength: 1, sharp }
+      return { angle: globalAngle, strength: globalStrength, sharp }
     }
     for (const id of REGION_IDS) {
       const pair = resolve(id)
       style.setProperty(`--dsh-aqua-press-angle-${id}`, String(pair.angle))
       style.setProperty(`--dsh-aqua-press-strength-${id}`, String(pair.strength))
-      // The halo is one document-wide switch, so the resolved answer is the same for
-      // every pane. It is still written per region because the controller reads it by
-      // region id — one property feed keeps every per-pane press answer in one place.
-      const keepSharp = this.settings.pressSharp
-      style.setProperty(`--dsh-aqua-press-sharp-${id}`, keepSharp ? '1' : '0')
+      // Read back by region id, so one property feed carries every per-pane
+      // answer the controller needs for a press.
+      style.setProperty(`--dsh-aqua-press-sharp-${id}`, pair.sharp ? '1' : '0')
     }
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
     // is invalid, and an invalid gradient paints NOTHING — which is why the sample

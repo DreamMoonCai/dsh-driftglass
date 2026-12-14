@@ -210,6 +210,10 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.mesh = next.mesh
         d.spotlight = next.spotlight
         d.press = next.press
+        // The press pane's own switch reads this, and leaving it out of the sync
+        // pinned it at the store's initial value: pressing it moved the layer's
+        // flag and the page kept drawing the old state.
+        d.pressSharp = next.pressSharp
               d.edgeFade = next.edgeFade
         // Without this line the effect still CHANGED — the layer writes the CSS
         // properties itself — but the page never saw the new value, so the pane

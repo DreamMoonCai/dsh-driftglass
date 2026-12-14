@@ -1,6 +1,26 @@
 # Changelog
 
 ## Unreleased
+- A role card's three numeric rows are plain sliders now, each with its own number box
+  and unit, and each with its own 跟随 / 取消跟随 button. The follow decision used to be a
+  stop at the far left of the track (跟随预设字重) or a placeholder value in a select, so the
+  grip parked at the minimum read as "set to nothing" and one role could only be
+  all-followed or all-own. A row that follows now shows the number the palette paints and
+  starts its grip there; the first move or one press makes that number its own. The colour
+  row carries the same button, because it was the one row with no way back to the theme.
+- The size card and the weight card are gone from the text page's font sections. A size and
+  a weight are properties of a role, and a document-wide pair could not make a heading
+  larger or heavier than the prose it leads; every role's card owns both now. What is left
+  there is the one knob that belongs to no single role: the explanatory copy's opacity.
+- "Keep text sharp while pressed" is a per-pane answer with the same three sources as the
+  angle and the strength, and it lives under 自定义 on each region's sheet. It also had no
+  effect before: the value never reached the page (the store's sync skipped it), and the
+  tilt was quantised whether the pane asked for sharp glyphs or not, so the soft look the
+  switch exists to allow never happened.
+- One press at a time, like one glow. A card inside a card (the session panel over the
+  transcript, a card inside a dialog) left the OUTER pane rotating for as long as the
+  pointer stayed on the inner one: the crossing raises no pointerover, and every exit test
+  said the pointer was still on the pane that was lit.
 - Every hover follows the theme, and none of them is a slab. The rows, cells and
   cell-shaped controls the pointer crosses all answer it through one token family:
   `--dsw-alias-interactive-bg-hover` and its `-accent`, `-active` and `-solid`

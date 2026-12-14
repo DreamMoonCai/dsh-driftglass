@@ -95,6 +95,7 @@ export function InkPane(props: InkPaneProps): ReactElement {
               record={own}
               modes={INK_MODE_IDS}
               colour={current}
+              scheme={scheme}
               onMode={(mode) => { setRegionInkMode(id, role, mode) }}
               onColour={(value) => { setRegionInkColour(id, role, value, scheme) }}
               onFace={(family, weight, size, opacity) => {

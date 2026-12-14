@@ -157,10 +157,17 @@ const TILT_QUANTUM_DEG = 0.1
 
 /**
  * Snap a tilt to the quantum, in radians.
+ *
+ * The snap only runs while the pane asked for sharp glyphs. A pane that did not is
+ * the case the quantum exists FOR: it wants the soft look, and the soft look is what
+ * a fresh matrix on every frame produces. Snapping there would hand it the sharp
+ * gesture it declined.
  * @param radians - the raw tilt.
- * @returns the tilted snapped to TILT_QUANTUM_DEG.
+ * @param sharp - whether the pane keeps its glyphs sharp.
+ * @returns the tilt, snapped to TILT_QUANTUM_DEG when sharp.
  */
-function quantiseTilt(radians: number): number {
+function quantiseTilt(radians: number, sharp: boolean): number {
+  if (!sharp) return radians
   const step = TILT_QUANTUM_DEG * (Math.PI / 180)
   return Math.round(radians / step) * step
 }
@@ -590,7 +597,7 @@ const GLOW_FADE_MS = 320
         const halfWidth = Math.max(1, visual.width / 2)
         const need = halfWidth * (Math.sin(base) + SCALE_GROWTH)
         const fit = Math.min(1, TILT_LIFT_BUDGET / Math.max(1, need))
-        const tiltMax = quantiseTilt(base * fit)
+        const tiltMax = quantiseTilt(base * fit, tuning.sharp)
         // Any `position: fixed` guest inside this pane is re-anchored BEFORE the
         // first transform lands, so it never has a frame in which to jump.
         liftFixedGuests(spot)
@@ -764,6 +771,18 @@ const GLOW_FADE_MS = 320
     }
     const spot = closestSpot(event.target)
     if (session === null || session.spot !== spot) {
+      // A pane can sit inside another pane: the session panel floats over the
+      // transcript, the theme page's cards sit inside the card that holds the page, and
+      // a dialog's plate holds its own cards. Both are spots, so the pointer is inside
+      // BOTH boxes the whole time — and the exit test below (`inside`) therefore says
+      // "still on the lit pane" on every frame while the hand is on the inner one. The
+      // outer pane kept its press for as long as the inner one was hovered, which is the
+      // second press the gesture must never have.
+      //
+      // Handing over here rather than waiting for `pointerover` closes it: the inner
+      // pane's entry goes through the same path as a fresh entry, so the outer one is
+      // released by it.
+      if (spot !== null && enterSpot(event, spot)) return
       // The pointer has moved onto something that is not glass. If the lit pane's box
       // no longer holds the pointer, the session is over — and saying so here is what
       // keeps a slow exit from stranding the glow, because the `pointerout` path answers
@@ -776,22 +795,25 @@ const GLOW_FADE_MS = 320
     paint(session, event.clientX, event.clientY)
   }
 
-  const onOver = (event: PointerEvent): void => {
-    if (!hoverGated()) return
-    const popup = closestPressable(event.target)
-    if (popup !== null) {
-      startPress(event, popup)
-      return
-    }
-    const spot = closestSpot(event.target)
-    if (spot === null) return
+  /**
+   * Start (or continue) the session over one pane.
+   *
+   * Shared by `pointerover` and `pointermove`, because a pane nested inside another pane
+   * raises no usable `pointerover` for the crossing: the outer pane's box still contains
+   * the pointer, so every exit test says "unchanged". One entry path means one place where
+   * the previous pane is released.
+   * @param event - the pointer event carrying the position.
+   * @param spot - the pane the pointer is over.
+   * @returns whether a session was started (the pointer was on the visible glass).
+   */
+  const enterSpot = (event: PointerEvent, spot: HTMLElement): boolean => {
     // The settings overlay renders INSIDE the sidebar column: while it is
     // open, the sidebar stays out of every hover effect.
-    if (spot.matches(SIDEBAR_COLUMN) && document.querySelector('[role="dialog"]') !== null) return
+    if (spot.matches(SIDEBAR_COLUMN) && document.querySelector('[role="dialog"]') !== null) return false
     // Gutter/padding entries never start a session (and must not cancel a
     // pending ease-back settle), so the glass check comes first.
     const next = measure(spot)
-    if (!inside(next.visual, event.clientX, event.clientY)) return
+    if (!inside(next.visual, event.clientX, event.clientY)) return false
     // Re-entry during an ease-back: cancel the pending inline cleanup.
     const id = settle.get(spot)
     if (id !== undefined) {
@@ -807,21 +829,35 @@ const GLOW_FADE_MS = 320
         glowFade.delete(glowNode)
       }
     }
-    // ONE glow in the whole app, not one per pane. Entering a pane while another
+    // ONE glow in the whole app, not one per pane: entering a pane while another
     // was still lit left the previous radial on screen — two highlights, both
-    // following the same pointer. The leaving pane is cleared the moment another
-    // one takes over, and its glow is dropped rather than faded so the handover
-    // cannot show both for a frame.
+    // following the same pointer.
+    //
+    // The press is the same count. A card can hold a card, and both are spots, so
+    // moving the pointer from the outer one onto the inner one left the outer one
+    // rotating for as long as the hand stayed on the inner one. The release goes
+    // through `clearSpot` rather than dropping the attribute alone, which is what
+    // also eases the previous pane home.
     if (current !== null && current !== spot) {
-      // `data-spot-on` is what raises the overlay's opacity; dropping it starts the
-      // CSS fade, and the radial is cleared when that fade is over (see `fadeGlow`).
-      current.removeAttribute(ON_ATTR)
-      fadeGlow(current)
+      clearSpot(current)
     }
     spot.setAttribute(ON_ATTR, '')
     current = spot
     session = next
     paint(next, event.clientX, event.clientY)
+    return true
+  }
+
+  const onOver = (event: PointerEvent): void => {
+    if (!hoverGated()) return
+    const popup = closestPressable(event.target)
+    if (popup !== null) {
+      startPress(event, popup)
+      return
+    }
+    const spot = closestSpot(event.target)
+    if (spot === null) return
+    enterSpot(event, spot)
   }
 
   const onOut = (event: PointerEvent): void => {
