@@ -463,24 +463,35 @@ export function layerOpacityProperty(layer: InkLayer, role: InkRole): string {
  * carry two meanings and the last writer would win on both.
  */
 
+/*
+ * The `pane-` infix is load-bearing, not decoration.
+ *
+ * `sidebar` and `rightbar` are BOTH a layer of the tree and the pane that fills that
+ * layer. Without the infix the pane loop and the layer loop emit the same three names
+ * for those two, and the layer loop runs last — so a rail's own face, weight and size
+ * were deleted by the layer's answer a few lines after being written, and the rail
+ * could only ever show what its layer said. The infix gives the pane its own slot and
+ * leaves the layer's name to be the fallback the stylesheet already reads.
+ */
+
 /** Which custom property carries one role's face inside a pane. */
 export function paneFaceProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-face-${id}-${role}`
+  return `--dsh-aqua-pane-face-${id}-${role}`
 }
 
 /** Which custom property carries one role's weight inside a pane. */
 export function paneWeightProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-font-weight-${id}-${role}`
+  return `--dsh-aqua-pane-weight-${id}-${role}`
 }
 
 /** Which custom property carries one role's size inside a pane. */
 export function paneSizeProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-font-size-${id}-${role}`
+  return `--dsh-aqua-pane-size-${id}-${role}`
 }
 
 /** Which custom property carries one role's ink strength inside a pane. */
 export function paneOpacityProperty(id: string, role: InkRole): string {
-  return `--dsh-aqua-ink-strength-${id}-${role}`
+  return `--dsh-aqua-pane-ink-strength-${id}-${role}`
 }
 
 /**

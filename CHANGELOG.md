@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- Every pane's five answers reach the page now. The colour, face, weight, size and
+  strength rows all wrote a property the stylesheet read under a different name, so the
+  first choice was always unset and every pane silently painted its layer instead; on the
+  two rails the pane and the layer then wrote the SAME name and the layer, running last,
+  deleted the rail's own answer. A pane now has its own names, its own region hook, its
+  own heading rule and its own two small-step rules.
+- The size row reaches text the host sizes itself. The transcript, the bubble text and
+  the composer card are pinned to `--dsh-content-font-size` with the leading derived from
+  `--dsh-content-font-delta` on <body>, and the rail's session rows are three spans at
+  14px / 12px / 10px; none of them inherit a `font-size` from the pane. The pane now
+  re-points the host's two variables and carries one multiplier the rail's rows apply to
+  their own literal sizes, so one knob moves a title, its meta line and its timestamp
+  together and the ratio between them survives.
+- A session pane that is not the transcript takes the session layer's colour. The header,
+  the composer and the environment card are siblings of the transcript, not children of
+  it, so the layer alias set on the scroller reached none of them.
 - A pane's body size reached its rows only as an inherited `font-size`, and the rail
   draws each session row as three spans with literal sizes of its own (14px title, 12px
   meta, 10px timestamp), so choosing a size on the sidebar changed nothing. The pane now
