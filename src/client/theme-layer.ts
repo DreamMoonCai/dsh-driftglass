@@ -95,6 +95,7 @@ import {
   OPACITY_RANGE,
   paneFaceProperty,
   paneOpacityProperty,
+  paneScaleProperty,
   paneSizeProperty,
   paneWeightProperty,
   SIZE_RANGE,
@@ -123,6 +124,16 @@ const PALETTE_INK: Readonly<Record<InkRole, string>> = {
   hint: 'var(--dsw-alias-label-tertiary)',
   caption: 'var(--dsw-alias-label-caption)',
 }
+
+/**
+ * The body size the palette draws, px.
+ *
+ * A pane's rows are sized in literal pixels by the host, so the only way a size knob
+ * can move them is as a ratio against this number. 14px is what the host's own
+ * `--dsh-content-font-size` ships at and what every row's 14px literal is drawn at,
+ * which is why a knob at 14 writes a scale of exactly 1 and changes nothing.
+ */
+const SHIPPED_BODY_PX = 14
 
 /**
  * One ink at one strength.
@@ -2867,6 +2878,20 @@ export class AquaLayer {
         if (byOwn && own.size > 0) style.setProperty(sizeName, `${own.size}px`)
         else style.removeProperty(sizeName)
       }
+      // The body size as a multiplier, for the rows the host sizes in literal px.
+      // A `font-size` on the pane cannot move those, so the sheet scales each literal
+      // by this number — one knob, and the ratio between a title, its meta line and
+      // its timestamp survives. The pane's own answer wins and its layer's is the
+      // fallback, exactly like the `font-size` properties above; a follow writes
+      // nothing, so the shipped sizes stay exactly as drawn.
+      const ownBody = record.roles.body
+      const layerBody = parent === undefined
+        ? 0
+        : (text.layers[parent].body.mode === 'custom' ? text.layers[parent].body.size : 0)
+      const bodySize = ownBody.mode === 'custom' && ownBody.size > 0 ? ownBody.size : layerBody
+      const scaleName = paneScaleProperty(id)
+      if (bodySize > 0) style.setProperty(scaleName, String(Math.round((bodySize / SHIPPED_BODY_PX) * 1000) / 1000))
+      else style.removeProperty(scaleName)
     }
     // The ink tree: one property per layer and role, written only when the tree
     // resolves to a colour. The window layer's `preset` resolves to the theme's own

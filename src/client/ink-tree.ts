@@ -482,3 +482,21 @@ export function paneSizeProperty(id: string, role: InkRole): string {
 export function paneOpacityProperty(id: string, role: InkRole): string {
   return `--dsh-aqua-ink-strength-${id}-${role}`
 }
+
+/**
+ * Which custom property carries a pane's body-size SCALE.
+ *
+ * A pane's rows are drawn by the host with literal pixel sizes (`14px` for a
+ * session title, `12px` for its meta line, `10px` for its timestamp), so a
+ * `font-size` inherited from the column reaches none of them. The scale is the one
+ * number that can move all three while keeping the ratio between them: each rule
+ * multiplies its own shipped literal by it.
+ *
+ * It is separate from the size property because a size in px cannot be converted
+ * into a multiplier by CSS; the layer divides by the shipped body size instead.
+ * @param id - which pane.
+ * @returns the property name.
+ */
+export function paneScaleProperty(id: string): string {
+  return `--dsh-aqua-pane-scale-${id}`
+}

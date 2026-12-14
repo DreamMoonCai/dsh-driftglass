@@ -148,3 +148,36 @@ describe('a third-party pane inside the workbench card', () => {
     expect(bodies).not.toContain('--dsw-alias-border-')
   })
 })
+
+describe('the pane text sizes reach the rows the host sizes in px', () => {
+  it('scales the rail\'s three row spans', () => {
+    // A session row is three spans with literal sizes in the host module: 14px for
+    // the title, 12px for the meta line, 10px for the timestamp. A font-size on the
+    // column reaches none of them, which is why the body size knob changed nothing
+    // on the rail. The scale property is what moves all three at once.
+    const rail = all.filter(rule => rule.selector.includes("[class*='sidebarCol']"))
+      .map(rule => rule.selector + ' ' + rule.body).join(' ')
+    for (const stem of ['_title', '_meta', '_time']) {
+      expect(rail).toContain(`[class*='${stem}']`)
+    }
+    expect(rail).toContain('var(--dsh-aqua-pane-scale-sidebar, 1)')
+  })
+
+  it('declares a body size on every layer, not only on three roles', () => {
+    // The body role had a face and a weight but no size, so the property the page
+    // wrote for it was read by nothing.
+    for (const selector of ['body', "[data-conversation-scroll]", "[class*='sidebarCol']", '[data-dsh-details]']) {
+      const matched = all.filter(rule => rule.selector === `[data-dsh-aqua] ${selector}`).map(rule => rule.body).join(' ')
+      expect(matched).toContain('font-size: var(--dsh-aqua-pane-size-')
+    }
+  })
+
+  it('divides the knob by the size the palette draws', () => {
+    // The scale has to be 1 at the shipped size or the first visit would move every
+    // rail. The layer is where the ratio is computed.
+    const layer = readFileSync(resolve(__dirname, '../src/client/theme-layer.ts'), 'utf8')
+    expect(layer).toContain('const SHIPPED_BODY_PX = 14')
+    expect(layer).toContain('bodySize / SHIPPED_BODY_PX')
+    expect(layer).toContain('paneScaleProperty(id)')
+  })
+})

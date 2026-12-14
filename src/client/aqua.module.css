@@ -5252,21 +5252,25 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-aqua] body {
   font-family: var(--dsh-aqua-pane-face-window-body, var(--dsh-aqua-face-window-body, inherit));
   font-weight: var(--dsh-aqua-pane-weight-window-body, var(--dsh-aqua-font-weight-window-body, inherit));
+  font-size: var(--dsh-aqua-pane-size-window-body, var(--dsh-aqua-font-size-window-body, inherit));
 }
 
 [data-dsh-aqua] [data-conversation-scroll] {
   font-family: var(--dsh-aqua-pane-face-session-body, var(--dsh-aqua-face-session-body, inherit));
   font-weight: var(--dsh-aqua-pane-weight-session-body, var(--dsh-aqua-font-weight-session-body, inherit));
+  font-size: var(--dsh-aqua-pane-size-session-body, var(--dsh-aqua-font-size-session-body, inherit));
 }
 
 [data-dsh-aqua] [class*='sidebarCol'] {
   font-family: var(--dsh-aqua-pane-face-sidebar-body, var(--dsh-aqua-face-sidebar-body, inherit));
   font-weight: var(--dsh-aqua-pane-weight-sidebar-body, var(--dsh-aqua-font-weight-sidebar-body, inherit));
+  font-size: var(--dsh-aqua-pane-size-sidebar-body, var(--dsh-aqua-font-size-sidebar-body, inherit));
 }
 
 [data-dsh-aqua] [data-dsh-details] {
   font-family: var(--dsh-aqua-pane-face-rightbar-body, var(--dsh-aqua-face-rightbar-body, inherit));
   font-weight: var(--dsh-aqua-pane-weight-rightbar-body, var(--dsh-aqua-font-weight-rightbar-body, inherit));
+  font-size: var(--dsh-aqua-pane-size-rightbar-body, var(--dsh-aqua-font-size-rightbar-body, inherit));
 }
 
 /* The heading role. A heading is not a bold body: it is a different size at a different
@@ -5313,6 +5317,36 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
 [data-dsh-aqua] [data-dsh-details] :is(h1, h2, h3, h4, h5, h6, [class*='heading'], [class*='Heading']) {
   font-size: var(--dsh-aqua-pane-size-rightbar-heading, var(--dsh-aqua-font-size-rightbar-heading, inherit));
+}
+
+/* ---------- The rail's rows, which the host sizes in literal px.
+
+   A session row is three spans: its title at `14px`, its meta line at `12px` and its
+   timestamp at `10px`, each a literal in the host's module (`wnFoaW_title`,
+   `wnFoaW_meta`, `wnFoaW_time`). A `font-size` on the column is inherited by none of
+   them, which is why the body size knob did nothing on the rail even once the column
+   carried one.
+
+   The scale is the only number that can move all three without breaking the ratio
+   between them, and the layer writes it from the body role's own size against the
+   14px the palette draws at. An absent property resolves to 1, so a rail that follows
+   paints exactly the shipped sizes.
+
+   The class stems are matched by case-sensitive substring because the module hash
+   changes every release; the stems themselves are stable. Only the three row spans are
+   listed — `_hoverTitle` and its siblings are a hovercard that portals to `<body>` and
+   is not inside the column, and `_searchResultTitle` is capitalised and therefore
+   cannot match `_title` by accident. */
+[data-dsh-aqua] [class*='sidebarCol'] [class*='_title'] {
+  font-size: calc(14px * var(--dsh-aqua-pane-scale-sidebar, 1));
+}
+
+[data-dsh-aqua] [class*='sidebarCol'] [class*='_meta'] {
+  font-size: calc(12px * var(--dsh-aqua-pane-scale-sidebar, 1));
+}
+
+[data-dsh-aqua] [class*='sidebarCol'] [class*='_time'] {
+  font-size: calc(10px * var(--dsh-aqua-pane-scale-sidebar, 1));
 }
 
 /* The two small steps, per layer. `small`, the host's own step classes and the plugin's

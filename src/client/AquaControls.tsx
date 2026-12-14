@@ -112,12 +112,22 @@ export interface PartSliderProps {
   disabled?: boolean
 }
 
-/** Render one part row. */
+/**
+ * Render one part row.
+ *
+ * While the row follows, the slider and the number box are LOCKED, not merely
+ * overridden: a control that looks live but writes a value the palette then paints over
+ * reads as a broken slider. The lock is also what makes the follow button the only way
+ * in, so "make this mine" is one deliberate press instead of an accidental drag.
+ */
 export function PartSlider({
   label, value, palette, min, max, step, unit, following, onChange, onToggleFollow,
   followingOnLabel, followingOffLabel, disabled = false,
 }: PartSliderProps) {
   const shown = value ?? palette
+  // Following locks the value controls but never the follow button: the button is the
+  // only way out of the lock.
+  const locked = disabled || following
   return (
     <div className={css.partRow}>
       <span className={css.knobLabel}>{label}</span>
@@ -136,7 +146,7 @@ export function PartSlider({
           max={max}
           step={step}
           value={shown}
-          disabled={disabled}
+          disabled={locked}
           onChange={(event) => { onChange(Math.min(max, Math.max(min, Number(event.target.value)))) }}
         />
       </span>
@@ -149,7 +159,7 @@ export function PartSlider({
           max={max}
           step={step}
           value={shown}
-          disabled={disabled}
+          disabled={locked}
           onChange={(event) => {
             const next = Number(event.target.value)
             if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)))
