@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- A pane's body size reached its rows only as an inherited `font-size`, and the rail
+  draws each session row as three spans with literal sizes of its own (14px title, 12px
+  meta, 10px timestamp), so choosing a size on the sidebar changed nothing. The pane now
+  carries a scale beside the size, and those three spans multiply their shipped literal
+  by it. The follow lock was cosmetic too: a following row left its slider live, so a
+  drag wrote a value the palette then painted over.
 - A role card's three numeric rows are plain sliders now, each with its own number box
   and unit, and each with its own 跟随 / 取消跟随 button. The follow decision used to be a
   stop at the far left of the track (跟随预设字重) or a placeholder value in a select, so the
