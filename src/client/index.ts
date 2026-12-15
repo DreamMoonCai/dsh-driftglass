@@ -70,6 +70,7 @@ export function apply(ctx: ClientContext): void {
       spotlight: s.spotlight,
       press: s.press,
       pressSharp: s.pressSharp,
+      pressShear: s.pressShear,
       edgeFade: s.edgeFade,
       tuning: s.tuning,
       regions: s.regions,
@@ -212,12 +213,20 @@ export function apply(ctx: ClientContext): void {
         layer.setPressSharp(value)
         sync()
       },
+      setPressShear: (value) => {
+        layer.setPressShear(value)
+        sync()
+      },
       setRegionStrength: (id, value, scheme) => {
         layer.setRegionStrength(id, value, scheme)
         sync()
       },
       setRegionSharp: (id, value) => {
         layer.setRegionSharp(id, value)
+        sync()
+      },
+      setRegionShear: (id, value) => {
+        layer.setRegionShear(id, value)
         sync()
       },
       setFontSize: (role, px) => {

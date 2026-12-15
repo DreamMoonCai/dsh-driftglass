@@ -480,6 +480,14 @@ export interface AquaSettings {
    * something.
    */
   pressSharp: boolean
+  /**
+   * Whether the text of a layered press shears with the plate.
+   *
+   * On reads like the demo default (text follows the plate with shear); off keeps
+   * the scale and the translation only, which leaves the glyphs crisp. The
+   * sub-switch under 「下压时保持文字清晰」 owns this answer.
+   */
+  pressShear: boolean
   /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
   edgeFade: boolean
   /**
@@ -542,6 +550,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   spotlight: true,
   press: true,
   pressSharp: true,
+  pressShear: true,
   edgeFade: true,
   tuning: {
     critters: EFFECT_DEFAULTS.critters,
@@ -630,6 +639,7 @@ const MESH_KEY = 'dsh.ui-aqua.mesh'
 const SPOTLIGHT_KEY = 'dsh.ui-aqua.spotlight'
 const PRESS_KEY = 'dsh.ui-aqua.press'
 const PRESS_SHARP_KEY = 'dsh.ui-aqua.pressSharp'
+const PRESS_SHEAR_KEY = 'dsh.ui-aqua.pressShear'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 
 /**
@@ -1313,6 +1323,30 @@ function writePressSharp(value: boolean): void {
   }
 }
 
+/**
+ * Read "shear the pressed text with the plate" (absent means on).
+ *
+ * On matches the demo default; the switch under 下压时保持文字清晰 turns it off
+ * for the crispest glyphs.
+ */
+function readPressShear(): boolean {
+  try {
+    const raw = localStorage.getItem(PRESS_SHEAR_KEY)
+    return raw === null ? true : raw === 'true'
+  } catch {
+    return true
+  }
+}
+
+/** Persist "shear the pressed text with the plate". */
+function writePressShear(value: boolean): void {
+  try {
+    localStorage.setItem(PRESS_SHEAR_KEY, String(value))
+  } catch {
+    /* in-memory state still applies for this tab */
+  }
+}
+
 /** Read the hover-press flag (absent means on). */
 /** Read the page-edge-fade flag (absent means on, matching the shipped look). */
 function readEdgeFade(): boolean {
@@ -1422,6 +1456,7 @@ export class AquaLayer {
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
           || key === PRESS_SHARP_KEY
+          || key === PRESS_SHEAR_KEY
           || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY || key === THEME_KEY
         if (settingsChanged) {
           this.reloadSettings()
@@ -1585,7 +1620,8 @@ export class AquaLayer {
       spotlight: readSpotlight(),
       press: readPress(),
     pressSharp: readPressSharp(),
-        edgeFade: readEdgeFade(),
+    pressShear: readPressShear(),
+    edgeFade: readEdgeFade(),
       tuning: {
         critters: readTuning('critters'),
         mesh: readTuning('mesh'),
@@ -1846,6 +1882,18 @@ export class AquaLayer {
     const current = this.settings.regions[id]
     if (current.sharp === value) return
     this.commitRegion(id, { ...current, sharp: value })
+  }
+
+  /**
+   * Set one region's own answer for "shear the pressed text with the plate".
+   * Only read while the region is on 自定义.
+   * @param id - which pane.
+   * @param value - whether a layered press on this pane shears its text.
+   */
+  setRegionShear(id: PressRegion, value: boolean): void {
+    const current = this.settings.regions[id]
+    if (current.shear === value) return
+    this.commitRegion(id, { ...current, shear: value })
   }
 
   /**
@@ -2467,6 +2515,17 @@ export class AquaLayer {
     if (this.settings.pressSharp === value) return
     this.settings = { ...this.settings, pressSharp: value }
     writePressSharp(value)
+    if (this.enabled) this.applyEffectTuning()
+  }
+
+  /**
+   * Set the answer every pane follows for "shear the pressed text with the plate".
+   * @param value - whether text shears with the plate under a layered press.
+   */
+  setPressShear(value: boolean): void {
+    if (this.settings.pressShear === value) return
+    this.settings = { ...this.settings, pressShear: value }
+    writePressShear(value)
     if (this.enabled) this.applyEffectTuning()
   }
 
@@ -3201,14 +3260,18 @@ export class AquaLayer {
     // The glyph answer rides the same source as the two numbers: 跟随样式 is the built-in
     // look, which presses with sharp glyphs, so the switch is only read under 自定义.
     const globalSharp = custom('press') ? this.settings.pressSharp : true
+    // The text-tilt answer rides the same source: the built-in look lets the text
+    // follow the plate, so the switch is only read under 自定义.
+    const globalShear = custom('press') ? this.settings.pressShear : true
     // Panes with no region id — a dialog, a menu, the image viewer's picture — read
     // the unsuffixed property, so it is written once for them.
     style.setProperty('--dsh-aqua-press-sharp', globalSharp ? '1' : '0')
-    const resolve = (id: PressRegion): { angle: number; strength: number; sharp: boolean } => {
+    style.setProperty('--dsh-aqua-press-shear', globalShear ? '1' : '0')
+    const resolve = (id: PressRegion): { angle: number; strength: number; sharp: boolean; shear: boolean } => {
       const region = this.settings.regions[id]
       // Off is zero tip and zero scale rather than a second property: numbers the
       // controller already reads, so the two cannot disagree.
-      if (region.enabled === false) return { angle: 0, strength: 0, sharp: globalSharp }
+      if (region.enabled === false) return { angle: 0, strength: 0, sharp: globalSharp, shear: globalShear }
       // The glyph answer follows the same three sources as the two numbers, because
       // it is the same question: which pane's own setting is in force here.
       const sharp = region.mode === 'custom'
@@ -3216,9 +3279,14 @@ export class AquaLayer {
         : region.mode === 'preset'
           ? true
           : globalSharp
-      if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme], sharp }
-      if (region.mode === 'preset') return { angle: 1, strength: 1, sharp }
-      return { angle: globalAngle, strength: globalStrength, sharp }
+      const shear = region.mode === 'custom'
+        ? region.shear
+        : region.mode === 'preset'
+          ? true
+          : globalShear
+      if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme], sharp, shear }
+      if (region.mode === 'preset') return { angle: 1, strength: 1, sharp, shear }
+      return { angle: globalAngle, strength: globalStrength, sharp, shear }
     }
     for (const id of REGION_IDS) {
       const pair = resolve(id)
@@ -3227,6 +3295,7 @@ export class AquaLayer {
       // Read back by region id, so one property feed carries every per-pane
       // answer the controller needs for a press.
       style.setProperty(`--dsh-aqua-press-sharp-${id}`, pair.sharp ? '1' : '0')
+      style.setProperty(`--dsh-aqua-press-shear-${id}`, pair.shear ? '1' : '0')
     }
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
     // is invalid, and an invalid gradient paints NOTHING — which is why the sample

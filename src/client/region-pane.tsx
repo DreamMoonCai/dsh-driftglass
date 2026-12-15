@@ -97,28 +97,53 @@ export interface RegionSharpRowProps {
   t: (key: AquaLocaleKey) => string
   on: boolean
   onChange: (value: boolean) => void
+  /** Whether the text-tilt row is shown beneath this one. */
+  showShear?: boolean
+  /** Whether the text-tilt answer is on (shear off). */
+  shearOff?: boolean
+  onShear?: (value: boolean) => void
 }
 
 /** Render the per-region glyph switch. */
 function RegionSharpRow(props: RegionSharpRowProps): ReactElement {
-  const { t, on, onChange } = props
+  const { t, on, onChange, showShear = false, shearOff = false, onShear } = props
   return (
-    <div className={css.rowHead}>
-      <span className={css.rowText}>
-        <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
-        <span className={css.sectionHint}>{t('aqua.pressSharpRegionHint')}</span>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={t('aqua.pressSharp')}
-        className={on ? `${css.switch} ${css.switchOn}` : css.switch}
-        onClick={() => { onChange(!on) }}
-      >
-        <span className={css.switchKnob} />
-      </button>
-    </div>
+    <>
+      <div className={css.rowHead}>
+        <span className={css.rowText}>
+          <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
+          <span className={css.sectionHint}>{t('aqua.pressSharpRegionHint')}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={t('aqua.pressSharp')}
+          className={on ? `${css.switch} ${css.switchOn}` : css.switch}
+          onClick={() => { onChange(!on) }}
+        >
+          <span className={css.switchKnob} />
+        </button>
+      </div>
+      {showShear && (
+        <div className={css.rowHead}>
+          <span className={css.rowText}>
+            <span className={css.sectionTitle}>{t('aqua.pressShear')}</span>
+            <span className={css.sectionHint}>{t('aqua.pressShearRegionHint')}</span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={shearOff}
+            aria-label={t('aqua.pressShear')}
+            className={shearOff ? `${css.switch} ${css.switchOn}` : css.switch}
+            onClick={() => { onShear?.(!shearOff) }}
+          >
+            <span className={css.switchKnob} />
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -143,8 +168,9 @@ function CloseIcon(): ReactElement {
  * because the effect pane is shared with three other effects that have no such switch.
  */
 export function PressSharpCard(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setPressSharp } = props
+  const { t, useStore, setPressSharp, setPressShear } = props
   const on = useStore(s => s.pressSharp)
+  const shearOff = useStore(s => s.pressShear === false)
   return (
     <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.pressSharp')}>
       <div className={css.rowHead}>
@@ -163,6 +189,24 @@ export function PressSharpCard(props: AquaPageComponentProps): ReactElement {
           <span className={css.switchKnob} />
         </button>
       </div>
+      {on !== false && (
+        <div className={css.rowHead}>
+          <span className={css.rowText}>
+            <span className={css.sectionTitle}>{t('aqua.pressShear')}</span>
+            <span className={css.sectionHint}>{t('aqua.pressShearGlobalHint')}</span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={shearOff}
+            aria-label={t('aqua.pressShear')}
+            className={shearOff ? `${css.switch} ${css.switchOn}` : css.switch}
+            onClick={() => { setPressShear(shearOff) }}
+          >
+            <span className={css.switchKnob} />
+          </button>
+        </div>
+      )}
     </section>
   )
 }
@@ -176,6 +220,7 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
   const {
     t, useStore, open, onClose, id, title, hint,
     setRegionEnabled, setRegionMode, setRegionAngle, setRegionStrength, setRegionSharp,
+    setRegionShear,
   } = props
   const dark = useStore(s => s.dark)
   // A region added after the reader's settings were stored has no record yet, so
@@ -279,15 +324,22 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
               unit={REGION_STRENGTH_RANGE.unit}
               onChange={(value) => { setRegionStrength(id, value, scheme) }}
             />
-            {/* The third answer 自定义 owns, on the same card and under the same rule:
-                outside 自定义 this pane reads the press pane's switch or the preset,
-                so a switch here would edit a value nothing reads. */}
+            <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
+          </section>
+        )}
+        {/* The third answer 自定义 owns, on its own card under the same rule:
+            outside 自定义 this pane reads the press pane's switch or the preset,
+            so a switch here would edit a value nothing reads. */}
+        {region.mode === 'custom' && region.enabled !== false && (
+          <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.pressSharp')}>
             <RegionSharpRow
               t={t}
               on={region.sharp !== false}
               onChange={(value) => { setRegionSharp(id, value) }}
+              showShear={region.sharp !== false}
+              shearOff={region.shear === false}
+              onShear={(value) => { setRegionShear(id, value) }}
             />
-            <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
           </section>
         )}
       </div>

@@ -54,6 +54,8 @@ export interface AquaPageInjected {
   setPress: (value: boolean) => void
   /** Keep the text crisp while a pane is pressed — the answer panes follow. */
   setPressSharp: (value: boolean) => void
+  /** Shear the pressed text with the plate — the answer panes follow. */
+  setPressShear: (value: boolean) => void
   /** Set the page edge-fade flag. */
   setEdgeFade: (value: boolean) => void
   /** Set a scheme's wallpaper blur radius, px. */
@@ -90,6 +92,8 @@ export interface AquaPageInjected {
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
   /** Set one region's own answer for "keep the glyphs sharp while pressed". */
   setRegionSharp: (id: PressRegion, value: boolean) => void
+  /** Set one region's own answer for "shear the pressed text with the plate". */
+  setRegionShear: (id: PressRegion, value: boolean) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
   /** Choose where one role of one pane takes its ink. */

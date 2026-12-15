@@ -56,23 +56,30 @@ export interface RegionTuning {
    * sharp and a pane that read well soft had to agree.
    */
   sharp: boolean
+  /**
+   * Whether the text of a layered press shears with the plate.
+   *
+   * Answered from the same `mode` as `sharp`: 跟随全局 reads the press pane's
+   * switch, 跟随预设 takes the shipped answer (on), 自定义 reads this pane's own.
+   */
+  shear: boolean
 }
 
 /** The shipped values: nothing overridden, every region on the global pair. */
 export const REGION_DEFAULTS: Readonly<Record<PressRegion, RegionTuning>> = {
-  sidebar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  rightbar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
-  env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  sidebar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true, shear: true },
+  rightbar: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true, shear: true },
+  composer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true, shear: true },
+  header: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true, shear: true },
+  env: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true, shear: true },
   // The sheets are their own region: a dialog plate is a third the width of the
   // window and floats over a dim, so the angle that reads on the rail throws its
   // corners much further than the margin it has.
-  dialog: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  dialog: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true, shear: true },
   // The image viewer's picture, not its mask: the mask IS the viewport, so it is
   // never pressable (see `tiltable`), and the picture is the pane the pointer
   // answers.
-  viewer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true },
+  viewer: { enabled: true, mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 }, sharp: true, shear: true },
 }
 
 /** Range of the tip knob, degrees. */
@@ -128,5 +135,7 @@ export function normaliseRegion(id: PressRegion, stored: unknown): RegionTuning 
     // Same reading as `enabled`: a record written before this flag existed has no
     // `sharp`, and it must come back as the shipped answer (on) rather than off.
     sharp: record.sharp !== false,
+    // Same default as `sharp`: text follows the plate until told otherwise.
+    shear: record.shear !== false,
   }
 }

@@ -244,8 +244,8 @@ describe('the press is tuned per pane of the window', () => {
   it('resolves the three sources when it writes the properties', () => {
     // Resolved in the layer, not the controller: the controller should not have to
     // know what a mode is, only which triple applies to the pane it is pressing.
-    expect(layer).toContain("if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme], sharp }")
-    expect(layer).toContain("if (region.mode === 'preset') return { angle: 1, strength: 1, sharp }")
+    expect(layer).toContain("if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme], sharp, shear }")
+    expect(layer).toContain("if (region.mode === 'preset') return { angle: 1, strength: 1, sharp, shear }")
   })
 
   it('shows knobs only where they have numbers to move', () => {
@@ -273,7 +273,7 @@ describe('every pane of the map can be switched off on its own', () => {
   it('writes a zero tip instead of a second flag', () => {
     // One number the controller already reads, so the switch and the gesture cannot
     // disagree about whether a pane is pressed.
-    expect(layer).toContain('if (region.enabled === false) return { angle: 0, strength: 0, sharp: globalSharp }')
+    expect(layer).toContain('if (region.enabled === false) return { angle: 0, strength: 0, sharp: globalSharp, shear: globalShear }')
   })
 
   it('keeps the pane on the map, hatched', () => {
@@ -298,7 +298,7 @@ describe('every pane of the map can be switched off on its own', () => {
     // same three sources as the angle, so a rail that reads well sharp and a slab that
     // reads well soft can both be expressed. The press pane's switch is the `global`
     // source of it, which is why it is still one control rather than seven.
-    expect(fields).toEqual(['enabled', 'mode', 'angle', 'strength', 'sharp'])
+    expect(fields).toEqual(['enabled', 'mode', 'angle', 'strength', 'sharp', 'shear'])
   })
 })
 

@@ -35,7 +35,7 @@
  * of the toggles.
  */
 import {
-  closestPressable, closestSpot, ensureGlow, glassIsOwnBox, glassLocalRect, GLOW_ATTR, inside, ON_ATTR,
+  closestPressable, closestSpot, ensureGlow, glassIsOwnBox, glassLocalRect, GLOW_ATTR, inside, localTopLeft, ON_ATTR, paddingBox,
   replacedElement, spotElements, startOverlayKeeper, visualRect,
 } from './spot-core.ts'
 
@@ -83,6 +83,8 @@ interface PressTuning {
   strength: number
   /** Whether the pane drops its glyph halo while it is pressed. */
   sharp: boolean
+  /** Whether the text of a layered press shears with the plate. */
+  shear: boolean
 }
 
 /** Which region a pane is, stamped next to the spotlight hook. */
@@ -135,11 +137,123 @@ function pressTuning(spot: HTMLElement): PressTuning {
   const angle = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-angle${suffix}`).trim())
   const strength = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-strength${suffix}`).trim())
   const sharp = style.getPropertyValue(`--dsh-aqua-press-sharp${suffix}`).trim()
+  const shear = style.getPropertyValue(`--dsh-aqua-press-shear${suffix}`).trim()
   return {
     angle: Number.isFinite(angle) ? Math.min(4, Math.max(0, angle)) * (Math.PI / 180) : TILT_MAX,
     strength: Number.isFinite(strength) ? Math.min(1.5, Math.max(0, strength)) : 1,
     // Absent means on: an install that never opened this pane keeps the sharp press.
     sharp: sharp !== '0',
+    // Absent means on: text follows the plate's shear until told otherwise.
+    shear: shear !== '0',
+  }
+}
+
+/** Attribute marking a pane whose press is split into a plate and a text layer. */
+const LAYERED_ATTR = 'data-dsh-aqua-layered'
+
+/** A pane whose glass is painted on its own `::before` (the plate moves in 3D there). */
+const PLATE_SPOTS = [
+  '[class*="sidebarCol"]',
+  '[data-dsh-details]',
+  '[data-dsh-inputbar]:has([data-dsh-stats])',
+  '[role="dialog"]:not([class*="backdrop"])',
+].join(', ')
+
+/**
+ * Whether this pane can split its press into a 3D plate and a 2D text layer.
+ *
+ * Only a pane whose glass lives on `::before` can: the pseudo-element takes the 3D
+ * tilt, while the element itself takes a 2D affine so its text never enters the 3D
+ * rasterisation path. The workbench card hosting an open fullscreen page paints
+ * that page instead of the card's own plate, so it keeps the whole-element tilt.
+ */
+function hasPlate(spot: HTMLElement): boolean {
+  if (!spot.matches(PLATE_SPOTS)) return false
+  if (spot.matches(RIGHTBAR_COLUMN) && spot.querySelector('[data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]') !== null) return false
+  return true
+}
+
+/** Build the projection the plate's 3D transform produces, in px relative to the box centre. */
+function pressProjector(width: number, height: number, rx: number, ry: number, sink: number): (x: number, y: number) => [number, number] {
+  const persp = new DOMMatrix()
+  persp.m34 = -1 / TILT_PERSPECTIVE
+  const m = persp
+    .multiply(new DOMMatrix().translate(0, 0, -sink))
+    .multiply(new DOMMatrix().rotateAxisAngle(1, 0, 0, (rx * 180) / Math.PI))
+    .multiply(new DOMMatrix().rotateAxisAngle(0, 1, 0, (ry * 180) / Math.PI))
+  const ox = width / 2
+  const oy = height / 2
+  return (x: number, y: number) => {
+    const q = m.transformPoint(new DOMPoint(x - ox, y - oy, 0, 1))
+    return [q.x / q.w + ox, q.y / q.w + oy]
+  }
+}
+
+/** Least-squares 2D affine of the projected plate over one box. */
+function fitAffine(box: { x: number, y: number, w: number, h: number }, map: (x: number, y: number) => [number, number], withShear: boolean): [number, number, number, number, number, number] {
+  const cx = box.x + box.w / 2
+  const cy = box.y + box.h / 2
+  let e = 0
+  let f = 0
+  let xu = 0
+  let xv = 0
+  let yu = 0
+  let yv = 0
+  let uu = 0
+  let vv = 0
+  let n = 0
+  for (const s of [-1, -0.5, 0, 0.5, 1]) {
+    for (const t of [-1, 0, 1]) {
+      const u = (s * box.w) / 2
+      const v = (t * box.h) / 2
+      const [X, Y] = map(cx + u, cy + v)
+      const px = X - cx
+      const py = Y - cy
+      e += px
+      f += py
+      xu += px * u
+      xv += px * v
+      yu += py * u
+      yv += py * v
+      uu += u * u
+      vv += v * v
+      n += 1
+    }
+  }
+  return [
+    xu / uu,
+    withShear ? yu / uu : 0,
+    withShear ? xv / vv : 0,
+    yv / vv,
+    e / n,
+    f / n,
+  ]
+}
+
+/** The direct children of a plate pane that carry its content. */
+function layerChildren(spot: HTMLElement): HTMLElement[] {
+  const out: HTMLElement[] = []
+  for (const node of Array.from(spot.children)) {
+    if (!(node instanceof HTMLElement)) continue
+    if (node.hasAttribute(GLOW_ATTR)) continue
+    const tag = node.tagName
+    if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'LINK') continue
+    out.push(node)
+  }
+  return out
+}
+
+/** Drop the layered press's variables, attribute and child transforms. */
+function dropLayers(spot: HTMLElement): void {
+  spot.style.removeProperty('--dsh-aqua-press-rx')
+  spot.style.removeProperty('--dsh-aqua-press-ry')
+  spot.style.removeProperty('--dsh-aqua-press-sink')
+  spot.style.removeProperty('--dsh-aqua-press-ms')
+  if (!spot.hasAttribute(LAYERED_ATTR)) return
+  spot.removeAttribute(LAYERED_ATTR)
+  for (const child of layerChildren(spot)) {
+    child.style.removeProperty('transform')
+    child.style.removeProperty('transform-origin')
   }
 }
 
@@ -248,6 +362,7 @@ const FLOATING_PANE = '[data-dockkit-host="float"]'
  * its press needs two guards — see `tiltable` and the panel's CSS.
  */
 const SESSION_PANEL = 'aside[data-session-panel]'
+
 
 /** A dialog sheet (settings, confirms, the image viewer's mask). */
 const DIALOG = '[role="dialog"]'
@@ -457,8 +572,21 @@ const glowFade = new WeakMap<HTMLElement, number>()
     // The inline `transition: none` the tracking path wrote has to go first, or the
     // glide would be a snap.
     spot.style.removeProperty('transition')
-    spot.style.transform =
-      `perspective(${TILT_PERSPECTIVE}px) rotateX(0rad) rotateY(0rad) scale(1)`
+    const layered = spot.hasAttribute(LAYERED_ATTR)
+    if (layered) {
+      // The 3D plate and the 2D text layers already carry their CSS transition, so
+      // writing the neutral values glides them home on the same clock.
+      spot.style.setProperty('--dsh-aqua-press-ms', '0.3s')
+      spot.style.setProperty('--dsh-aqua-press-rx', '0rad')
+      spot.style.setProperty('--dsh-aqua-press-ry', '0rad')
+      spot.style.setProperty('--dsh-aqua-press-sink', '0px')
+      for (const child of layerChildren(spot)) {
+        child.style.transform = 'matrix(1, 0, 0, 1, 0, 0)'
+      }
+    } else {
+      spot.style.transform =
+        `perspective(${TILT_PERSPECTIVE}px) rotateX(0rad) rotateY(0rad) scale(1)`
+    }
     const id = window.setTimeout(() => {
       settle.delete(spot)
       // The transform is identity by now, so dropping it changes nothing on
@@ -472,6 +600,7 @@ const glowFade = new WeakMap<HTMLElement, number>()
       spot.style.setProperty('transition', 'none')
       spot.style.removeProperty('transform')
       spot.style.removeProperty('transform-origin')
+      dropLayers(spot)
       // The halo comes back with the geometry, in the same frame the transform is
       // dropped: leaving it off would keep the text drawn without it until the next press.
       clearSharp()
@@ -613,13 +742,46 @@ const GLOW_FADE_MS = 320
         // any of them, changes continuously, and the layer is re-rasterised every frame,
         // which is what reads as soft glyphs for as long as the pointer moves. Killed here
         // and restored on release, so only the way home is animated.
-        spot.style.setProperty('transition', 'none')
-        cancelSettle(spot)
-        // Rotate about the visible glass center (spot-local, untransformed).
-        spot.style.transformOrigin =
-          `${local.left + local.width / 2}px ${local.top + local.height / 2}px`
-        spot.style.transform =
-          `perspective(${TILT_PERSPECTIVE}px) rotateX(${tiltMax * -2 * dy}rad) rotateY(${tiltMax * 2 * dx}rad) scale(${1 + SCALE_GROWTH * fit})`
+    spot.style.setProperty('transition', 'none')
+    cancelSettle(spot)
+    const rx = tiltMax * -2 * dy
+    const ry = tiltMax * 2 * dx
+    if (tuning.sharp && hasPlate(spot)) {
+      // Layered press: the plate (`::before`) takes the 3D tilt through CSS
+      // variables, so the element itself only carries a 2D affine for its text.
+      // 2D rasterisation keeps glyphs crisp; the plate recedes by `sink` so its
+      // projected outline never exceeds the resting box.
+      const plateBox = paddingBox(spot)
+      const halfW = Math.max(1, plateBox.width / 2)
+      const halfH = Math.max(1, plateBox.height / 2)
+      const sink = halfW * Math.abs(Math.sin(ry)) + halfH * Math.abs(Math.sin(rx))
+      spot.style.setProperty('--dsh-aqua-press-rx', `${rx}rad`)
+      spot.style.setProperty('--dsh-aqua-press-ry', `${ry}rad`)
+      spot.style.setProperty('--dsh-aqua-press-sink', `${sink}px`)
+      // Tracking writes once per frame; a live transition would lag behind the
+      // pointer, so the clock is zeroed while it tracks and restored on release.
+      spot.style.setProperty('--dsh-aqua-press-ms', '0s')
+      spot.setAttribute(LAYERED_ATTR, '')
+      // The plate pivots about its own centre; the projection is built over the
+      // same box so every child's affine lands where the plate would carry it.
+      const map = pressProjector(plateBox.width, plateBox.height, rx, ry, sink)
+      for (const child of layerChildren(spot)) {
+        const pos = localTopLeft(child, spot)
+        const m = fitAffine(
+          { x: pos.x, y: pos.y, w: child.offsetWidth, h: child.offsetHeight },
+          map,
+          tuning.shear,
+        )
+        child.style.transform = `matrix(${m[0]}, ${m[1]}, ${m[2]}, ${m[3]}, ${m[4]}, ${m[5]})`
+      }
+    } else {
+      spot.removeAttribute(LAYERED_ATTR)
+      // Rotate about the visible glass center (spot-local, untransformed).
+      spot.style.transformOrigin =
+        `${local.left + local.width / 2}px ${local.top + local.height / 2}px`
+      spot.style.transform =
+        `perspective(${TILT_PERSPECTIVE}px) rotateX(${rx}rad) rotateY(${ry}rad) scale(${1 + SCALE_GROWTH * fit})`
+    }
         // Same lifetime as the transform: the halo is dropped only while the glyphs are
         // being re-rasterised under a rotation.
         applySharp(tuning.sharp)
@@ -916,6 +1078,7 @@ const GLOW_FADE_MS = 320
       spot.style.setProperty('transition', 'none')
       spot.style.removeProperty('transform')
       spot.style.removeProperty('transform-origin')
+      dropLayers(spot)
       void spot.offsetWidth
       spot.style.removeProperty('transition')
       if (current === spot) {
@@ -987,6 +1150,7 @@ const GLOW_FADE_MS = 320
         spot.style.removeProperty('transform')
         spot.style.removeProperty('transform-origin')
       }
+      dropLayers(spot)
     }
     // A guest still parked on `<body>` would outlive the theme layer and never go
     // home, so the whole map is flushed on teardown.

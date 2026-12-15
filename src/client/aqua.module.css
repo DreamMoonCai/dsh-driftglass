@@ -2473,6 +2473,32 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 [data-dsh-float] body[data-ds-dark-theme] aside[data-session-panel='overlay'] {
   background: var(--dsh-aqua-glass-sticky-dark);
 }
+
+/* ---------- Session recovery card (session-auto-resume, shell.overlay).
+
+   The host paints `.panel` with `--dsw-alias-bg-layer-2` (an opaque slab) and
+   a plain `box-shadow`. It sits in the overlay layer as an absolutely
+   positioned `section` whose only stable hook is the visually hidden
+   `role='status'` child; seam-stamper stamps `data-dsh-recovery-card` on it.
+   The recipe matches the other floating cards. ---------- */
+[data-dsh-float] [data-dsh-recovery-card] {
+  border-radius: 20px;
+  background: var(--dsh-aqua-glass-card-light);
+  box-shadow:
+    inset 0 0 0 1px rgba(19, 45, 83, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 34px rgba(19, 45, 83, 0.16);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+  overflow: hidden;
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-dsh-recovery-card] {
+  background: var(--dsh-aqua-glass-card-dark);
+  box-shadow:
+    inset 0 0 0 1px rgba(148, 180, 220, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 8px 30px rgba(2, 6, 14, 0.32);
+}
 /* The global session-header card above also matches the plugin page's title
    rows: both the main list and the "more" list use a plain <header>. On the
    main list the markup is pageBody > pageBar > header, so the row is a
@@ -2888,6 +2914,23 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    transform per frame, so the press still follows the cursor immediately. */
 [data-dsh-float][data-dsh-aqua-press] [data-dsh-aqua-spot] {
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------- Layered press (pressSharp on a plate pane).
+
+   The 3D tilt moves to the glass plate (`::before`), and the element's text
+   blocks follow in 2D (spotlight.ts writes a `matrix()` per child). The text
+   never enters the 3D rasterisation path, so glyphs stay crisp while the plate
+   still tips. The clock is a variable: 0s while the pointer tracks, 0.3s on
+   release so both layers glide home together. ---------- */
+[data-dsh-aqua][data-dsh-aqua-layered]::before {
+  transform: perspective(800px) translateZ(calc(var(--dsh-aqua-press-sink, 0px) * -1)) rotateX(var(--dsh-aqua-press-rx, 0rad)) rotateY(var(--dsh-aqua-press-ry, 0rad));
+  transform-origin: 50% 50%;
+  transition: transform var(--dsh-aqua-press-ms, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-dsh-aqua][data-dsh-aqua-layered] > :not([data-dsh-aqua-glow]) {
+  transition: transform var(--dsh-aqua-press-ms, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ---------- Dialog glass: the settings sheet and the image viewer. They are

@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>玻璃卡片下压示例</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 16px;
+    background: linear-gradient(135deg, #9ec8fa, #e8d4f5);
+    font-family: system-ui, sans-serif;
+  }
+  .spot { padding: 24px; }
+  .card {
+    position: relative;
+    width: 360px;
+    padding: 24px 28px;
+    border-radius: 18px;
+  }
+  .plate {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgba(255, 255, 255, 0.42);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(19, 45, 83, 0.26);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      var(--sx, 0px) calc(10px + var(--sy, 0px)) calc(30px - 12px * var(--press-k, 0)) rgba(19, 45, 83, calc(0.14 + 0.06 * var(--press-k, 0)));
+  }
+  .plate::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(var(--press-angle, 0deg), rgba(19, 45, 83, calc(0.16 * var(--press-k, 0))), transparent 55%, rgba(255, 255, 255, calc(0.5 * var(--press-k, 0))));
+  }
+  .content { position: relative; }
+  .content h3 { margin: 0 0 8px; }
+  .content p { margin: 0; color: #445; line-height: 1.6; }
+  .line { display: block; }
+  .knob { display: flex; align-items: center; gap: 10px; color: #334; font-size: 14px; }
+  .knob input[type='range'] { width: 200px; }
+</style>
+
+<div class="spot" id="spot">
+  <div class="card" id="card">
+    <div class="plate" id="plate"></div>
+    <div class="content" id="content">
+      <h3 id="title">玻璃卡片</h3>
+      <p id="body">指针移到卡片上，指针所在一侧下沉，对侧上翘；移开后 300ms 滑回原位。</p>
+    </div>
+  </div>
+</div>
+
+<label class="knob">幅度 <input id="deg" type="range" min="1" max="12" step="0.5" value="6"> <span id="degValue">6°</span></label>
+<div class="knob">
+  <label><input type="radio" name="mode" value="line" checked> 按行跟随（推荐）</label>
+  <label><input type="radio" name="mode" value="block"> 整块跟随（上一版）</label>
+  <label><input type="radio" name="mode" value="lift"> 整卡倾斜（旧）</label>
+</div>
+<label class="knob"><input id="shear" type="checkbox" checked> 文字跟着斜（按行跟随时生效：贴合更好，文字略软）</label>
+<pre id="metrics" hidden></pre>
+
+<script>
+  const PERSPECTIVE = 800
+  const LIFT_BUDGET = 40
+  const QUANTUM_DEG = 0.1
+  const SHADOW_SHIFT = 10
+  const FOLLOW_MS = 40
+  const RELEASE_MS = 90
+
+  const spot = document.getElementById('spot')
+  const card = document.getElementById('card')
+  const plate = document.getElementById('plate')
+  const content = document.getElementById('content')
+  const title = document.getElementById('title')
+  const body = document.getElementById('body')
+  const deg = document.getElementById('deg')
+  const degValue = document.getElementById('degValue')
+  const params = new URLSearchParams(location.search)
+  const shearBox = document.getElementById('shear')
+  if (params.get('shear') === '0') shearBox.checked = false
+
+  let lines = []
+  let target = { x: 0, y: 0 }
+  let state = { x: 0, y: 0 }
+  let hovering = false
+  let frame = 0
+  let last = 0
+
+  function mode() {
+    return document.querySelector("input[name='mode']:checked").value
+  }
+
+  function splitLines(p) {
+    const text = p.textContent
+    p.textContent = ''
+    const node = document.createTextNode(text)
+    p.appendChild(node)
+    const range = document.createRange()
+    const parts = []
+    let start = 0
+    let lastTop = null
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(node, i)
+      range.setEnd(node, i + 1)
+      const rect = range.getClientRects()[0]
+      if (rect === undefined) continue
+      if (lastTop !== null && Math.abs(rect.top - lastTop) > 2) {
+        parts.push(text.slice(start, i))
+        start = i
+      }
+      lastTop = rect.top
+    }
+    parts.push(text.slice(start))
+    p.textContent = ''
+    return parts.map((part) => {
+      const span = document.createElement('span')
+      span.className = 'line'
+      span.textContent = part
+      p.appendChild(span)
+      return span
+    })
+  }
+
+  function tiltParts(dx, dy, sinking) {
+    const base = Number(deg.value) * Math.PI / 180
+    const halfW = card.offsetWidth / 2
+    const halfH = card.offsetHeight / 2
+    const fit = sinking ? 1 : Math.min(1, LIFT_BUDGET / Math.max(1, halfW * Math.sin(base)))
+    const step = QUANTUM_DEG * Math.PI / 180
+    const tilt = Math.round((base * fit) / step) * step
+    const rx = tilt * -2 * dy
+    const ry = tilt * 2 * dx
+    const sink = sinking ? halfW * Math.abs(Math.sin(ry)) + halfH * Math.abs(Math.sin(rx)) : 0
+    return { rx, ry, sink }
+  }
+
+  function css3d(p) {
+    return 'perspective(' + PERSPECTIVE + 'px) translateZ(' + (-p.sink) + 'px) rotateX(' + p.rx + 'rad) rotateY(' + p.ry + 'rad)'
+  }
+
+  function projector(p) {
+    const persp = new DOMMatrix()
+    persp.m34 = -1 / PERSPECTIVE
+    const m = persp
+      .multiply(new DOMMatrix().translate(0, 0, -p.sink))
+      .multiply(new DOMMatrix().rotateAxisAngle(1, 0, 0, p.rx * 180 / Math.PI))
+      .multiply(new DOMMatrix().rotateAxisAngle(0, 1, 0, p.ry * 180 / Math.PI))
+    const ox = card.offsetWidth / 2
+    const oy = card.offsetHeight / 2
+    return (x, y) => {
+      const q = m.transformPoint(new DOMPoint(x - ox, y - oy, 0, 1))
+      return [q.x / q.w + ox, q.y / q.w + oy]
+    }
+  }
+
+  function boxOf(el) {
+    let x = 0
+    let y = 0
+    let node = el
+    while (node !== null && node !== card) {
+      x += node.offsetLeft
+      y += node.offsetTop
+      node = node.offsetParent
+    }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight }
+  }
+
+  function fitAffine(box, map, withShear) {
+    const cx = box.x + box.w / 2
+    const cy = box.y + box.h / 2
+    let e = 0
+    let f = 0
+    let xu = 0
+    let xv = 0
+    let yu = 0
+    let yv = 0
+    let uu = 0
+    let vv = 0
+    let n = 0
+    for (const s of [-1, -0.5, 0, 0.5, 1]) {
+      for (const t of [-1, 0, 1]) {
+        const u = s * box.w / 2
+        const v = t * box.h / 2
+        const [X, Y] = map(cx + u, cy + v)
+        const px = X - cx
+        const py = Y - cy
+        e += px
+        f += py
+        xu += px * u
+        xv += px * v
+        yu += py * u
+        yv += py * v
+        uu += u * u
+        vv += v * v
+        n++
+      }
+    }
+    return {
+      a: xu / uu,
+      b: withShear ? yu / uu : 0,
+      c: withShear ? xv / vv : 0,
+      d: yv / vv,
+      e: e / n,
+      f: f / n,
+    }
+  }
+
+  function toMatrix(m) {
+    return 'matrix(' + m.a + ', ' + m.b + ', ' + m.c + ', ' + m.d + ', ' + m.e + ', ' + m.f + ')'
+  }
+
+  function followError(box, map, m) {
+    const cx = box.x + box.w / 2
+    const cy = box.y + box.h / 2
+    let worst = 0
+    for (let i = 0; i <= 8; i++) {
+      for (let j = 0; j <= 4; j++) {
+        const u = (i / 8 - 0.5) * box.w
+        const v = (j / 4 - 0.5) * box.h
+        const [X, Y] = map(cx + u, cy + v)
+        const ax = m.a * u + m.c * v + m.e + cx
+        const ay = m.b * u + m.d * v + m.f + cy
+        worst = Math.max(worst, Math.hypot(X - ax, Y - ay))
+      }
+    }
+    return worst
+  }
+
+  function applyLight(dx, dy) {
+    const k = Math.min(1, Math.hypot(dx, dy) * 2) * (Number(deg.value) / 6)
+    const angle = Math.atan2(-dx, dy) * 180 / Math.PI
+    card.style.setProperty('--press-angle', angle + 'deg')
+    card.style.setProperty('--press-k', String(k))
+    card.style.setProperty('--sx', (-dx * 2 * SHADOW_SHIFT * k) + 'px')
+    card.style.setProperty('--sy', (-dy * 2 * SHADOW_SHIFT * k) + 'px')
+  }
+
+  function clearAll() {
+    for (const el of [card, plate, content, title, ...lines]) el.style.removeProperty('transform')
+    for (const name of ['--press-angle', '--press-k', '--sx', '--sy']) card.style.removeProperty(name)
+  }
+
+  function followTargets() {
+    return mode() === 'block' ? [content] : [title, ...lines]
+  }
+
+  function render() {
+    const dx = state.x
+    const dy = state.y
+    if (Math.abs(dx) + Math.abs(dy) < 1e-4) {
+      clearAll()
+      return
+    }
+    if (mode() === 'lift') {
+      card.style.transform = css3d(tiltParts(dx, dy, false))
+      return
+    }
+    applyLight(dx, dy)
+    const p = tiltParts(dx, dy, true)
+    const map = projector(p)
+    plate.style.transform = css3d(p)
+    const withShear = mode() === 'line' && shearBox.checked
+    for (const el of followTargets()) el.style.transform = toMatrix(fitAffine(boxOf(el), map, withShear))
+  }
+
+  function tick(now) {
+    const dt = Math.min(64, now - last)
+    last = now
+    const alpha = 1 - Math.exp(-dt / (hovering ? FOLLOW_MS : RELEASE_MS))
+    state.x += (target.x - state.x) * alpha
+    state.y += (target.y - state.y) * alpha
+    const done = Math.abs(target.x - state.x) < 5e-4 && Math.abs(target.y - state.y) < 5e-4
+    if (done) state = { x: target.x, y: target.y }
+    render()
+    frame = done ? 0 : requestAnimationFrame(tick)
+  }
+
+  function kick() {
+    if (frame !== 0) return
+    last = performance.now()
+    frame = requestAnimationFrame(tick)
+  }
+
+  function writeMetrics() {
+    const p = tiltParts(state.x, state.y, true)
+    const map = projector(p)
+    const w = card.offsetWidth
+    const h = card.offsetHeight
+    const xs = []
+    const ys = []
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      const [X, Y] = map(x, y)
+      xs.push(X)
+      ys.push(Y)
+    }
+    const pr = plate.getBoundingClientRect()
+    const cr = card.getBoundingClientRect()
+    const plateCheck = Math.max(
+      Math.abs(Math.min(...xs) - (pr.left - cr.left)),
+      Math.abs(Math.max(...xs) - (pr.right - cr.left)),
+      Math.abs(Math.min(...ys) - (pr.top - cr.top)),
+      Math.abs(Math.max(...ys) - (pr.bottom - cr.top)),
+    )
+    let worst = 0
+    if (mode() !== 'lift') {
+      const withShear = mode() === 'line' && shearBox.checked
+      for (const el of followTargets()) worst = Math.max(worst, followError(boxOf(el), map, fitAffine(boxOf(el), map, withShear)))
+    }
+    document.getElementById('metrics').textContent = JSON.stringify({ mode: mode(), shear: shearBox.checked, lines: lines.length, plateCheck: Number(plateCheck.toFixed(3)), followError: Number(worst.toFixed(3)) })
+  }
+
+  shearBox.addEventListener('change', render)
+
+  deg.addEventListener('input', () => {
+    degValue.textContent = deg.value + '°'
+    render()
+  })
+
+  for (const radio of document.querySelectorAll("input[name='mode']")) {
+    radio.addEventListener('change', () => {
+      clearAll()
+      render()
+    })
+  }
+
+  spot.addEventListener('pointermove', (e) => {
+    const r = spot.getBoundingClientRect()
+    target = {
+      x: Math.min(0.5, Math.max(-0.5, (e.clientX - r.left) / r.width - 0.5)),
+      y: Math.min(0.5, Math.max(-0.5, (e.clientY - r.top) / r.height - 0.5)),
+    }
+    hovering = true
+    kick()
+  })
+
+  spot.addEventListener('pointerleave', () => {
+    hovering = false
+    target = { x: 0, y: 0 }
+    kick()
+  })
+
+  document.fonts.ready.then(() => {
+    lines = splitLines(body)
+    const preview = params.get('preview')
+    if (preview === null) return
+    for (const k of document.querySelectorAll('.knob')) k.style.display = 'none'
+    const radio = document.querySelector("input[name='mode'][value='" + preview + "']")
+    if (radio === null) return
+    radio.checked = true
+    state = { x: Number(params.get('dx') ?? 0.5), y: Number(params.get('dy') ?? -0.5) }
+    target = { x: state.x, y: state.y }
+    render()
+    writeMetrics()
+  })
+</script>
+</html>

@@ -234,14 +234,13 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
               onChange={(value) => { setEffectDensity(id, value, scheme) }}
             />
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
-            {/* The press's own "keep the glyphs sharp" answer. It lives HERE rather
-                than beside the pane's title because it is one of the numbers 自定义
-                owns: 跟随样式 is the built-in look, which has no answers of its own,
-                and a switch that sat outside the source would be editable in a state
-                that does not read it. */}
-            {extra}
           </section>
         )}
+        {/* The press's own "keep the glyphs sharp" answer. It is its own card
+            beside the numbers card, and only 自定义 shows it: 跟随样式 is the
+            built-in look, which has no answers of its own, and a switch that sat
+            outside the source would be editable in a state that does not read it. */}
+        {tuning.mode === 'custom' && extra}
       </div>
     </SideSheet>
   )

@@ -89,7 +89,7 @@ describe('a release in flight survives a fast hand', () => {
     // find that one and pass for the wrong reason.
     const paint = controller.slice(controller.indexOf('const paint = (s: SpotSession'))
     const body = paint.slice(0, paint.indexOf('const currentPopup'))
-    const layout = body.indexOf('spot.style.transform =')
+    const layout = body.indexOf('const rx = tiltMax')
     expect(layout).toBeGreaterThan(-1)
     expect(body.slice(Math.max(0, layout - 700), layout)).toContain('cancelSettle(spot)')
   })

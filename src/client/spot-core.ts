@@ -140,7 +140,7 @@ export function inside(visual: DOMRect, clientX: number, clientY: number): boole
 /** Offset-chain position of `el` within `ancestor` (both boxes), in the
  *  UNTRANSFORMED layout space — offsetLeft/offsetTop ignore transforms, so
  *  this stays exact while the pane is tilted. */
-function localTopLeft(el: HTMLElement, ancestor: HTMLElement): { x: number; y: number } {
+export function localTopLeft(el: HTMLElement, ancestor: HTMLElement): { x: number; y: number } {
   let x = 0
   let y = 0
   let node: HTMLElement | null = el
@@ -162,7 +162,7 @@ function localTopLeft(el: HTMLElement, ancestor: HTMLElement): { x: number; y: n
  * down the right side of a pane that reserves one for the same reason). The
  * border box minus the border widths is exactly the padding box, lane and all.
  */
-function paddingBox(el: HTMLElement): { width: number; height: number } {
+export function paddingBox(el: HTMLElement): { width: number; height: number } {
   const style = getComputedStyle(el)
   const horizontal = Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.borderRightWidth)
   const vertical = Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth)

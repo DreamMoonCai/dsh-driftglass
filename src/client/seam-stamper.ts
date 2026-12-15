@@ -94,6 +94,13 @@ const SEAMS: readonly Seam[] = [
   // fifth glass pane, so it answers the pointer exactly like the others.
   { attribute: 'data-dsh-aqua-spot', selector: 'aside[data-session-panel]', first: true },
   { attribute: 'data-dsh-aqua-region', selector: 'aside[data-session-panel]', first: true, value: 'env' },
+  // The session-auto-resume recovery card: a floating `section` the host
+  // renders into the overlay layer, with a visually hidden `role='status'`
+  // child as its only stable hook. It paints `--dsw-alias-bg-layer-2` (an
+  // opaque slab), so it gets the glass recipe and answers the pointer like the
+  // other floating panes.
+  { attribute: 'data-dsh-recovery-card', selector: "[class*='overlayLayer'] section:has(> [role='status'])" },
+  { attribute: 'data-dsh-aqua-spot', selector: '[data-dsh-recovery-card]' },
   // The settings sheet and the confirm panels: `role='dialog'` portals on
   // <body> that this skin paints as glass, so they take the same glow and
   // press as the cards.
