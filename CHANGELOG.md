@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.7.0
+- **Since the last marketplace upload (v1.6.4)**: new text page with per-role faces, sizes, weights, strengths and line rhythm; code and terminal ink scopes; DSH 0.3.0 adaptation; the per-pane press map (angle / strength / on-off, grouped under 自定义); the theme page rebuilt into four pages with live effect samples, wallpaper library and per-scheme brightness; the whale, critters, mesh and glow panes; whitespace and scrollbar polish; and a sweep that brings the remaining plugin surfaces (market, cost sheet, ticket assistant, forge review, recovery card) onto the glass. The full itemised list is below.
+- **Hide "Keep text sharp while pressed" and default it off.** The 2x zoom-drawn press (`press-zoom.ts`) stays in the build but its switch is no longer shown on the press pane or in any region's 自定义 sheet, and every source (global, preset, region, stored settings, absent property) resolves to off. The whole-pane 3D tilt with the glyph halo stays the default press.
 - Adapt to DSH 0.3.0: give the new `[data-drop-zone]` drop card the glass recipe, and clear the opaque fills the preview's CodeMirror gutters and find bar paint inside the glass card. Every existing seam (`data-dockkit-*`, `data-session-panel`, `data-rightbar-col`, `--dsh-hover-preview-fade`, the dialog portal chain) is still emitted by the 0.3.0 client. Widen `engines.dsh` to `>=0.2.2-rc.1 <0.4.0-0`.
 - Code and terminal scopes are now editable from their own map on the text page. A
   fence, an inline chip, a tool output and the rail terminal each read a code or

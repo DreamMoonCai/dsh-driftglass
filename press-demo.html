@@ -1,362 +1,419 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<title>玻璃卡片下压示例</title>
+<title>玻璃卡片下压示例 · 布局验证</title>
 <style>
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 16px;
-    background: linear-gradient(135deg, #9ec8fa, #e8d4f5);
-    font-family: system-ui, sans-serif;
-  }
-  .spot { padding: 24px; }
-  .card {
-    position: relative;
-    width: 360px;
-    padding: 24px 28px;
-    border-radius: 18px;
-  }
-  .plate {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: rgba(255, 255, 255, 0.42);
-    backdrop-filter: blur(14px) saturate(140%);
-    border: 1px solid rgba(19, 45, 83, 0.26);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.5),
-      var(--sx, 0px) calc(10px + var(--sy, 0px)) calc(30px - 12px * var(--press-k, 0)) rgba(19, 45, 83, calc(0.14 + 0.06 * var(--press-k, 0)));
-  }
-  .plate::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(var(--press-angle, 0deg), rgba(19, 45, 83, calc(0.16 * var(--press-k, 0))), transparent 55%, rgba(255, 255, 255, calc(0.5 * var(--press-k, 0))));
-  }
-  .content { position: relative; }
-  .content h3 { margin: 0 0 8px; }
-  .content p { margin: 0; color: #445; line-height: 1.6; }
-  .line { display: block; }
-  .knob { display: flex; align-items: center; gap: 10px; color: #334; font-size: 14px; }
-  .knob input[type='range'] { width: 200px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: linear-gradient(135deg, #9ec8fa, #e8d4f5); font-family: system-ui, sans-serif; color: #223; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .lead { font-size: 12px; color: #334; margin: 0 0 12px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 12px; }
+  .toolbar input[type='range'] { width: 150px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .scene { background: rgba(255,255,255,0.35); border-radius: 14px; padding: 10px; min-height: 230px; display: flex; flex-direction: column; gap: 6px; }
+  .scene > .name { font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; }
+  .scene > .name .tag { font-weight: 400; }
+  .stage { flex: 1; position: relative; border: 1px dashed rgba(19,45,83,0.25); border-radius: 10px; padding: 8px; overflow: visible; }
+  .spot { font-size: 11px; line-height: 1.5; color: #223; }
+  .g { border-radius: 14px; background: rgba(255,255,255,0.42); backdrop-filter: blur(8px) saturate(140%); border: 1px solid rgba(19,45,83,0.26); box-shadow: 0 6px 18px rgba(19,45,83,0.14), inset 0 1px 0 rgba(255,255,255,0.5); padding: 8px; }
+  .g b { display: block; font-size: 12px; margin-bottom: 2px; }
+  .g p { margin: 0; }
+  /* A 侧栏：固定宽、块级、自己裁剪、带固定定位子元素（标题栏按钮） */
+  .v-sidebar { width: 190px; height: 150px; overflow: hidden; display: flex; flex-direction: column; gap: 4px; }
+  .v-sidebar .ghost-fixed { position: fixed; left: 0; top: 0; width: 0; height: 0; }
+  /* B 输入框：居中、最大宽、flex 行 */
+  .v-composer-wrap { display: flex; flex-direction: column; align-items: stretch; }
+  .v-composer { max-width: 220px; margin: 0 auto; width: 100%; flex: 1; }
+  /* 融合输入框：百分比 max-width 夹宽、居中、margin 底部 12 */
+  .v-composer-clamp { width: 100%; max-width: min(220px, calc(100% - 24px)); margin: 0 auto 12px; }
+  /* C 工作台：margin 外边距 + overflow hidden */
+  .v-workbench { margin: 6px 10px 12px 4px; height: 140px; overflow: hidden; }
+  /* D grid 格子 */
+  .v-gridwrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .v-grid { order: 2; }
+  /* E 绝对定位：left/top 固定 */
+  .v-abs { position: absolute; left: 18px; top: 22px; width: 170px; height: 135px; }
+  /* F 绝对定位：left/right 撑满、margin auto 居中 */
+  .v-absc { position: absolute; left: 10px; right: 10px; top: 14px; bottom: 14px; margin: auto; width: 170px; height: 135px; }
+  /* G 弹性拉伸：父 flex 行，子项 flex:1 被拉伸 */
+  .v-flexrow { display: flex; gap: 6px; }
+  .v-flexrow .grow { flex: 1; height: 140px; }
+  /* H 右栏：position relative + isolation + 溢出裁剪 + 内滚动？(不裁剪内容，用 overflow hidden) */
+  .v-rightbar { position: relative; isolation: isolate; height: 140px; overflow: hidden; }
+  /* 标记探测点 */
+  .probe { display: inline-block; width: 22px; height: 10px; background: rgba(255, 150, 80, 0.5); border-radius: 3px; vertical-align: middle; }
+  table { border-collapse: collapse; font-size: 11px; width: 100%; margin-top: 12px; }
+  th, td { border: 1px solid rgba(19,45,83,0.18); padding: 3px 6px; text-align: left; }
+  .ok { color: #0a6b2d; font-weight: 600; }
+  .bad { color: #b3261e; font-weight: 600; }
+  #metrics { display: none; }
 </style>
 
-<div class="spot" id="spot">
-  <div class="card" id="card">
-    <div class="plate" id="plate"></div>
-    <div class="content" id="content">
-      <h3 id="title">玻璃卡片</h3>
-      <p id="body">指针移到卡片上，指针所在一侧下沉，对侧上翘；移开后 300ms 滑回原位。</p>
-    </div>
-  </div>
+<h1>玻璃卡片下压示例 · 2 倍绘制 + 3D 倾斜</h1>
+<p class="lead">每个场景是插件里一种面板写法。悬停任意卡片看下压；点「跑自检」逐个测量：下压时外框是否与普通 3D 倾斜一致、旁边元素是否被挤动、松开后是否完全还原。</p>
+
+<div class="toolbar">
+  <label>倾角 <input id="deg" type="range" min="1" max="8" step="0.5" value="3"> <span id="degValue">3°</span></label>
+  <label><input type="radio" name="mode" value="zoom" checked> 2 倍绘制 + 3D 倾斜</label>
+  <label><input type="radio" name="mode" value="lift"> 整卡 3D 倾斜（现状）</label>
+  <button id="runCheck" type="button">跑自检</button>
+  <span id="checkSummary"></span>
 </div>
 
-<label class="knob">幅度 <input id="deg" type="range" min="1" max="12" step="0.5" value="6"> <span id="degValue">6°</span></label>
-<div class="knob">
-  <label><input type="radio" name="mode" value="line" checked> 按行跟随（推荐）</label>
-  <label><input type="radio" name="mode" value="block"> 整块跟随（上一版）</label>
-  <label><input type="radio" name="mode" value="lift"> 整卡倾斜（旧）</label>
-</div>
-<label class="knob"><input id="shear" type="checkbox" checked> 文字跟着斜（按行跟随时生效：贴合更好，文字略软）</label>
-<pre id="metrics" hidden></pre>
+<div class="gallery" id="gallery"></div>
+
+<table id="report"><thead><tr><th>场景</th><th>外框与整卡倾斜最大偏差(px)</th><th>旁边元素位移(px)</th><th>松开后还原</th><th>结果</th></tr></thead><tbody></tbody></table>
+<pre id="metrics"></pre>
 
 <script>
   const PERSPECTIVE = 800
   const LIFT_BUDGET = 40
   const QUANTUM_DEG = 0.1
-  const SHADOW_SHIFT = 10
   const FOLLOW_MS = 40
   const RELEASE_MS = 90
+  const Z = 2
 
-  const spot = document.getElementById('spot')
-  const card = document.getElementById('card')
-  const plate = document.getElementById('plate')
-  const content = document.getElementById('content')
-  const title = document.getElementById('title')
-  const body = document.getElementById('body')
-  const deg = document.getElementById('deg')
+  const degInput = document.getElementById('deg')
   const degValue = document.getElementById('degValue')
   const params = new URLSearchParams(location.search)
-  const shearBox = document.getElementById('shear')
-  if (params.get('shear') === '0') shearBox.checked = false
+  if (params.has('deg')) degInput.value = params.get('deg')
+  degValue.textContent = degInput.value + '°'
 
-  let lines = []
-  let target = { x: 0, y: 0 }
-  let state = { x: 0, y: 0 }
-  let hovering = false
-  let frame = 0
-  let last = 0
+  const scenarios = [
+    { name: '侧栏：固定宽、块级、overflow hidden、含 fixed 子元素', cls: 'v-sidebar', wrap: '', title: '侧栏图标与标题栏', body: '固定宽度、固定高度，里面还有一个 position:fixed 的按钮。' },
+    { name: '输入框：flex 列中 margin:auto 居中、max-width', cls: 'v-composer', wrap: 'v-composer-wrap', title: '输入框卡片', body: '在 flex 列里用 margin:0 auto 和 max-width 居中。' },
+    { name: '融合输入框：max-width: min(220px, calc(100% - 24px))', cls: 'v-composer-clamp', wrap: 'v-composer-wrap', title: '融合输入框', body: '百分比 max-width 夹宽、居中、底部 margin 12。' },
+    { name: '工作台：外边距不对称、overflow hidden', cls: 'v-workbench', wrap: '', title: '右侧工作台', body: '外边距 6/10/12/4，面板自己 overflow:hidden。' },
+    { name: '栅格：grid 格子、order:2', cls: 'v-grid', wrap: 'v-gridwrap', title: 'grid 里的面板', body: '父级 grid，两列，这个面板 order 排第二。' },
+    { name: '绝对定位：left/top 固定', cls: 'v-abs', wrap: '', title: '绝对定位卡片', body: 'position:absolute; left:18px; top:22px; 固定宽高。' },
+    { name: '绝对定位：left/right 撑满、margin:auto 居中', cls: 'v-absc', wrap: '', title: '绝对定位居中', body: 'left/right/top/bottom 全写，margin:auto 居中。' },
+    { name: 'flex 行：子项 flex:1 被拉伸', cls: 'grow', wrap: 'v-flexrow', title: '被拉伸的弹性项', body: '父级 flex row，这个面板 flex:1 被拉高。' },
+    { name: '右栏：relative + isolation:isolate + overflow hidden', cls: 'v-rightbar', wrap: '', title: '右侧工作台卡片', body: '隔离层叠上下文，自己裁剪。' },
+  ]
+
+  function buildScenarios() {
+    const gallery = document.getElementById('gallery')
+    scenarios.forEach((sc, index) => {
+      const scene = document.createElement('div')
+      scene.className = 'scene'
+      const name = document.createElement('div')
+      name.className = 'name'
+      name.innerHTML = '<span>' + sc.name + '</span><span class="tag">#' + index + '</span>'
+      const stage = document.createElement('div')
+      stage.className = 'stage'
+      let host = stage
+      if (sc.wrap) {
+        host = document.createElement('div')
+        host.className = sc.wrap
+        stage.appendChild(host)
+      }
+      const spot = document.createElement('div')
+      spot.className = 'spot g ' + sc.cls
+      spot.dataset.spot = String(index)
+      spot.innerHTML = '<b>' + sc.title + '</b><p>' + sc.body + ' <span class="probe">标记</span></p>' +
+        (sc.cls === 'v-sidebar' ? '<span class="ghost-fixed"></span>' : '')
+      host.appendChild(spot)
+      if (sc.wrap === 'v-gridwrap') {
+        const other = document.createElement('div')
+        other.className = 'g'
+        other.style.order = '1'
+        other.innerHTML = '<b>旁边的格子</b><p>固定位置</p>'
+        host.appendChild(other)
+      }
+      if (sc.wrap === 'v-flexrow') {
+        const other = document.createElement('div')
+        other.className = 'g'
+        other.style.width = '70px'
+        other.style.height = '140px'
+        other.innerHTML = '<b>旁边</b><p>固定宽</p>'
+        host.appendChild(other)
+      }
+      scene.appendChild(name)
+      scene.appendChild(stage)
+      gallery.appendChild(scene)
+    })
+  }
+
+  buildScenarios()
 
   function mode() {
     return document.querySelector("input[name='mode']:checked").value
   }
 
-  function splitLines(p) {
-    const text = p.textContent
-    p.textContent = ''
-    const node = document.createTextNode(text)
-    p.appendChild(node)
-    const range = document.createRange()
-    const parts = []
-    let start = 0
-    let lastTop = null
-    for (let i = 0; i < text.length; i++) {
-      range.setStart(node, i)
-      range.setEnd(node, i + 1)
-      const rect = range.getClientRects()[0]
-      if (rect === undefined) continue
-      if (lastTop !== null && Math.abs(rect.top - lastTop) > 2) {
-        parts.push(text.slice(start, i))
-        start = i
-      }
-      lastTop = rect.top
-    }
-    parts.push(text.slice(start))
-    p.textContent = ''
-    return parts.map((part) => {
-      const span = document.createElement('span')
-      span.className = 'line'
-      span.textContent = part
-      p.appendChild(span)
-      return span
-    })
+  /* ---------- 2 倍绘制（下压期间） ---------- */
+
+  const pinned = new WeakMap()
+
+  /** 把卡片在 2 倍缩放下钉回原来的占位，并记录平移校正常量。 */
+  function pin(spot) {
+    if (pinned.has(spot)) return pinned.get(spot)
+    spot.style.removeProperty('transform')
+    const before = spot.getBoundingClientRect()
+    const cs = getComputedStyle(spot)
+    const w = spot.offsetWidth
+    const h = spot.offsetHeight
+    const px = (v) => Number.parseFloat(v) || 0
+    const saved = spot.getAttribute('style')
+    const state = { saved, w, h, dx: 0, dy: 0, unit: 1, unitY: 1 }
+    spot.style.zoom = String(Z)
+    spot.style.minWidth = '0'
+    spot.style.maxWidth = 'none'
+    spot.style.minHeight = '0'
+    spot.style.maxHeight = 'none'
+    spot.style.width = w + 'px'
+    spot.style.height = h + 'px'
+    spot.style.flex = 'none'
+    spot.style.marginLeft = (px(cs.marginLeft) / Z) + 'px'
+    spot.style.marginTop = (px(cs.marginTop) / Z) + 'px'
+    spot.style.marginRight = ((px(cs.marginRight) - w) / Z) + 'px'
+    spot.style.marginBottom = ((px(cs.marginBottom) - h) / Z) + 'px'
+    // Transform origin at the resting centre, in the zoomed card's physical pixels:
+    // the perspective vanishing point then sits where the whole-card tilt puts it too.
+    spot.style.transformOrigin = (w * Z / 2) + 'px ' + (h * Z / 2) + 'px'
+    // 量：缩放后的落点，以及每个平移单位在屏幕上的位移
+    spot.style.transform = 'scale(' + (1 / Z) + ')'
+    const r0 = spot.getBoundingClientRect()
+    spot.style.transform = 'translate(10px, 10px) scale(' + (1 / Z) + ')'
+    const r10 = spot.getBoundingClientRect()
+    state.unit = (r10.left - r0.left) / 10 || Z
+    state.unitY = (r10.top - r0.top) / 10 || state.unit
+    state.dx = Math.round(before.left - r0.left) / state.unit
+    state.dy = Math.round(before.top - r0.top) / state.unitY
+    pinned.set(spot, state)
+    return state
   }
 
-  function tiltParts(dx, dy, sinking) {
-    const base = Number(deg.value) * Math.PI / 180
-    const halfW = card.offsetWidth / 2
-    const halfH = card.offsetHeight / 2
-    const fit = sinking ? 1 : Math.min(1, LIFT_BUDGET / Math.max(1, halfW * Math.sin(base)))
+  function unpin(spot) {
+    const state = pinned.get(spot)
+    if (state === undefined) return
+    pinned.delete(spot)
+    if (state.saved === null) spot.removeAttribute('style')
+    else spot.setAttribute('style', state.saved)
+  }
+
+  function tiltParts(dx, dy, spot) {
+    const base = Number(degInput.value) * Math.PI / 180
+    const halfW = spot.offsetWidth / 2
+    const fit = Math.min(1, LIFT_BUDGET / Math.max(1, halfW * Math.sin(base)))
     const step = QUANTUM_DEG * Math.PI / 180
     const tilt = Math.round((base * fit) / step) * step
-    const rx = tilt * -2 * dy
-    const ry = tilt * 2 * dx
-    const sink = sinking ? halfW * Math.abs(Math.sin(ry)) + halfH * Math.abs(Math.sin(rx)) : 0
-    return { rx, ry, sink }
+    return { rx: tilt * -2 * dy, ry: tilt * 2 * dx }
   }
 
-  function css3d(p) {
-    return 'perspective(' + PERSPECTIVE + 'px) translateZ(' + (-p.sink) + 'px) rotateX(' + p.rx + 'rad) rotateY(' + p.ry + 'rad)'
+  function zoomTransform(spot, state, p) {
+    const u = state.unit
+    return 'translate(' + state.dx + 'px, ' + state.dy + 'px)'
+      + ' perspective(' + (PERSPECTIVE / u) + 'px) rotateX(' + p.rx + 'rad) rotateY(' + p.ry + 'rad)'
+      + ' scale(' + (1 / Z) + ')'
   }
 
-  function projector(p) {
-    const persp = new DOMMatrix()
-    persp.m34 = -1 / PERSPECTIVE
-    const m = persp
-      .multiply(new DOMMatrix().translate(0, 0, -p.sink))
-      .multiply(new DOMMatrix().rotateAxisAngle(1, 0, 0, p.rx * 180 / Math.PI))
-      .multiply(new DOMMatrix().rotateAxisAngle(0, 1, 0, p.ry * 180 / Math.PI))
-    const ox = card.offsetWidth / 2
-    const oy = card.offsetHeight / 2
-    return (x, y) => {
-      const q = m.transformPoint(new DOMPoint(x - ox, y - oy, 0, 1))
-      return [q.x / q.w + ox, q.y / q.w + oy]
-    }
+  function liftTransform(spot, p) {
+    const cx = spot.offsetWidth / 2
+    const cy = spot.offsetHeight / 2
+    return 'translate(' + cx + 'px, ' + cy + 'px) perspective(' + PERSPECTIVE + 'px) rotateX(' + p.rx + 'rad) rotateY(' + p.ry + 'rad) translate(' + (-cx) + 'px, ' + (-cy) + 'px)'
   }
 
-  function boxOf(el) {
-    let x = 0
-    let y = 0
-    let node = el
-    while (node !== null && node !== card) {
-      x += node.offsetLeft
-      y += node.offsetTop
-      node = node.offsetParent
-    }
-    return { x, y, w: el.offsetWidth, h: el.offsetHeight }
-  }
-
-  function fitAffine(box, map, withShear) {
-    const cx = box.x + box.w / 2
-    const cy = box.y + box.h / 2
-    let e = 0
-    let f = 0
-    let xu = 0
-    let xv = 0
-    let yu = 0
-    let yv = 0
-    let uu = 0
-    let vv = 0
-    let n = 0
-    for (const s of [-1, -0.5, 0, 0.5, 1]) {
-      for (const t of [-1, 0, 1]) {
-        const u = s * box.w / 2
-        const v = t * box.h / 2
-        const [X, Y] = map(cx + u, cy + v)
-        const px = X - cx
-        const py = Y - cy
-        e += px
-        f += py
-        xu += px * u
-        xv += px * v
-        yu += py * u
-        yv += py * v
-        uu += u * u
-        vv += v * v
-        n++
-      }
-    }
-    return {
-      a: xu / uu,
-      b: withShear ? yu / uu : 0,
-      c: withShear ? xv / vv : 0,
-      d: yv / vv,
-      e: e / n,
-      f: f / n,
-    }
-  }
-
-  function toMatrix(m) {
-    return 'matrix(' + m.a + ', ' + m.b + ', ' + m.c + ', ' + m.d + ', ' + m.e + ', ' + m.f + ')'
-  }
-
-  function followError(box, map, m) {
-    const cx = box.x + box.w / 2
-    const cy = box.y + box.h / 2
-    let worst = 0
-    for (let i = 0; i <= 8; i++) {
-      for (let j = 0; j <= 4; j++) {
-        const u = (i / 8 - 0.5) * box.w
-        const v = (j / 4 - 0.5) * box.h
-        const [X, Y] = map(cx + u, cy + v)
-        const ax = m.a * u + m.c * v + m.e + cx
-        const ay = m.b * u + m.d * v + m.f + cy
-        worst = Math.max(worst, Math.hypot(X - ax, Y - ay))
-      }
-    }
-    return worst
-  }
-
-  function applyLight(dx, dy) {
-    const k = Math.min(1, Math.hypot(dx, dy) * 2) * (Number(deg.value) / 6)
-    const angle = Math.atan2(-dx, dy) * 180 / Math.PI
-    card.style.setProperty('--press-angle', angle + 'deg')
-    card.style.setProperty('--press-k', String(k))
-    card.style.setProperty('--sx', (-dx * 2 * SHADOW_SHIFT * k) + 'px')
-    card.style.setProperty('--sy', (-dy * 2 * SHADOW_SHIFT * k) + 'px')
-  }
-
-  function clearAll() {
-    for (const el of [card, plate, content, title, ...lines]) el.style.removeProperty('transform')
-    for (const name of ['--press-angle', '--press-k', '--sx', '--sy']) card.style.removeProperty(name)
-  }
-
-  function followTargets() {
-    return mode() === 'block' ? [content] : [title, ...lines]
-  }
-
-  function render() {
-    const dx = state.x
-    const dy = state.y
-    if (Math.abs(dx) + Math.abs(dy) < 1e-4) {
-      clearAll()
+  function render(spot, dx, dy, apply = true) {
+    if (!apply || (Math.abs(dx) + Math.abs(dy) < 1e-4)) {
+      unpin(spot)
+      spot.style.removeProperty('transform')
+      spot.style.removeProperty('transition')
       return
     }
+    const p = tiltParts(dx, dy, spot)
     if (mode() === 'lift') {
-      card.style.transform = css3d(tiltParts(dx, dy, false))
+      unpin(spot)
+      spot.style.transformOrigin = '50% 50%'
+      spot.style.transform = liftTransform(spot, p)
       return
     }
-    applyLight(dx, dy)
-    const p = tiltParts(dx, dy, true)
-    const map = projector(p)
-    plate.style.transform = css3d(p)
-    const withShear = mode() === 'line' && shearBox.checked
-    for (const el of followTargets()) el.style.transform = toMatrix(fitAffine(boxOf(el), map, withShear))
+    const state = pin(spot)
+    spot.style.transform = zoomTransform(spot, state, p)
   }
 
-  function tick(now) {
-    const dt = Math.min(64, now - last)
-    last = now
-    const alpha = 1 - Math.exp(-dt / (hovering ? FOLLOW_MS : RELEASE_MS))
-    state.x += (target.x - state.x) * alpha
-    state.y += (target.y - state.y) * alpha
-    const done = Math.abs(target.x - state.x) < 5e-4 && Math.abs(target.y - state.y) < 5e-4
-    if (done) state = { x: target.x, y: target.y }
-    render()
-    frame = done ? 0 : requestAnimationFrame(tick)
-  }
+  /* ---------- 悬停驱动 ---------- */
 
-  function kick() {
-    if (frame !== 0) return
-    last = performance.now()
-    frame = requestAnimationFrame(tick)
-  }
+  const hover = new WeakMap()
 
-  function writeMetrics() {
-    const p = tiltParts(state.x, state.y, true)
-    const map = projector(p)
-    const w = card.offsetWidth
-    const h = card.offsetHeight
-    const xs = []
-    const ys = []
-    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) {
-      const [X, Y] = map(x, y)
-      xs.push(X)
-      ys.push(Y)
+  function kick(spot) {
+    let h = hover.get(spot)
+    if (h === undefined) {
+      h = { tx: 0, ty: 0, x: 0, y: 0, on: false, frame: 0, last: 0 }
+      hover.set(spot, h)
     }
-    const pr = plate.getBoundingClientRect()
-    const cr = card.getBoundingClientRect()
-    const plateCheck = Math.max(
-      Math.abs(Math.min(...xs) - (pr.left - cr.left)),
-      Math.abs(Math.max(...xs) - (pr.right - cr.left)),
-      Math.abs(Math.min(...ys) - (pr.top - cr.top)),
-      Math.abs(Math.max(...ys) - (pr.bottom - cr.top)),
-    )
-    let worst = 0
-    if (mode() !== 'lift') {
-      const withShear = mode() === 'line' && shearBox.checked
-      for (const el of followTargets()) worst = Math.max(worst, followError(boxOf(el), map, fitAffine(boxOf(el), map, withShear)))
+    if (h.frame) return
+    h.last = performance.now()
+    const tick = (now) => {
+      const dt = Math.min(64, now - h.last)
+      h.last = now
+      const alpha = 1 - Math.exp(-dt / (h.on ? FOLLOW_MS : RELEASE_MS))
+      h.x += (h.tx - h.x) * alpha
+      h.y += (h.ty - h.y) * alpha
+      const done = Math.abs(h.tx - h.x) < 5e-4 && Math.abs(h.ty - h.y) < 5e-4
+      if (done) { h.x = h.tx; h.y = h.ty }
+      render(spot, h.x, h.y)
+      h.frame = done ? 0 : requestAnimationFrame(tick)
     }
-    document.getElementById('metrics').textContent = JSON.stringify({ mode: mode(), shear: shearBox.checked, lines: lines.length, plateCheck: Number(plateCheck.toFixed(3)), followError: Number(worst.toFixed(3)) })
+    h.frame = requestAnimationFrame(tick)
   }
 
-  shearBox.addEventListener('change', render)
-
-  deg.addEventListener('input', () => {
-    degValue.textContent = deg.value + '°'
-    render()
+  document.getElementById('gallery').addEventListener('pointermove', (e) => {
+    const spot = e.target.closest('[data-spot]')
+    if (spot === null) return
+    const r = spot.getBoundingClientRect()
+    const h = hover.get(spot) ?? (hover.set(spot, { tx: 0, ty: 0, x: 0, y: 0, on: false, frame: 0, last: 0 }), hover.get(spot))
+    h.tx = Math.min(0.5, Math.max(-0.5, (e.clientX - r.left) / r.width - 0.5))
+    h.ty = Math.min(0.5, Math.max(-0.5, (e.clientY - r.top) / r.height - 0.5))
+    h.on = true
+    kick(spot)
+  })
+  document.getElementById('gallery').addEventListener('pointerleave', (e) => {
+    // 离开画廊就把所有卡片松开
+    for (const spot of document.querySelectorAll('[data-spot]')) {
+      const h = hover.get(spot)
+      if (h === undefined) continue
+      h.tx = 0; h.ty = 0; h.on = false; kick(spot)
+    }
+  })
+  document.getElementById('gallery').addEventListener('pointerout', (e) => {
+    const spot = e.target.closest('[data-spot]')
+    if (spot === null) return
+    const to = e.relatedTarget
+    if (to !== null && spot.contains(to)) return
+    const h = hover.get(spot)
+    if (h === undefined) return
+    h.tx = 0; h.ty = 0; h.on = false; kick(spot)
   })
 
+  degInput.addEventListener('input', () => {
+    degValue.textContent = degInput.value + '°'
+    for (const spot of document.querySelectorAll('[data-spot]')) {
+      const h = hover.get(spot)
+      if (h !== undefined && (Math.abs(h.x) + Math.abs(h.y) > 1e-4)) render(spot, h.x, h.y)
+    }
+  })
   for (const radio of document.querySelectorAll("input[name='mode']")) {
     radio.addEventListener('change', () => {
-      clearAll()
-      render()
+      for (const spot of document.querySelectorAll('[data-spot]')) {
+        const h = hover.get(spot)
+        unpin(spot)
+        if (h !== undefined && (Math.abs(h.x) + Math.abs(h.y) > 1e-4)) render(spot, h.x, h.y)
+      }
     })
   }
 
-  spot.addEventListener('pointermove', (e) => {
-    const r = spot.getBoundingClientRect()
-    target = {
-      x: Math.min(0.5, Math.max(-0.5, (e.clientX - r.left) / r.width - 0.5)),
-      y: Math.min(0.5, Math.max(-0.5, (e.clientY - r.top) / r.height - 0.5)),
-    }
-    hovering = true
-    kick()
-  })
+  /* ---------- 自检 ---------- */
 
-  spot.addEventListener('pointerleave', () => {
-    hovering = false
-    target = { x: 0, y: 0 }
-    kick()
-  })
+  function corners(el) {
+    const r = el.getBoundingClientRect()
+    return [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]
+  }
+
+  function otherRects(spot, stage) {
+    const out = []
+    for (const el of stage.querySelectorAll('*')) {
+      if (el === spot || spot.contains(el) || el.contains(spot)) continue
+      const r = el.getBoundingClientRect()
+      out.push([el, r.left, r.top, r.width, r.height])
+    }
+    return out
+  }
+
+  function runCheck() {
+    const rows = []
+    let allOk = true
+    const spots = Array.from(document.querySelectorAll('[data-spot]'))
+    for (const spot of spots) {
+      const stage = spot.closest('.stage')
+      const idx = Number(spot.dataset.spot)
+      const dx = -0.5, dy = 0.5
+      // 1. 基准：静止
+      unpin(spot)
+      spot.style.removeProperty('transform')
+      spot.style.removeProperty('transform-origin')
+      void spot.offsetWidth
+      const restCorners = corners(spot)
+      const restOthers = otherRects(spot, stage)
+      const restStyle = spot.getAttribute('style')
+      // 2. 参考：整卡 3D 倾斜
+      const prevMode = document.querySelector("input[name='mode']:checked")
+      const liftRadio = document.querySelector("input[name='mode'][value='lift']")
+      liftRadio.checked = true
+      render(spot, dx, dy)
+      void spot.offsetWidth
+      const liftCorners = corners(spot)
+      const liftProbe = spot.querySelector('.probe').getBoundingClientRect()
+      // 3. 待测：当前模式（2 倍绘制）
+      unpin(spot)
+      document.querySelector("input[name='mode'][value='zoom']").checked = true
+      render(spot, dx, dy)
+      void spot.offsetWidth
+      const zoomCorners = corners(spot)
+      const zoomProbe = spot.querySelector('.probe').getBoundingClientRect()
+      // 4. 旁边元素
+      const zoomOthers = otherRects(spot, stage)
+      let siblingShift = 0
+      if (zoomOthers.length === restOthers.length) {
+        for (let i = 0; i < restOthers.length; i += 1) {
+          const a = restOthers[i]
+          const b = zoomOthers[i]
+          siblingShift = Math.max(
+            siblingShift,
+            Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]),
+            Math.abs(a[3] - b[3]), Math.abs(a[4] - b[4]),
+          )
+        }
+      } else {
+        siblingShift = 999
+      }
+      let cornerDiff = 0
+      for (let i = 0; i < 4; i += 1) {
+        cornerDiff = Math.max(cornerDiff, Math.hypot(liftCorners[i][0] - zoomCorners[i][0], liftCorners[i][1] - zoomCorners[i][1]))
+      }
+      const probeDiff = Math.max(Math.abs(liftProbe.left - zoomProbe.left), Math.abs(liftProbe.top - zoomProbe.top), Math.abs(liftProbe.width - zoomProbe.width))
+      // 5. 松开后还原
+      unpin(spot)
+      spot.style.removeProperty('transform')
+      spot.style.removeProperty('transform-origin')
+      void spot.offsetWidth
+      const backStyle = spot.getAttribute('style')
+      const backCorners = corners(spot)
+      let backDiff = 0
+      for (let i = 0; i < 4; i += 1) backDiff = Math.max(backDiff, Math.hypot(restCorners[i][0] - backCorners[i][0], restCorners[i][1] - backCorners[i][1]))
+      const styleOk = (restStyle === null ? '' : restStyle) === (backStyle === null ? '' : backStyle)
+      // 恢复页面状态
+      prevMode.checked = true
+      unpin(spot)
+      spot.style.removeProperty('transform')
+      spot.style.removeProperty('transform-origin')
+
+      const ok = cornerDiff < 0.6 && probeDiff < 0.6 && siblingShift < 0.6 && backDiff < 0.6 && styleOk
+      if (!ok) allOk = false
+      rows.push({ idx, name: scenarios[idx].name, cornerDiff: +cornerDiff.toFixed(2), probeDiff: +probeDiff.toFixed(2), siblingShift: +siblingShift.toFixed(2), backDiff: +backDiff.toFixed(2), styleOk, ok })
+    }
+    const report = document.getElementById('report').querySelector('tbody')
+    report.innerHTML = ''
+    for (const row of rows) {
+      const tr = document.createElement('tr')
+      tr.innerHTML = '<td>' + row.name + '</td>'
+        + '<td>' + row.cornerDiff + ' / 标记 ' + row.probeDiff + '</td>'
+        + '<td>' + row.siblingShift + '</td>'
+        + '<td>' + row.backDiff + ' / 样式' + (row.styleOk ? '一致' : '不一致') + '</td>'
+        + '<td class="' + (row.ok ? 'ok' : 'bad') + '">' + (row.ok ? '通过' : '未通过') + '</td>'
+      report.appendChild(tr)
+    }
+    const summary = document.getElementById('checkSummary')
+    const pass = rows.filter(r => r.ok).length
+    summary.className = allOk ? 'ok' : 'bad'
+    summary.textContent = pass + ' / ' + rows.length + ' 通过'
+    document.getElementById('metrics').textContent = JSON.stringify({ pass, total: rows.length, rows })
+    return rows
+  }
+
+  document.getElementById('runCheck').addEventListener('click', runCheck)
 
   document.fonts.ready.then(() => {
-    lines = splitLines(body)
-    const preview = params.get('preview')
-    if (preview === null) return
-    for (const k of document.querySelectorAll('.knob')) k.style.display = 'none'
-    const radio = document.querySelector("input[name='mode'][value='" + preview + "']")
-    if (radio === null) return
-    radio.checked = true
-    state = { x: Number(params.get('dx') ?? 0.5), y: Number(params.get('dy') ?? -0.5) }
-    target = { x: state.x, y: state.y }
-    render()
-    writeMetrics()
+    if (params.get('check') === '1') runCheck()
   })
 </script>
 </html>

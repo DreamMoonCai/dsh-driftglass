@@ -61,8 +61,6 @@ export interface AquaRowState {
   press: boolean
   /** Keep the text crisp while a pane is pressed: the answer every pane follows. */
   pressSharp: boolean
-  /** Shear the pressed text with the plate: the answer every pane follows. */
-  pressShear: boolean
   /** Page edge fade: the 13px frosted strips at the top and bottom. */
   edgeFade: boolean
   /** Per-effect colour / size / density, one set per scheme. */
@@ -108,7 +106,6 @@ export interface AquaSettingsPayload {
   spotlight: boolean
   press: boolean
   pressSharp: boolean
-  pressShear: boolean
   edgeFade: boolean
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
@@ -150,8 +147,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       dark: false,
       preference: 'system',
       background: 'fluid',
-      pressSharp: true,
-      pressShear: true,
+      pressSharp: false,
       wallpapers: { light: { ...EMPTY_WALLPAPERS.light }, dark: { ...EMPTY_WALLPAPERS.dark } },
       whale: true,
       whaleInk: 'scheme',
@@ -218,7 +214,6 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         // pinned it at the store's initial value: pressing it moved the layer's
         // flag and the page kept drawing the old state.
         d.pressSharp = next.pressSharp
-        d.pressShear = next.pressShear
               d.edgeFade = next.edgeFade
         // Without this line the effect still CHANGED — the layer writes the CSS
         // properties itself — but the page never saw the new value, so the pane

@@ -6,7 +6,7 @@ English | [中文](README.md)
 
 <p align="center">
   <img alt="DSH 0.3+" src="https://img.shields.io/badge/DSH-0.3%2B-0f766e?style=flat-square">
-  <img alt="Version 1.6.4" src="https://img.shields.io/badge/version-1.6.4-0b3b4a?style=flat-square">
+  <img alt="Version 1.7.0" src="https://img.shields.io/badge/version-1.7.0-0b3b4a?style=flat-square">
   <img alt="AGPL-3.0 license" src="https://img.shields.io/badge/license-AGPL--3.0-0f766e?style=flat-square">
   <img alt="Desktop and Web" src="https://img.shields.io/badge/platform-Desktop%20%2B%20Web-134e4a?style=flat-square">
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="powered by dsh" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a>
@@ -26,6 +26,7 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 
 | Area | Since the v1.5.0 baseline |
 | --- | --- |
+| **Text page and regions** | A new text page: every role and every glass pane gets its own face, size, weight, colour, strength and line rhythm; code blocks, inline code, tool output and the terminal read their own ink scope. |
 | **DSH 0.3** | Adapted to 0.3.0: the new `[data-drop-zone]` drop card gets the glass recipe, and the preview's CodeMirror gutters and find bar give up their opaque fill. Every other seam (`data-dockkit-*`, `data-session-panel`, `data-rightbar-col`, `--dsh-hover-preview-fade`) is unchanged in the 0.3 source. `engines.dsh` now spans `>=0.2.2-rc.1 <0.4.0-0`; verified on 0.3.0-rc.2. |
 | **DSH 0.2.3** | Adapted from 0.2.2-rc.1 to 0.2.3: dockkit renamed its CSS modules, so the right workbench seams now key off the `data-dockkit-*` attributes. |
 | **Sidebar press** | The left card tilts with the others. Its two `position: fixed` titlebar buttons are lifted to `<body>` during a press so they keep resolving against the viewport, and the release and the restore land in the same frame. |
@@ -42,7 +43,7 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 | **Glow reaching the edge** | The glow overlay should fill its pane through `inset: 0`, but a main panel's `.page > *` pins it to `max-width: 960px` — the light stopped on a line down the middle, and past that line the cursor fell outside the element and lit nothing. It takes `width: auto` back; the radius stays at 180px. |
 | **Task dock** | The "Tasks - 6 done - 1 running" strip above the composer was painted with the menu family's 70% white and the menu blur, so over the composer's own glass it read as another pale slab stacked on top. It takes the card material, the same top highline and shoulders that line up with the fused slab below it; the seam is the host's `data-testid`, not a hashed class that changes every release. |
 | **Press inside its margin** | The press's travel scales with the pane's width, so a wide pane threw its edge tens of pixels into the frame's clip and came back as a straight cut. The angle and the scale now share one budget: a card keeps its gesture, and a wide pane gets the same one at a magnitude its geometry can hold. |
-| **Tests** | 7 files / 52 checks → 53 files / 574 checks, covering every seam, the scope of every recipe, and the invariant that switching the theme off restores the stock UI exactly. |
+| **Tests** | 68 test files / 879 checks, covering every seam, the scope of every recipe, the text page and the press map, and the invariant that switching the theme off restores the stock UI exactly. |
 
 ## What the v1.5.0 baseline changed since v1.3.0
 
@@ -124,11 +125,12 @@ The composer and statistics line share one pane of glass, so the divider lands e
 | **Backdrop studio** | Fluid shader, image wallpaper, or video wallpaper — with per-scheme media and independent knobs. |
 | **Glass everywhere** | Menus, context menus, cards, bubbles, popovers, toasts, and the settings panel. |
 | **Deep-sea ambience** | A particle whale (a 2D port of the deepseek.com/harness engine), fish and bubbles, an interactive mesh, soft page-edge fades, and a glossy Harness badge in dark mode. |
+| **Text page** | Per-role and per-glass faces, sizes, weights, colours, strengths and line rhythm; code blocks, inline code, tool output and the terminal each have their own ink scope. |
 | **Cursor and motion** | White cursor glow and hover tilt on the floating panes; focus rings, text selection, and `prefers-reduced-motion` are respected. |
 | **Typography** | Space Grotesk for Latin and digits, a serif CJK face for body and display (Noto Serif SC, Songti/STSong, SimSun), serif headings and conversation tree, and a 14/10/8px radius language. |
 | **One switch** | Turn the theme off and the stock UI comes back; uninstall removes the layer with the plugin. |
 | **Multi-window** | Settings stay in sync when more than one window is open. |
-| **Tested** | 574 checks across 53 files: the package contract, the theme page's four sections and its paging, appearance, backdrops, panels, wallpaper selection, hover cards, the transcript block cards, the terminal and code blocks, and the fullscreen panel. |
+| **Tested** | 879 checks across 68 files: the package contract, the theme page's four sections and its paging, appearance, backdrops, panels, wallpaper selection, hover cards, the transcript block cards, the terminal and code blocks, and the fullscreen panel. |
 
 ## Controls
 
@@ -139,7 +141,7 @@ Everything lives on the **Glass theme** page in the left rail's panel list, spli
 | **Glass material** | Sample pane · Glass blur 0–40px (20) · Frost 0–100% (7) |
 | **Backdrop** | Fluid / Wallpaper · fluid: hue 0–360° (320), color depth 0–100% (25) · wallpaper: Appearance (light / dark / system), one slot per scheme, image blur 0–40px, image frost 0–100%, video blur 0–40px, video brightness 0–100%, delete, empty falls back to fluid · background brightness 0–50 in dark and 50–100 in light, one value per scheme |
 | **Ambient** | Particle whale · Fish · Interactive grid — all on by default |
-| **Hover effects** | Cursor glow · Hover press · Edge fade — all on by default |
+| **Hover effects** | Cursor glow · Hover press · Edge fade — all on by default; every pane gets its own angle, strength or off switch from the window map, and "Keep text sharp while pressed" is hidden and off by default |
 
 ## Install
 

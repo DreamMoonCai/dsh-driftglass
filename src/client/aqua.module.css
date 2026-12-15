@@ -2926,23 +2926,6 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ---------- Layered press (pressSharp on a plate pane).
-
-   The 3D tilt moves to the glass plate (`::before`), and the element's text
-   blocks follow in 2D (spotlight.ts writes a `matrix()` per child). The text
-   never enters the 3D rasterisation path, so glyphs stay crisp while the plate
-   still tips. The clock is a variable: 0s while the pointer tracks, 0.3s on
-   release so both layers glide home together. ---------- */
-[data-dsh-aqua][data-dsh-aqua-layered]::before {
-  transform: perspective(800px) translateZ(calc(var(--dsh-aqua-press-sink, 0px) * -1)) rotateX(var(--dsh-aqua-press-rx, 0rad)) rotateY(var(--dsh-aqua-press-ry, 0rad));
-  transform-origin: 50% 50%;
-  transition: transform var(--dsh-aqua-press-ms, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-[data-dsh-aqua][data-dsh-aqua-layered] > :not([data-dsh-aqua-glow]) {
-  transition: transform var(--dsh-aqua-press-ms, 0.3s) cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 /* ---------- Dialog glass: the settings sheet and the image viewer. They are
    styled in BOTH modes (the gate is data-dsh-aqua, not the float attribute),
    and they are now spotlight panes too, so they take the same glow and press
