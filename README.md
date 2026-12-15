@@ -5,7 +5,7 @@
 **给 DeepSeek Harness 桌面端与网页端的一层深海玻璃。** Driftglass 把界面变成浮在实时流体背景上的磨砂玻璃片，也可以换成你自己的图片或视频壁纸。它是一个插件：DSH 源码一行不改，一个开关就能回到原生界面。
 
 <p align="center">
-  <img alt="DSH 0.2.2+" src="https://img.shields.io/badge/DSH-0.2.2%2B-0f766e?style=flat-square">
+  <img alt="DSH 0.3+" src="https://img.shields.io/badge/DSH-0.3%2B-0f766e?style=flat-square">
   <img alt="版本 1.6.4" src="https://img.shields.io/badge/version-1.6.4-0b3b4a?style=flat-square">
   <img alt="AGPL-3.0 许可" src="https://img.shields.io/badge/license-AGPL--3.0-0f766e?style=flat-square">
   <img alt="Desktop 与 Web" src="https://img.shields.io/badge/platform-Desktop%20%2B%20Web-134e4a?style=flat-square">
@@ -26,7 +26,8 @@ Driftglass 是一个 fork 链的末端：[WYH66666666 的 Aqua v1.3.0](https://g
 
 | 方面 | 相对 v1.5.0 基线 |
 | --- | --- |
-| **DSH 0.2.3** | 从 0.2.2-rc.1 适配到 0.2.3：dockkit 把 CSS Module 改名，右侧工作台的 seam 改为读 `data-dockkit-*` 属性。`engines.dsh` 保持 `>=0.2.2-rc.1 <0.3.0-0`，0.2.2 及其后的每次发布都能装；验证通过的版本是 0.2.3-alpha.4。 |
+| **DSH 0.3** | 适配 0.3.0：新增 `[data-drop-zone]` 拖放卡片的玻璃材质与预览区 CodeMirror 的 gutter / 查找栏透明化；其余 seam（`data-dockkit-*`、`data-session-panel`、`data-rightbar-col`、`--dsh-hover-preview-fade`）在 0.3 源码中保持原样。`engines.dsh` 扩到 `>=0.2.2-rc.1 <0.4.0-0`，验证通过的版本是 0.3.0-rc.2。 |
+| **DSH 0.2.3** | 从 0.2.2-rc.1 适配到 0.2.3：dockkit 把 CSS Module 改名，右侧工作台的 seam 改为读 `data-dockkit-*` 属性。 |
 | **侧栏压感** | 左侧大卡片加入悬停倾斜。它的两个 `position: fixed` 标题栏按钮在按压期间被临时挂到 `<body>`，因此不会跟着卡片旋转错位；松开与归位在同一帧完成。 |
 | **会话面板** | 环境卡片从两张拼图变成一张玻璃：共用一套材质、悬停用阴影表达按压而不是加 transform，右侧滚动条槽保留自己的宽度。 |
 | **原生下拉框** | `<select>` 弹出层原本是系统白板。用 `appearance: base-select`（`@supports` 守卫）把它拉进页面，`::picker(select)`、`option`、`::checkmark` 套上同一套磨砂配方，展开时从 0.96 升起。 |
@@ -144,7 +145,7 @@ Chromium 可以记住视频文件的授权；其他浏览器会回落到本地�
 
 ### 要求
 
-- **DSH 0.2.2 或更高，但低于 0.3.0**（manifest 声明 `>=0.2.2-rc.1 <0.3.0-0`），桌面端或网页端。从 0.2.2 起的每个版本都能安装；验证通过的版本是 0.2.3-alpha.4。
+- **DSH 0.2.2 或更高，低于 0.4.0**（manifest 声明 `>=0.2.2-rc.1 <0.4.0-0`），桌面端或网页端。从 0.2.2 起的每个版本都能安装；验证通过的版本是 0.2.3-alpha.4 与 0.3.0-rc.2。
 - 用户机器不需要构建工具：编译好的客户端已提交在 `lib/`。
 - 只有开发才需要 Node.js 24。
 
@@ -204,7 +205,7 @@ powershell -ExecutionPolicy Bypass -Command "Invoke-WebRequest 'https://github.c
 
 | | |
 | --- | --- |
-| **DSH** | 0.2.2 或更高，低于 0.3.0（`>=0.2.2-rc.1 <0.3.0-0`）；已在 0.2.3-alpha.4 上验证 |
+| **DSH** | 0.2.2 或更高，低于 0.4.0（`>=0.2.2-rc.1 <0.4.0-0`）；已在 0.2.3-alpha.4 与 0.3.0-rc.2 上验证 |
 | **宿主** | 桌面端和网页端 |
 | **浏览器** | 视频壁纸推荐 Chromium；其他浏览器回落到存储副本 |
 | **注意事项** | DSH 的 DOM 变化仍可能移动稳定钩子。主题尽量使用最稳定的接缝，但另一个 DSH 版本可能仍需要适配 |

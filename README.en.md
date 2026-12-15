@@ -5,7 +5,7 @@ English | [中文](README.md)
 **Deep-sea glass for the DeepSeek Harness desktop and web UI.** Driftglass turns the shell into floating frosted panes over a living fluid backdrop — or over your own image or video wallpaper. It is a plugin: DSH's source stays untouched, and one switch puts the stock interface back.
 
 <p align="center">
-  <img alt="DSH 0.2.2+" src="https://img.shields.io/badge/DSH-0.2.2%2B-0f766e?style=flat-square">
+  <img alt="DSH 0.3+" src="https://img.shields.io/badge/DSH-0.3%2B-0f766e?style=flat-square">
   <img alt="Version 1.6.4" src="https://img.shields.io/badge/version-1.6.4-0b3b4a?style=flat-square">
   <img alt="AGPL-3.0 license" src="https://img.shields.io/badge/license-AGPL--3.0-0f766e?style=flat-square">
   <img alt="Desktop and Web" src="https://img.shields.io/badge/platform-Desktop%20%2B%20Web-134e4a?style=flat-square">
@@ -26,7 +26,8 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 
 | Area | Since the v1.5.0 baseline |
 | --- | --- |
-| **DSH 0.2.3** | Adapted from 0.2.2-rc.1 to 0.2.3: dockkit renamed its CSS modules, so the right workbench seams now key off the `data-dockkit-*` attributes. `engines.dsh` stays `>=0.2.2-rc.1 <0.3.0-0`, so 0.2.2 and every release after it install; the verified build is 0.2.3-alpha.4. |
+| **DSH 0.3** | Adapted to 0.3.0: the new `[data-drop-zone]` drop card gets the glass recipe, and the preview's CodeMirror gutters and find bar give up their opaque fill. Every other seam (`data-dockkit-*`, `data-session-panel`, `data-rightbar-col`, `--dsh-hover-preview-fade`) is unchanged in the 0.3 source. `engines.dsh` now spans `>=0.2.2-rc.1 <0.4.0-0`; verified on 0.3.0-rc.2. |
+| **DSH 0.2.3** | Adapted from 0.2.2-rc.1 to 0.2.3: dockkit renamed its CSS modules, so the right workbench seams now key off the `data-dockkit-*` attributes. |
 | **Sidebar press** | The left card tilts with the others. Its two `position: fixed` titlebar buttons are lifted to `<body>` during a press so they keep resolving against the viewport, and the release and the restore land in the same frame. |
 | **Session panel** | The environment card becomes one pane of glass: one material, a press expressed by shadow instead of a transform, and the host's scrollbar lane kept at its own width. |
 | **Native selects** | The `<select>` popup was a system white sheet. `appearance: base-select` (behind `@supports`) renders it in the page so `::picker(select)`, `option` and `::checkmark` take the same frosted recipe, rising from 0.96 on open. |
@@ -144,7 +145,7 @@ Everything lives on the **Glass theme** page in the left rail's panel list, spli
 
 ### Requirements
 
-- **DSH 0.2.2 or later but below 0.3.0** (the manifest declares `>=0.2.2-rc.1 <0.3.0-0`), Desktop or Web. Every release from 0.2.2 on installs; the verified build is 0.2.3-alpha.4.
+- **DSH 0.2.2 or later, below 0.4.0** (the manifest declares `>=0.2.2-rc.1 <0.4.0-0`), Desktop or Web. Every release from 0.2.2 on installs; the verified builds are 0.2.3-alpha.4 and 0.3.0-rc.2.
 - No build tools on the user machine: the compiled client in `lib/` is committed.
 - Node.js 24 only for development.
 
@@ -205,7 +206,7 @@ Open the **Glass theme** page from the left rail's panel list; the master switch
 
 | | |
 | --- | --- |
-| **DSH** | 0.2.2 or later, below 0.3.0 (`>=0.2.2-rc.1 <0.3.0-0`); verified on 0.2.3-alpha.4 |
+| **DSH** | 0.2.2 or later, below 0.4.0 (`>=0.2.2-rc.1 <0.4.0-0`); verified on 0.2.3-alpha.4 and 0.3.0-rc.2 |
 | **Hosts** | Desktop and Web |
 | **Browsers** | Chromium recommended for video wallpapers; other browsers fall back to a stored copy |
 | **Other plugins** | Compatibility mode extends the glass material to third-party surfaces |

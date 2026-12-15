@@ -4015,6 +4015,47 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
     inset 0 0 0 1px rgba(148, 180, 220, 0.14);
 }
 
+/* ---------- DSH 0.3: the document preview's CodeMirror sheet.
+
+   The host moved the text source view onto CodeMirror and gives its gutters a
+   `background: var(--dsw-alias-bg-base)` slab and the top panel
+   `var(--dsw-alias-bg-layer-1)`. Neither is a surface token the theme can make
+   translucent globally: the gutters are meant to read inset, and the panel is
+   the find bar. Both sit inside the preview pane's glass, so they give up the
+   paint and keep their hairlines and ink. `:global()` because these are the
+   host's own class names, not this module's. ---------- */
+[data-dsh-float] :global(.cm-gutters) {
+  background: transparent;
+  border-right: 0;
+}
+
+[data-dsh-float] :global(.cm-panels-top) {
+  background: transparent;
+  box-shadow: inset 0 -1px 0 rgba(19, 45, 83, 0.12);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] :global(.cm-panels-top) {
+  box-shadow: inset 0 -1px 0 rgba(148, 180, 220, 0.14);
+}
+
+/* ---------- DSH 0.3: the drop target a drag paints over a zone.
+
+   `[data-drop-zone]` is the host's new primitive: a fixed zone holding one
+   `.card` painted `color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent)`
+   with a 6px blur. bg-base is this skin's canvas colour, so the card landed as
+   a flat pale plate. Give it the card material and let the dashed frame keep
+   the host's accent when a drop is active. ---------- */
+[data-dsh-float] [data-drop-zone] > * {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: rgba(19, 45, 83, 0.28);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-drop-zone] > * {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: rgba(148, 180, 220, 0.3);
+}
+
 /* ---------- Segmented tabs: the shared control, in one place.
 
    The host renders two of them from `src/SegmentedTabs` and

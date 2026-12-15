@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Adapt to DSH 0.3.0: give the new `[data-drop-zone]` drop card the glass recipe, and clear the opaque fills the preview's CodeMirror gutters and find bar paint inside the glass card. Every existing seam (`data-dockkit-*`, `data-session-panel`, `data-rightbar-col`, `--dsh-hover-preview-fade`, the dialog portal chain) is still emitted by the 0.3.0 client. Widen `engines.dsh` to `>=0.2.2-rc.1 <0.4.0-0`.
 - Code and terminal scopes are now editable from their own map on the text page. A
   fence, an inline chip, a tool output and the rail terminal each read a code or
   terminal colour, weight and strength stored outside the window layer tree; the face
