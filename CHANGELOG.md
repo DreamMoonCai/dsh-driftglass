@@ -69,11 +69,7 @@
   document-wide set could not make a heading larger, heavier or quieter than the prose it
   leads; every role's card owns them now, which is the only place a per-role answer can
   live. What is left there is the faces themselves.
-- "Keep text sharp while pressed" is a per-pane answer with the same three sources as the
-  angle and the strength, and it lives under 自定义 on each region's sheet. It also had no
-  effect before: the value never reached the page (the store's sync skipped it), and the
-  tilt was quantised whether the pane asked for sharp glyphs or not, so the soft look the
-  switch exists to allow never happened.
+- The 2x press switch is hidden and off by default in 1.7.0 (see the 1.7.0 overview above).
 - One press at a time, like one glow. A card inside a card (the session panel over the
   transcript, a card inside a dialog) left the OUTER pane rotating for as long as the
   pointer stayed on the inner one: the crossing raises no pointerover, and every exit test
