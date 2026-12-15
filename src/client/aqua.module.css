@@ -2499,6 +2499,16 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 8px 30px rgba(2, 6, 14, 0.32);
 }
+
+/* The controller's generic pane rule sets `position: relative` to host the
+   glow overlay, which would replace the host's `position: absolute` and drop
+   the card into the overlay layer's flow — it landed at the far left. The card
+   is already positioned and already a containing block for the overlay, so it
+   keeps `absolute`; only the stacking context the glow needs is added. The
+   element+attribute selector weighs 0,3,1, above the generic 0,3,0. */
+[data-dsh-aqua][data-dsh-aqua-spotlight] section[data-dsh-recovery-card] {
+  position: absolute;
+}
 /* The global session-header card above also matches the plugin page's title
    rows: both the main list and the "more" list use a plain <header>. On the
    main list the markup is pageBody > pageBar > header, so the row is a
