@@ -144,6 +144,11 @@ const SEAMS: readonly Seam[] = [
   // takes the same glow and press as the floating panes. `data-changed-files`
   // is the host's own attribute on its root div; the module class is hashed.
   { attribute: 'data-dsh-aqua-spot', selector: '[data-changed-files]', first: true },
+  // The turn navigator's tick marks (the history rail beside the transcript).
+  // Each turn is a virtualized `button[data-index]` inside the rail's `<nav>`;
+  // the stamp lets the stylesheet colour the ticks with the scrollbar ink
+  // without keying off a hashed module class that changes every release.
+  { attribute: 'data-dsh-turn-mark', selector: 'nav button[data-index]' },
   // The sidebar wordmark button (its badge plate gets the official pill).
   { attribute: 'data-dsh-wordmark', selector: '[class*="sidebarCol"] [class*="brand"]', first: true },
   // Floating popups: they take the press but never the glow. A menu or a picker is

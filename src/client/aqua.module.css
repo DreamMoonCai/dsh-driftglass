@@ -1431,6 +1431,21 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
     0 8px 26px rgba(2, 6, 14, 0.36);
 }
 
+/* The turn navigator's tick marks read the scrollbar ink, the same four tokens
+   the bar does (`scrollbarTokens` in theme-preset.ts). The host colours the
+   ticks with the theme's fixed border and label inks, so a crimson theme left
+   the rail blue where the scrollbar turned crimson. These selectors only
+   restate the background; the host owns the geometry, the scale steps and the
+   focus ring. `:not(:focus-visible)` keeps the host focus ring winning. */
+[data-dsh-aqua] [data-dsh-turn-mark]:not(:focus-visible)::before {
+  background: var(--dsw-alias-scrollbar-bg-l2);
+}
+
+[data-dsh-aqua] [data-dsh-turn-mark][class*='markPreview']:not(:focus-visible)::before,
+[data-dsh-aqua] [data-dsh-turn-mark][class*='markActive']:not(:focus-visible)::before {
+  background: var(--dsw-alias-scrollbar-hover-l2);
+}
+
 /* Card family (hover cards, panels, plugin cards, tool cards, the composer). */
 [data-dsh-float] [class*='card'] {
   border-radius: 14px;
@@ -5959,4 +5974,3 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
       0 12px 36px rgba(2, 6, 14, 0.45);
   }
 }
-

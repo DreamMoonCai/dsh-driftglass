@@ -72,6 +72,26 @@ describe('the turn navigator preview is a pane, not a tooltip', () => {
   })
 })
 
+describe('the turn navigator ticks follow the scrollbar ink', () => {
+  const stamper = readFileSync(resolve(__dirname, '../src/client/seam-stamper.ts'), 'utf8')
+
+  it('stamps the tick buttons so the rule does not key off a hashed class', () => {
+    // The tick is the rail's virtualized `button[data-index]`; the module hash
+    // changes every release, the host attribute does not.
+    expect(stamper).toContain("{ attribute: 'data-dsh-turn-mark', selector: 'nav button[data-index]' }")
+  })
+
+  it('paints them with the scrollbar aliases the theme channel writes', () => {
+    // Same four tokens the bar uses (`scrollbarTokens`), so switching the
+    // scrollbar channel moves the rail with it.
+    expect(flat).toContain('[data-dsh-aqua] [data-dsh-turn-mark]:not(:focus-visible)::before')
+    expect(flat).toContain('background: var(--dsw-alias-scrollbar-bg-l2)')
+    expect(flat).toContain("[class*='markPreview']:not(:focus-visible)::before")
+    expect(flat).toContain("[class*='markActive']:not(:focus-visible)::before")
+    expect(flat).toContain('background: var(--dsw-alias-scrollbar-hover-l2)')
+  })
+})
+
 describe('a third-party panel is polished past its own inline styles', () => {
   it('matches the Cursor panel by the variable it alone sets', () => {
     const hit = flat.match(/div\[style\*='--dsh-surface'\]/)
