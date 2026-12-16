@@ -269,4 +269,14 @@ describe('the page', () => {
     // place and "what face" in another.
     expect(page).toContain('<FontSections {...props} />')
   })
+
+  it('keeps the window label clear of the chrome dots on the map', () => {
+    // The window layer's label sits at the frame's top-left corner, where the
+    // window chrome also draws its three dots; the strip's left padding has to
+    // leave room for the label so the two do not overlap.
+    const pageCss = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
+    const chrome = /\.uiMapChrome \{([^}]*)\}/.exec(pageCss)
+    expect(chrome).not.toBeNull()
+    expect(chrome![1]).toMatch(/padding:\s*0 6px 0 36px/)
+  })
 })

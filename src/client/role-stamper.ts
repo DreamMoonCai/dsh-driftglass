@@ -170,6 +170,12 @@ function eligible(el: Element): el is HTMLElement {
   // primary label ink, so it stays in the role tree (it marks itself with
   // `--turn-preview-center`).
   if (el.closest('[role="tooltip"]:not([style*="--turn-preview-center"]), [data-dsh-tip]') !== null) return false
+  // Inverted carriers: the solid tag, the broken badges and the save button
+  // paint their label on an ink fill (`--dsw-alias-bg-layer-3` or the rule in
+  // aqua.module.css that pins `--dsw-alias-label-primary-inverted`). Role ink is
+  // the board's text colour, so stamping it makes the label match its fill and
+  // the text disappears. They stay out of the role tree, like tooltips.
+  if (el.closest('[data-tone="solid"], [class*="brokenBadge"], [class*="brokenTip"], button[class*="_save"]') !== null) return false
   const tag = el.tagName
   if (tag === 'CODE' || tag === 'PRE' || tag === 'KBD' || tag === 'SAMP') return false
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION') return false

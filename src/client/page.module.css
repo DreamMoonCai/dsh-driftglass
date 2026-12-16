@@ -1708,7 +1708,9 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 0 6px;
+  /* Leave room for the window-layer label that sits at the frame's top-left
+     corner; the three dots used to land on top of it. */
+  padding: 0 6px 0 36px;
   box-sizing: border-box;
   border-radius: 5px;
   background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);

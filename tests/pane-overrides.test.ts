@@ -140,6 +140,13 @@ describe('a size is relative, so the ladder survives', () => {
     // card, not a dark chip.
     expect(stamper).toContain('--turn-preview-center')
   })
+
+  it('leaves inverted carriers alone so their label ink stays opposite the fill', () => {
+    // The solid tag, the broken badges and the save button paint their label on
+    // an ink fill. Inline role ink is the board's text colour, so it matched the
+    // fill and the label (e.g. 新任务默认) vanished.
+    expect(stamper).toContain("el.closest('[data-tone=\"solid\"], [class*=\"brokenBadge\"], [class*=\"brokenTip\"], button[class*=\"_save\"]')")
+  })
 })
 
 describe('the text the stamper cannot reach still scales', () => {
