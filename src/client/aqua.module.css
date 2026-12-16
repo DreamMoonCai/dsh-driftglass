@@ -2540,6 +2540,10 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   backdrop-filter: none;
 }
 
+[data-dsh-float] body[data-ds-dark-theme] section[data-plugin-panel] header {
+  border-color: transparent;
+}
+
 /* The "more" list is the one head that is NOT measured: it is a direct child of
    the section, not a row of the sticky bar, so the host never pins its parts and
    its box model is free. It does need the top inset back — the shared header
@@ -5836,4 +5840,123 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   [data-dsh-float] body[data-ds-dark-theme] [data-inspect-scope] [class*='detailsBodyWrap'] > button {
     border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 22%, transparent);
   }
+
+  /* The composer attachment rail and its remove bead. The thumbnail keeps the
+     host's 64px square and its zoom cursor, but the plate is glass: the host fills
+     .yTDIAG_thumbnail from --dsw-alias-interactive-bg-hover (an 8% blue wash)
+     and paints the bead with the opaque contrast token. */
+  [data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='thumbnail'] {
+    border-color: rgba(19, 45, 83, 0.14);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
+  }
+  [data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='thumbnail']:hover {
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
+  }
+  [data-dsh-float] [data-dsh-inputbar] [class*='imageItem'] [class*='remove'] {
+    border: 1px solid rgba(19, 45, 83, 0.2);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
+    color: var(--dsw-alias-label-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
+    transition: background 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+  }
+  [data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='card'] {
+    border-color: rgba(19, 45, 83, 0.14);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
+  }
+  [data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='card'] [class*='remove'] {
+    border: 1px solid rgba(19, 45, 83, 0.2);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(72% * var(--dsh-aqua-frost, 1)), transparent);
+    color: var(--dsw-alias-label-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.5));
+    transition: background 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+  }
+  [data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='card'] [class*='remove']:hover {
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(88% * var(--dsh-aqua-frost, 1)), transparent);
+    border-color: rgba(19, 45, 83, 0.3);
+  }
+  [data-dsh-float] [data-dsh-inputbar] [class*='imageItem'] [class*='remove']:hover {
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(88% * var(--dsh-aqua-frost, 1)), transparent);
+    border-color: rgba(19, 45, 83, 0.3);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] [class*='rail'] [class*='thumbnail'] {
+    border-color: rgba(148, 180, 220, 0.2);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] [class*='rail'] [class*='thumbnail']:hover {
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(14% * var(--dsh-aqua-frost, 1)), transparent);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] [class*='rail'] [class*='card'] [class*='remove'] {
+    border-color: rgba(148, 180, 220, 0.28);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226, 236, 250)) calc(18% * var(--dsh-aqua-frost, 1)), transparent);
+    color: var(--dsw-alias-label-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] [class*='rail'] [class*='card'] [class*='remove']:hover {
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226, 236, 250)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+    border-color: rgba(148, 180, 220, 0.4);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] [class*='imageItem'] [class*='remove'] {
+    border-color: rgba(148, 180, 220, 0.28);
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(18% * var(--dsh-aqua-frost, 1)), transparent);
+    color: var(--dsw-alias-label-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar] [class*='imageItem'] [class*='remove']:hover {
+    background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+    border-color: rgba(148, 180, 220, 0.4);
+  }
+
+  /* The approval card the composer renders while a tool waits for consent. The
+     host gives the card --dsw-specific-input-major (an opaque #FFF) and the
+     warning strip an opaque amber token; both become the same glass as the
+     composer slab, with the strip tinted from the warn primary at low alpha. */
+  [data-dsh-float] [data-approval-key] > div:first-of-type {
+    border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 34%, transparent);
+    background: var(--dsh-aqua-glass-card-light);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 10px 34px rgba(19, 45, 83, 0.16);
+    backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+  }
+  [data-dsh-float] [data-approval-key] [class*='strip'] {
+    background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+  }
+  [data-dsh-float] [data-approval-key] [class*='warningPopover'] {
+    border: 0;
+    background: var(--dsh-aqua-glass-card-light);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 12px 36px rgba(19, 45, 83, 0.2);
+    backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 2));
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-approval-key] > div:first-of-type {
+    border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent);
+    background: var(--dsh-aqua-glass-card-dark);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 8px 30px rgba(2, 6, 14, 0.32);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-approval-key] [class*='strip'] {
+    background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent);
+  }
+  [data-dsh-float] body[data-ds-dark-theme] [data-approval-key] [class*='warningPopover'] {
+    background: var(--dsh-aqua-glass-card-dark);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 12px 36px rgba(2, 6, 14, 0.45);
+  }
 }
+

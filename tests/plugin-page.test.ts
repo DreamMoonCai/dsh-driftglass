@@ -115,6 +115,17 @@ describe('plugin manager page card', () => {
     expect(rule).toMatch(/backdrop-filter:\s*none/)
   })
 
+  it('clears the header border in dark mode too', () => {
+    // The shared dark header rule would repaint the border on the flattened
+    // title row unless the plugin-panel rule also answers the dark scheme.
+    const rule = declarationsOf('[data-dsh-float] body[data-ds-dark-theme] section[data-plugin-panel] header {')
+    expect(rule).toMatch(/border-color:\s*transparent/)
+    mount()
+    document.body.setAttribute('data-ds-dark-theme', '')
+    const header = document.querySelector('section[data-plugin-panel] header')!
+    expect(getComputedStyle(header).borderTopColor).toBe('rgba(0, 0, 0, 0)')
+  })
+
   it('never touches the measured head box, because the host pins its parts from it', () => {
     const rule = declarationsOf('[data-dsh-float] section[data-plugin-panel] header {')
     // The host measures a clone of this row (appended to <body>, carrying only

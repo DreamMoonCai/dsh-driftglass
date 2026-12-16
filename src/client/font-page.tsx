@@ -1,29 +1,16 @@
 /**
- * The font sections: the faces this machine can draw.
+ * The font-import section: the faces this machine can draw.
  *
- * Only the two monospace roles are here — 代码 and 终端 — because a face is a
- * per-role answer and the two prose roles take theirs from the 文字 page, where every
- * role's card carries its own family, weight, size and ink strength next to its colour.
- *
- * Three cards used to sit beside the faces: sizes, weights and the explanatory copy's
- * opacity. All three are rows on a role's own card now. A size, a weight and a strength
- * are properties of a role, and a document-wide set could not make a heading larger,
- * heavier or quieter than the prose it leads.
- *
- * A family still belongs to the host: its theme service owns `setFontFamily`, and the
+ * The code and terminal faces already have pickers inside their own scope panes on the
+ * text page, so this section keeps only the import control and the list of imported
+ * faces. A family belongs to the host: its theme service owns `setFontFamily`, and the
  * stack this page writes is the same value 设置 → 外观 edits.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
-import {
-  FONT_ROLES,
-  presetsFor,
-  type FontRole,
-  type ImportedFont,
-} from './typography.ts'
-import { FontPicker } from './AquaControls.tsx'
+import { FONT_ROLES, type ImportedFont } from './typography.ts'
 import {
   FontImportError,
   deleteImportedFont,
@@ -32,13 +19,6 @@ import {
   type FontImportFailure,
 } from './font-store.ts'
 import css from './page.module.css'
-
-/** What each role is called, and the two copy keys that name it. */
-const ROLE_COPY: Record<FontRole, { label: AquaLocaleKey; hint: AquaLocaleKey }> = {
-  text: { label: 'aqua.fontText', hint: 'aqua.fontTextHint' },
-  code: { label: 'aqua.fontCode', hint: 'aqua.fontCodeHint' },
-  terminal: { label: 'aqua.fontTerminal', hint: 'aqua.fontTerminalHint' },
-}
 
 /** Why an import failed, in words the reader can act on. */
 const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
@@ -49,13 +29,12 @@ const FAILURE_COPY: Record<FontImportFailure, AquaLocaleKey> = {
 }
 
 /**
- * Render the font sections.
+ * Render the font import section.
  *
- * A fragment of cards rather than a page of its own: the faces, the weights and the
- * explanatory copy all answer "what does the text look like", and a separate tab for
- * the faces split one question in two.
+ * It keeps only the import button and the imported list; the code and terminal face
+ * pickers live in their scope panes on the text page.
  * @param props - the page's injected setters and store.
- * @returns the cards.
+ * @returns the section.
  */
 export function FontSections(props: AquaPageComponentProps): ReactElement {
   const { t, useStore, setFontPick } = props
@@ -117,24 +96,6 @@ export function FontSections(props: AquaPageComponentProps): ReactElement {
       <section className={css.section} data-dsh-theme-card>
         <div className={css.sectionTitle}>{t('aqua.fontFamilies')}</div>
         <div className={css.sectionHint}>{t('aqua.fontFamiliesHintCode')}</div>
-        {FONT_ROLES.filter(role => role !== 'text').map(role => {
-          const options = [
-            ...presetsFor(role).map(preset => ({ id: preset.id, label: preset.label, source: preset.source })),
-            ...imported.map(font => ({ id: `imported:${font.id}`, label: font.family, source: 'imported' })),
-          ]
-          return (
-            <div key={role} className={css.fontPickBlock}>
-              <FontPicker
-                label={t(ROLE_COPY[role].label)}
-                value={fonts[role]}
-                options={options}
-                onChange={(value) => { setFontPick(role, value, imported) }}
-              />
-              <div className={css.sectionHint}>{t(ROLE_COPY[role].hint)}</div>
-            </div>
-          )
-        })}
-
         <div className={css.importRow}>
           <button
             type="button"

@@ -140,8 +140,10 @@ describe('the page', () => {
     expect(page).not.toContain('FONT_SIZE_SPECS')
     expect(page).not.toContain('weightStops')
     expect(page).not.toContain('setHintOpacity')
-    // What is left is the faces themselves.
-    expect(page).toContain('FontPicker')
+    // What is left is the import control: the two faces already live in the
+    // code and terminal scope panes, so this page no longer duplicates them.
+    expect(page).not.toContain('FontPicker')
+    expect(page).toContain('aqua.fontImport')
     expect(page).toContain('export function FontSections')
     // The rows themselves: three sliders with their own follow buttons, per role, plus
     // the colour row's own. That is where every one of these values is set now.

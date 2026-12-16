@@ -128,3 +128,54 @@ describe('the fused composer slab', () => {
     expect(body).not.toMatch(/(^|[\s;])display\s*:/)
   })
 })
+
+/**
+ * The composer attachment rail and the approval card: surfaces the host renders
+ * with opaque fill tokens inside the composer slot.
+ */
+describe('the composer attachment rail', () => {
+  it('gives the image thumbnail a glass plate and a hover lift', () => {
+    const body = ruleBody("[data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='thumbnail'] {")
+    expect(body).toMatch(/background:\s*color-mix\(/)
+    expect(body).toMatch(/backdrop-filter:\s*blur\(/)
+    expect(flat).toContain("body[data-ds-dark-theme] [data-dsh-inputbar] [class*='rail'] [class*='thumbnail']")
+  })
+
+  it('replaces the opaque remove bead with frosted glass', () => {
+    const body = ruleBody("[data-dsh-float] [data-dsh-inputbar] [class*='imageItem'] [class*='remove'] {")
+    expect(body).toMatch(/background:\s*color-mix\(/)
+    expect(body).not.toMatch(/var\(--dsw-alias-button-contrast-fill\)/)
+    expect(body).toMatch(/color:\s*var\(--dsw-alias-label-primary\)/)
+    expect(flat).toContain("body[data-ds-dark-theme] [data-dsh-inputbar] [class*='imageItem'] [class*='remove']")
+  })
+
+  it('gives the file card the same glass as the image thumbnail', () => {
+    const body = ruleBody("[data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='card'] {")
+    expect(body).toMatch(/background:\s*color-mix\(/)
+    expect(body).toMatch(/backdrop-filter:\s*blur\(/)
+    const remove = ruleBody("[data-dsh-float] [data-dsh-inputbar] [class*='rail'] [class*='card'] [class*='remove'] {")
+    expect(remove).toMatch(/background:\s*color-mix\(/)
+  })
+})
+
+describe('the approval card', () => {
+  it('takes the glass card recipe instead of the opaque input fill', () => {
+    const body = ruleBody('[data-dsh-float] [data-approval-key] > div:first-of-type {')
+    expect(body).toMatch(/background:\s*var\(--dsh-aqua-glass-card-light\)/)
+    expect(body).toMatch(/backdrop-filter:\s*blur\(/)
+    expect(body).not.toMatch(/--dsw-specific-input-major/)
+    expect(flat).toContain('body[data-ds-dark-theme] [data-approval-key] > div:first-of-type')
+  })
+
+  it('tints the warning strip from the warn colour, not the opaque amber fill', () => {
+    const body = ruleBody("[data-dsh-float] [data-approval-key] [class*='strip'] {")
+    expect(body).toMatch(/color-mix\(in srgb, var\(--dsw-alias-state-warn-primary\)/)
+    expect(flat).toContain("body[data-ds-dark-theme] [data-approval-key] [class*='strip']")
+  })
+
+  it('gives the warning popover the sticky glass and a doubled blur', () => {
+    const body = ruleBody("[data-dsh-float] [data-approval-key] [class*='warningPopover'] {")
+    expect(body).toMatch(/background:\s*var\(--dsh-aqua-glass-card-light\)/)
+    expect(body).toMatch(/\* 2\)/)
+  })
+})
