@@ -4018,6 +4018,15 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   color: color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent);
 }
 
+/* The "more tools" capsule draws its four-square glyph with a hardcoded
+   `stroke="#A6B2C7"`, so it stayed a fixed grey-blue on every theme and
+   board — too faint on the light glass and off-palette on the dark one.
+   The other capsules draw with `currentColor`, inheriting the entry icon's
+   `--dsw-alias-label-secondary` ink. Point this glyph at the same ink. */
+[data-dsh-float] [data-sidebar-right-guide] button[aria-haspopup='menu'] svg path {
+  stroke: currentColor;
+}
+
 /* ---------- The terminal pane: a screen, not a sheet of paper.
 
    The pane's screen is painted `background: var(--dsw-alias-bg-base)` — the

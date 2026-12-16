@@ -173,4 +173,12 @@ describe('both seams are the host attributes', () => {
       .filter(node => node.closest('[data-sidebar-right-guide]') === guide)
     expect(capsules.length).toBeGreaterThan(1)
   })
+
+  it('points the more-tools glyph at the entry ink instead of its fixed stroke', () => {
+    // GuideMoreIcon ships a hardcoded `stroke="#A6B2C7"`; the other capsules
+    // draw with `currentColor`. The override has to reach the paths, which
+    // inherit stroke from the svg root's presentation attribute.
+    const body = declarationsOf("[data-dsh-float] [data-sidebar-right-guide] button[aria-haspopup='menu'] svg path")
+    expect(body).toMatch(/stroke:\s*currentColor/)
+  })
 })
