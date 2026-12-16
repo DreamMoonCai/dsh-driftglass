@@ -94,6 +94,7 @@ const HEADING_STEMS: readonly string[] = [
  */
 const HINT_STEMS: readonly string[] = [
   'hint', 'Hint', 'desc', 'Desc', 'description', 'Description',
+  'sectionHint', 'choiceDesc', 'channelHint', 'hostFontDesc',
   'help', 'Help', 'tip', 'Tip', 'note', 'Note', 'caution', 'Caution',
   'intro', 'Intro', 'copy', 'Copy', 'summary', 'Summary',
   'guideIntro', 'panelHint', 'drillHint', 'templateHint', 'guideHint',
@@ -160,6 +161,15 @@ export function roleOf(tag: string, classes: readonly string[]): InkRole {
  */
 function eligible(el: Element): el is HTMLElement {
   if (!(el instanceof HTMLElement)) return false
+  // A tooltip is chrome, not one of the four text roles. The host draws its label
+  // white on a dark chip, and the default body ink on a light board is the same
+  // navy as that chip, so stamping any role ink on it hides the label. Both the
+  // host primitive and the platform-title chip from `title-tips.ts` carry
+  // `role='tooltip'`; the latter also carries `data-dsh-tip`. The turn navigator's
+  // preview card also uses `role='tooltip'`, but it is a content card with the
+  // primary label ink, so it stays in the role tree (it marks itself with
+  // `--turn-preview-center`).
+  if (el.closest('[role="tooltip"]:not([style*="--turn-preview-center"]), [data-dsh-tip]') !== null) return false
   const tag = el.tagName
   if (tag === 'CODE' || tag === 'PRE' || tag === 'KBD' || tag === 'SAMP') return false
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION') return false

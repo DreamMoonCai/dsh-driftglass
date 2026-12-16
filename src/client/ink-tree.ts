@@ -86,7 +86,7 @@ export type InkMode = 'inherit' | 'preset' | 'custom'
 export interface RoleInk {
   /** Where the colour comes from. */
   mode: InkMode
-  /** The colour, when the mode is `custom`; '' means the palette's own. */
+  /** The colour, when the mode is `custom`; '' means the colour row is following, so it resolves through the layer tree like 跟随上层. */
   light: string
   /** The same, for the dark board. */
   dark: string
@@ -405,8 +405,17 @@ export function resolvePaneRole(
 ): ResolvedRole {
   const own = text.regions[pane]?.roles[role]
   if (own !== undefined && own.mode === 'custom') {
+    const ownInk = scheme === 'dark' ? own.dark : own.light
+    // An empty colour is the row's "跟随" state. It has to resolve the same way
+    // as the source "跟随上层": walk the pane's layer up to the theme. Keeping
+    // the other custom answers (face, size, weight, leading) untouched.
+    let ink = ownInk
+    if (ink === '') {
+      const layer = PANE_LAYER[pane]
+      ink = layer === undefined ? themed : resolveLayerInk(text.layers, layer, role, scheme, themed)
+    }
     return {
-      ink: scheme === 'dark' ? own.dark : own.light,
+      ink,
       family: own.family,
       size: own.size,
       weight: own.weight,
@@ -445,8 +454,16 @@ export function resolveLayerRole(
     const ink = layers[current]?.[role]
     if (ink === undefined) return NO_ROLE
     if (ink.mode === 'custom') {
+      const own = scheme === 'dark' ? ink.dark : ink.light
+      // An empty colour is the row's "跟随" state: take the colour from the
+      // layer tree above, while this layer still owns its face and metrics.
+      const inkValue = own === ''
+        ? (INK_LAYER_PARENT[current] === null
+            ? themed
+            : resolveLayerInk(layers, INK_LAYER_PARENT[current]!, role, scheme, themed))
+        : own
       return {
-        ink: scheme === 'dark' ? ink.dark : ink.light,
+        ink: inkValue,
         family: ink.family,
         size: ink.size,
         weight: ink.weight,
@@ -504,11 +521,15 @@ export function resolveLayerInk(
   for (let depth = 0; depth < INK_LAYER_IDS.length && current !== null; depth += 1) {
     const ink = layers[current]?.[role]
     if (ink === undefined) return ''
-    if (ink.mode === 'custom') return scheme === 'dark' ? ink.dark : ink.light
+    if (ink.mode === 'custom') {
+      const own = scheme === 'dark' ? ink.dark : ink.light
+      // Empty means the colour row is following: keep walking to the layer above.
+      if (own !== '') return own
+    }
     if (ink.mode === 'preset') return themed
     current = INK_LAYER_PARENT[current]
   }
-  return ''
+  return themed
 }
 
 /** How a layer is named in the editor, as a locale key. */

@@ -17,6 +17,8 @@ import {
   normaliseLayerInk,
   normaliseLayers,
   resolveLayerInk,
+  resolveLayerRole,
+  resolvePaneRole,
   type InkLayer,
 } from '../src/client/ink-tree.ts'
 import { TEXT_DEFAULTS } from '../src/client/text-tuning.ts'
@@ -131,6 +133,39 @@ describe('resolving a role', () => {
     expect(resolveLayerInk(tree, 'window', 'hint', 'light', '')).toBe('#112233')
     // The body role is untouched, so the palette keeps painting it.
     expect(resolveLayerInk(tree, 'window', 'body', 'light', '')).toBe('')
+  })
+
+  it('treats an empty custom colour as following, like 跟随上层', () => {
+    // The colour row's 跟随 writes ''. It has to resolve to the same colour the
+    // inherit mode would: the layer above, then the theme, then the palette.
+    const tree = defaults()
+    tree.window.body = { mode: 'custom', light: '#112233', dark: '#445566' }
+    tree.sidebar.body = { mode: 'custom', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0 }
+    expect(resolveLayerInk(tree, 'sidebar', 'body', 'light', '')).toBe('#112233')
+    // With no custom colour anywhere, both paths fall back to the theme ink.
+    const plain = defaults()
+    plain.sidebar.body = { mode: 'custom', light: '', dark: '', family: '', weight: 0, size: 0, opacity: 0, leading: 0 }
+    expect(resolveLayerInk(plain, 'sidebar', 'body', 'light', '#00ff00')).toBe('#00ff00')
+    expect(resolveLayerRole(plain, 'sidebar', 'body', 'light', '#00ff00').ink).toBe('#00ff00')
+  })
+
+  it('lets a pane keep custom metrics while its colour follows', () => {
+    const text = {
+      regions: {
+        header: {
+          body: 0,
+          heading: 0,
+          roles: {
+            body: { mode: 'custom' as const, light: '', dark: '', family: '', weight: 200, size: 2, opacity: 0, leading: 0 },
+          },
+        },
+      },
+      layers: defaults(),
+    }
+    const resolved = resolvePaneRole(text, 'header', 'body', 'light', '#336699')
+    expect(resolved.ink).toBe('#336699')
+    expect(resolved.size).toBe(2)
+    expect(resolved.weight).toBe(200)
   })
 
   it('survives a cycle in a stored record', () => {

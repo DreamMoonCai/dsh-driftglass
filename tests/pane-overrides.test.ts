@@ -86,6 +86,12 @@ describe('the stamper writes the answers where they win', () => {
   it('keeps hint and caption apart, because they used to share one selector', () => {
     expect(roleOf('SPAN', ['x_panelHint'])).toBe('hint')
     expect(roleOf('SPAN', ['x_meta'])).toBe('caption')
+    // The skin's own help copy under a choice button or a card head: the class
+    // carries the role at the end, not at the start, so the broad `desc`/`hint`
+    // stems alone leave it classified as body.
+    expect(roleOf('SPAN', ['XhN7Kq_choiceDesc'])).toBe('hint')
+    expect(roleOf('DIV', ['XhN7Kq_sectionHint'])).toBe('hint')
+    expect(roleOf('SPAN', ['x_channelHint'])).toBe('hint')
     // The green wash came from matching any class with the `tertiary` stem. A role is
     // now decided per element, so a class name cannot paint another role's text.
     expect(roleOf('SPAN', ['x_tertiaryNote'])).not.toBe('heading')
@@ -123,6 +129,16 @@ describe('a size is relative, so the ladder survives', () => {
     expect(stamper).toContain('return el.children.length === 0')
     expect(stamper).toContain("tag === 'CODE'")
     expect(stamper).toContain("tag === 'INPUT'")
+  })
+
+  it('leaves tooltip chips alone so their white label stays white', () => {
+    // Both tooltip families carry `role='tooltip'`; the platform-title chip also
+    // carries `data-dsh-tip`. Stamping a role ink onto the label overwrote the
+    // host's white label with the body ink on a light board and hid the text.
+    expect(stamper).toContain('el.closest(\'[role="tooltip"]:not([style*="--turn-preview-center"]), [data-dsh-tip]\')')
+    // The turn navigator's preview card keeps its role: it is a normal label on a
+    // card, not a dark chip.
+    expect(stamper).toContain('--turn-preview-center')
   })
 })
 
