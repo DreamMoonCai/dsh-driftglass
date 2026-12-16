@@ -32,9 +32,11 @@ import {
 import { attachFluidInteractions } from './fluid-interactions.ts'
 import { setRoleTable, startRoleStamper, type RoleValues } from './role-stamper.ts'
 import { startSeamStamper } from './seam-stamper.ts'
+import { startInspectorGlass, type InspectorGlassHandle } from './inspector-glass.ts'
+import { clampPressStillMs, PRESS_STILL_DEFAULT, PRESS_STILL_MS_VAR, PRESS_STILL_VAR } from './press-still.ts'
 import { mountWhale, type WhaleHandle } from './whale.ts'
 import { mountMesh, type MeshHandle } from './mesh.ts'
-import { EFFECT_DEFAULTS, EFFECT_IDS, clampTuning, normaliseColour } from './effect-tuning.ts'
+import { EFFECT_DEFAULTS, EFFECT_IDS, clampTuning, glowInk, normaliseColour } from './effect-tuning.ts'
 import type { ColourMode, EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
 import {
   REGION_DEFAULTS,
@@ -72,7 +74,6 @@ import {
   type ThemeChannel,
   type ThemeSettings,
 } from './theme-preset.ts'
-import { startSubmenuHold } from './submenu-hold.ts'
 import {
   INK_REGIONS,
   LINE_HEIGHT,
@@ -479,7 +480,9 @@ export interface AquaSettings {
    * column of prose drops it. The switch lives here because 跟随全局 has to follow
    * something.
    */
-  pressSharp: boolean
+  pressStill: boolean
+  /** Still time in ms before a resting hover lets go of the press. */
+  pressStillMs: number
   /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
   edgeFade: boolean
   /**
@@ -513,8 +516,6 @@ export interface AquaSettings {
   text: TextSettings
   /** The chosen theme preset, and which channels it drives. */
   theme: ThemeSettings
-  /** Hold a hover-opened submenu open when it is clicked. */
-  submenuHold: boolean
 }
 
 /** First-run wallpaper slot: no media, neutral knobs. */
@@ -541,7 +542,8 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   mesh: true,
   spotlight: true,
   press: true,
-  pressSharp: false,
+  pressStill: false,
+  pressStillMs: PRESS_STILL_DEFAULT,
   edgeFade: true,
   tuning: {
     critters: EFFECT_DEFAULTS.critters,
@@ -562,7 +564,6 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   typography: TYPOGRAPHY_DEFAULTS,
   text: TEXT_DEFAULTS,
   theme: THEME_DEFAULTS,
-  submenuHold: true,
   fluidHue: { light: 320, dark: 320 },
   fluidDepth: { light: 25, dark: 25 },
 }
@@ -629,7 +630,8 @@ const CRITTERS_KEY = 'dsh.ui-aqua.critters'
 const MESH_KEY = 'dsh.ui-aqua.mesh'
 const SPOTLIGHT_KEY = 'dsh.ui-aqua.spotlight'
 const PRESS_KEY = 'dsh.ui-aqua.press'
-const PRESS_SHARP_KEY = 'dsh.ui-aqua.pressSharp'
+const PRESS_STILL_KEY = 'dsh.ui-aqua.pressStill'
+const PRESS_STILL_MS_KEY = 'dsh.ui-aqua.pressStillMs'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 
 /**
@@ -651,7 +653,6 @@ const FONTS_KEY = 'dsh.ui-aqua.fonts'
 const TYPOGRAPHY_KEY = 'dsh.ui-aqua.typography'
 const TEXT_KEY = 'dsh.ui-aqua.text'
 const THEME_KEY = 'dsh.ui-aqua.theme'
-const SUBMENU_HOLD_KEY = 'dsh.ui-aqua.submenuHold'
 
 /**
  * The CSS stack one pick stands for.
@@ -846,25 +847,6 @@ function readTheme(): ThemeSettings {
 function writeTheme(value: ThemeSettings): void {
   try {
     localStorage.setItem(THEME_KEY, JSON.stringify(value))
-  } catch {
-    /* in-memory state still applies */
-  }
-}
-
-/** Read the submenu-hold flag (absent means on). */
-function readSubmenuHold(): boolean {
-  try {
-    const raw = localStorage.getItem(SUBMENU_HOLD_KEY)
-    return raw === null ? false : raw === 'true'
-  } catch {
-    return false
-  }
-}
-
-/** Persist the submenu-hold flag. */
-function writeSubmenuHold(value: boolean): void {
-  try {
-    localStorage.setItem(SUBMENU_HOLD_KEY, String(value))
   } catch {
     /* in-memory state still applies */
   }
@@ -1289,21 +1271,38 @@ function writeSpotlight(value: boolean): void {
   }
 }
 
-/**
- * Read "keep the text crisp while pressed" (absent means on).
- *
- * The default is on because the halo exists to help legibility AT REST, and a press is
- * the one moment it works against that.
- */
-function readPressSharp(): boolean {
-  // Hidden: the 2x press never turns on, whatever an older install stored.
-  return false
+/** Read the still-cancel flag (absent means off). */
+function readPressStill(): boolean {
+  try {
+    return localStorage.getItem(PRESS_STILL_KEY) === 'true'
+  } catch {
+    return false
+  }
 }
 
-/** Persist "keep the text crisp while pressed". */
-function writePressSharp(value: boolean): void {
+/** Persist the still-cancel flag. */
+function writePressStill(value: boolean): void {
   try {
-    localStorage.setItem(PRESS_SHARP_KEY, String(value))
+    localStorage.setItem(PRESS_STILL_KEY, String(value))
+  } catch {
+    /* in-memory state still applies for this tab */
+  }
+}
+
+/** Read the still time, ms. */
+function readPressStillMs(): number {
+  try {
+    const raw = localStorage.getItem(PRESS_STILL_MS_KEY)
+    return raw === null ? PRESS_STILL_DEFAULT : clampPressStillMs(Number(raw))
+  } catch {
+    return PRESS_STILL_DEFAULT
+  }
+}
+
+/** Persist the still time, ms. */
+function writePressStillMs(value: number): void {
+  try {
+    localStorage.setItem(PRESS_STILL_MS_KEY, String(value))
   } catch {
     /* in-memory state still applies for this tab */
   }
@@ -1373,7 +1372,7 @@ export class AquaLayer {
   private seamDisposer: (() => void) | undefined
   private spotlightDisposer: (() => void) | undefined
   private titleTipDisposer: (() => void) | undefined
-  private submenuHoldDisposer: (() => void) | undefined
+  private inspectorGlass: InspectorGlassHandle | undefined
   private whaleHandle: WhaleHandle | undefined
   private meshHandle: MeshHandle | undefined
   /** Object URL of the current large-video wallpaper (revoked on replace). */
@@ -1417,8 +1416,8 @@ export class AquaLayer {
           || key === BACKGROUND_KEY || key === WHALE_KEY
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
-          || key === PRESS_SHARP_KEY
-          || key === EDGE_FADE_KEY || key === TEXT_KEY || key === SUBMENU_HOLD_KEY || key === THEME_KEY
+          || key === PRESS_STILL_KEY || key === PRESS_STILL_MS_KEY
+          || key === EDGE_FADE_KEY || key === TEXT_KEY || key === THEME_KEY
         if (settingsChanged) {
           this.reloadSettings()
           if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.syncWhale(); this.syncMesh() }
@@ -1441,6 +1440,12 @@ export class AquaLayer {
           this.applyTypography()
           this.applyText()
           this.applyThemeColours()
+          // The glow colour and strength, the critter ink and the mesh ink are
+          // per-scheme properties written by this pass only. Without it a boot
+          // that settles on the other scheme left the glow on the first scheme's
+          // pale light colour — which reads as plain white on the dark board.
+          this.applyEffectTuning()
+          this.inspectorGlass?.refresh()
         }
       })
       return () => {
@@ -1580,7 +1585,8 @@ export class AquaLayer {
       mesh: readMesh(),
       spotlight: readSpotlight(),
       press: readPress(),
-    pressSharp: readPressSharp(),
+    pressStill: readPressStill(),
+    pressStillMs: readPressStillMs(),
     edgeFade: readEdgeFade(),
       tuning: {
         critters: readTuning('critters'),
@@ -1601,7 +1607,6 @@ export class AquaLayer {
       typography: readTypography(),
       text: readText(),
       theme: readTheme(),
-      submenuHold: readSubmenuHold(),
     }
   }
 
@@ -1828,20 +1833,6 @@ export class AquaLayer {
     const next = clampTuning(value, 0, 3, current.angle[scheme])
     if (current.angle[scheme] === next) return
     this.commitRegion(id, { ...current, angle: { ...current.angle, [scheme]: next } })
-  }
-
-  /**
-   * Set one region's own answer for "keep the glyphs sharp while pressed".
-   *
-   * Only read while the region is on 自定义: the other two sources take their
-   * answer from the press pane's switch or from the shipped preset.
-   * @param id - which pane.
-   * @param value - whether a press on this pane drops its glyph halo.
-   */
-  setRegionSharp(id: PressRegion, value: boolean): void {
-    const current = this.settings.regions[id]
-    if (current.sharp === value) return
-    this.commitRegion(id, { ...current, sharp: value })
   }
 
   /**
@@ -2191,17 +2182,6 @@ export class AquaLayer {
     if (this.enabled) this.applyText()
   }
 
-  /**
-   * Hold a hover-opened submenu open when it is clicked.
-   * @param value - whether the hold is on.
-   */
-  setSubmenuHold(value: boolean): void {
-    if (this.settings.submenuHold === value) return
-    this.settings = { ...this.settings, submenuHold: value }
-    writeSubmenuHold(value)
-    if (this.enabled) this.syncSubmenuHold()
-  }
-
   /** The current library, for the page to render. */
   getLibrary(): MediaLibrary {
     return this.library
@@ -2335,6 +2315,9 @@ export class AquaLayer {
     this.applyTokens()
     this.applyText()
     this.applyThemeColours()
+    // The DevTools frame reads the ink, accent and scrollbar colours off the page,
+    // so a preset change has to repaint it.
+    this.inspectorGlass?.refresh()
     // The whale is not a CSS property: it is a canvas ink, so the channel has to be
     // pushed through the handle rather than written as a variable.
     this.applyWhaleInk()
@@ -2452,17 +2435,20 @@ export class AquaLayer {
   }
 
   /** Set the hover-press flag (pane sinks a touch under the cursor). */
-  /**
-   * Set the answer every pane follows for "keep the text crisp while pressed".
-   *
-   * The per-pane cards read this through their 跟随全局 state; a pane with an override of
-   * its own ignores it, which is what its own switch is for.
-   * @param value - whether pressed text drops its glyph halo.
-   */
-  setPressSharp(value: boolean): void {
-    if (this.settings.pressSharp === value) return
-    this.settings = { ...this.settings, pressSharp: value }
-    writePressSharp(value)
+  /** Set the still-cancel flag: a resting hover lets go of the press. */
+  setPressStill(value: boolean): void {
+    if (this.settings.pressStill === value) return
+    this.settings = { ...this.settings, pressStill: value }
+    writePressStill(value)
+    if (this.enabled) this.applyEffectTuning()
+  }
+
+  /** Set the still time, ms: how long a hover may rest before the press lets go. */
+  setPressStillMs(value: number): void {
+    const next = clampPressStillMs(value)
+    if (this.settings.pressStillMs === next) return
+    this.settings = { ...this.settings, pressStillMs: next }
+    writePressStillMs(next)
     if (this.enabled) this.applyEffectTuning()
   }
 
@@ -2950,16 +2936,6 @@ export class AquaLayer {
     // be a second copy of the same answer, kept by hand, that the page no longer reads.
   }
 
-  /** Mount or drop the submenu hold to match the flag. */
-  private syncSubmenuHold(): void {
-    if (this.enabled && this.settings.submenuHold) {
-      this.submenuHoldDisposer ??= startSubmenuHold()
-      return
-    }
-    this.submenuHoldDisposer?.()
-    this.submenuHoldDisposer = undefined
-  }
-
   private mount(): void {
     document.documentElement.setAttribute(AQUA_ATTRIBUTE, '')
     ensureAmbientScene()
@@ -2973,12 +2949,12 @@ export class AquaLayer {
     // fresh page set the water and the glass, and left the light and the fish on the
     // shipped colour until something else happened to re-run it.
     this.applyEffectTuning()
-    this.syncSubmenuHold()
     this.mountFluid()
     this.startSeamStamper()
     this.startRoleStamper()
     this.startSpotlightFeed()
     this.startTitleTips()
+    this.startInspectorGlass()
     this.syncFonts()
     this.syncWhale()
     this.syncMesh()
@@ -3175,9 +3151,9 @@ export class AquaLayer {
     const spotlight = of('spotlight')
     style.setProperty('--dsh-aqua-glow-radius', String(custom('spotlight') ? Math.round(180 * spotlight.scale[scheme]) : 180))
     if (themed('glow')) {
-      style.setProperty('--dsh-aqua-glow-color', channelColour(this.settings.theme, 'glow', scheme))
+      style.setProperty('--dsh-aqua-glow-color', glowInk(channelColour(this.settings.theme, 'glow', scheme), scheme))
     } else if (custom('spotlight')) {
-      style.setProperty('--dsh-aqua-glow-color', spotlight.colour[scheme])
+      style.setProperty('--dsh-aqua-glow-color', glowInk(spotlight.colour[scheme], scheme))
     } else {
       style.removeProperty('--dsh-aqua-glow-color')
     }
@@ -3194,30 +3170,22 @@ export class AquaLayer {
     // here so the controller never has to know about modes.
     const globalAngle = custom('press') ? Math.round(press.scale[scheme] * 10) / 10 : 1
     const globalStrength = custom('press') ? press.density[scheme] : 1
-    // Hidden: the 2x glyph press is off for every pane until it is shown again.
-    const globalSharp = false
-    // Panes with no region id — a dialog, a menu, the image viewer's picture — read
-    // the unsuffixed property, so it is written once for them.
-    style.setProperty('--dsh-aqua-press-sharp', globalSharp ? '1' : '0')
-    const resolve = (id: PressRegion): { angle: number; strength: number; sharp: boolean } => {
+    // The still-cancel timer: the controller reads both properties on every press.
+    style.setProperty(PRESS_STILL_VAR, this.settings.pressStill ? '1' : '0')
+    style.setProperty(PRESS_STILL_MS_VAR, String(this.settings.pressStillMs))
+    const resolve = (id: PressRegion): { angle: number; strength: number } => {
       const region = this.settings.regions[id]
       // Off is zero tip and zero scale rather than a second property: numbers the
       // controller already reads, so the two cannot disagree.
-      if (region.enabled === false) return { angle: 0, strength: 0, sharp: globalSharp }
-      // The glyph answer follows the same three sources as the two numbers, because
-      // it is the same question: which pane's own setting is in force here.
-      const sharp = false
-      if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme], sharp }
-      if (region.mode === 'preset') return { angle: 1, strength: 1, sharp }
-      return { angle: globalAngle, strength: globalStrength, sharp }
+      if (region.enabled === false) return { angle: 0, strength: 0 }
+      if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme] }
+      if (region.mode === 'preset') return { angle: 1, strength: 1 }
+      return { angle: globalAngle, strength: globalStrength }
     }
     for (const id of REGION_IDS) {
       const pair = resolve(id)
       style.setProperty(`--dsh-aqua-press-angle-${id}`, String(pair.angle))
       style.setProperty(`--dsh-aqua-press-strength-${id}`, String(pair.strength))
-      // Read back by region id, so one property feed carries every per-pane
-      // answer the controller needs for a press.
-      style.setProperty(`--dsh-aqua-press-sharp-${id}`, pair.sharp ? '1' : '0')
     }
     // Strength scales the glow's alpha. Clamped at 100%: a `color-mix` past that
     // is invalid, and an invalid gradient paints NOTHING — which is why the sample
@@ -3275,8 +3243,6 @@ export class AquaLayer {
     this.roleDisposer = undefined
     this.seamDisposer?.()
     this.seamDisposer = undefined
-    this.submenuHoldDisposer?.()
-    this.submenuHoldDisposer = undefined
     document.documentElement.removeAttribute('data-dsh-aqua-chat-ink')
     for (const id of SCOPE_IDS) {
       document.documentElement.style.removeProperty(`--dsh-aqua-scope-${id}-ink`)
@@ -3284,6 +3250,14 @@ export class AquaLayer {
     }
     this.titleTipDisposer?.()
     this.titleTipDisposer = undefined
+    this.inspectorGlass?.dispose()
+    this.inspectorGlass = undefined
+  }
+
+  /** Theme every DevTools iframe the built-in inspector plugin mounts. */
+  private startInspectorGlass(): void {
+    if (this.inspectorGlass !== undefined) { this.inspectorGlass.refresh(); return }
+    this.inspectorGlass = startInspectorGlass(() => (this.dark ? 'dark' : 'light'))
   }
 
   /** Attach the fluid shader and the interaction feeds. */

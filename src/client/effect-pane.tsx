@@ -11,6 +11,7 @@
  * whose effect the user cannot see. The row edits the scheme on screen.
  */
 import type { ReactElement } from 'react'
+import { glowInk } from './effect-tuning.ts'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import { channelColour, channelOn } from './theme-preset.ts'
 import type { ThemeChannel } from './theme-preset.ts'
@@ -52,10 +53,9 @@ export interface EffectPaneProps extends AquaPageComponentProps {
   /**
    * A control that belongs to the effect but not to 自定义.
    *
-   * The press has one: whether a pressed pane keeps its glyphs sharp. It is a quality
-   * answer rather than a number, it applies whichever source the pane's angle comes
-   * from, and it is the DEFAULT the per-pane switches resolve against — so it has to be
-   * reachable without first choosing 自定义 here.
+   * The press has one: the still-cancel switch and its rest-time knob. It applies
+   * whichever source the pane's angle comes from, so it has to be reachable
+   * without first choosing 自定义 here.
    */
   extra?: ReactElement
 }
@@ -140,11 +140,15 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
   // paints the preset's colour whatever mode the effect is in, so a sample built from
   // the mode alone showed a colour the page was not painting — the pane's preview and
   // the pane's own swatch disagreed with each other and with the app.
-  const shown: SampleTuning = themed && themedColour !== ''
+  const raw: SampleTuning = themed && themedColour !== ''
     ? { scale: tuning.scale[scheme], density: tuning.density[scheme], colour: themedColour }
     : tuning.mode === 'custom'
       ? { scale: tuning.scale[scheme], density: tuning.density[scheme], colour }
       : { scale: 1, density: 1, colour: null }
+  // The glow sample paints the same softened colour the page does.
+  const shown: SampleTuning = raw.colour === null || id !== 'spotlight'
+    ? raw
+    : { ...raw, colour: glowInk(raw.colour, scheme) }
 
   return (
     <SideSheet open={open} onClose={onClose} label={title}>
@@ -236,11 +240,7 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
           </section>
         )}
-        {/* The press's own "keep the glyphs sharp" answer. It is its own card
-            beside the numbers card, and only 自定义 shows it: 跟随样式 is the
-            built-in look, which has no answers of its own, and a switch that sat
-            outside the source would be editable in a state that does not read it. */}
-        {tuning.mode === 'custom' && extra}
+        {extra}
       </div>
     </SideSheet>
   )

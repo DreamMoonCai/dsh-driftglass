@@ -5,14 +5,19 @@
  * site's `h()` grid component (30fps, dpr ≤ 2, idle-pause). Rendered inside
  * the ambient scene behind the app content; pointer-events pass through.
  */
-/** Mesh handle: disposal. */
+/** Mesh handle: disposal + scheme following. */
 export interface MeshHandle {
     /** Stop the engine and remove the canvas. */
     dispose: () => void;
+    /** Repaint for the resolved scheme (light/dark). */
+    setDark: (dark: boolean) => void;
+    /** Repaint for the backdrop type (photo/film vs the fluid board). */
+    setBackdrop: (onWallpaper: boolean) => void;
 }
 /**
  * Mount the interactive mesh into `host` (the ambient scene).
  * @param host - the container the mesh canvas is appended to.
+ * @param dark - resolved scheme at mount (deep-sea highlight on dark).
  * @returns the handle.
  */
-export declare function mountMesh(host: HTMLElement): MeshHandle;
+export declare function mountMesh(host: HTMLElement, dark: boolean): MeshHandle;

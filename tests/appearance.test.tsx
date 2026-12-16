@@ -119,7 +119,6 @@ function state(overrides: Record<string, unknown> = {}) {
     },
     theme: { preset: '', channels: { ink: false, glass: false, fluid: false, glow: false, critters: false, mesh: false }, regions: { sidebar: true, rightbar: true, composer: true, header: true, env: true } },
     library: { images: [], videos: [] },
-    submenuHold: true,
     regions: {
       sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
       rightbar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
@@ -358,12 +357,12 @@ describe('the hover page', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
     expect(screen.queryByRole('switch', { name: zh['aqua.edgeFade'] })).toBeNull()
-    // Three cards: the glow, the press, and the submenu hold. The map is not a
-    // fourth: it only mounts while the press card's toggle is open, so a page that
-    // has never been touched is three cards.
-    expect(screen.getAllByRole('region')).toHaveLength(3)
+    // Two cards: the glow and the press. The map is not a third: it only mounts
+    // while the press card's toggle is open, so a page that has never been
+    // touched is two cards.
+    expect(screen.getAllByRole('region')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: zh['aqua.mapTitle'] }))
-    expect(screen.getAllByRole('region')).toHaveLength(3)
+    expect(screen.getAllByRole('region')).toHaveLength(2)
     expect(screen.getByRole('group')).toBeTruthy()
 
     cleanup()

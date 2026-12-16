@@ -102,3 +102,77 @@ describe('the history timeline joins the glass', () => {
     expect(root!.body).not.toMatch(/overflow:\s*hidden/)
   })
 })
+
+describe('the trajectory and statistics boards inside their card', () => {
+  const BOARD = all.filter(rule => rule.selector.includes('[data-dsh-trajectory]'))
+
+  it('re-points the surface family to translucent washes', () => {
+    // The search box, the timeline track, the table header, the tool pills and
+    // the time-bar trays all read bg-layer-1/2/3, which stay opaque pastel
+    // blues in the token layer. The board scope turns them into washes of the
+    // theme's glass tint.
+    const light = BOARD.filter(rule => !rule.selector.includes('data-ds-dark-theme'))
+    const bodies = light.map(rule => rule.body).join(' ')
+    for (const token of ['bg-base', 'bg-layer-1', 'bg-layer-2', 'bg-layer-3', 'bg-module-platform']) {
+      expect(bodies, token).toContain('--dsw-alias-' + token + ':')
+    }
+    expect(bodies).toMatch(/--dsw-alias-bg-layer-1: color-mix\(in srgb, var\(--dsh-aqua-theme-glass/)
+  })
+
+  it('has a dark counterpart with the pale-ink glass', () => {
+    const dark = BOARD.filter(rule => rule.selector.includes('data-ds-dark-theme'))
+    const bodies = dark.map(rule => rule.body).join(' ')
+    expect(dark.length).toBeGreaterThan(0)
+    expect(bodies).toMatch(/--dsw-alias-bg-layer-1: color-mix\(in srgb, var\(--dsh-aqua-theme-glass, rgb\(226 236 250\)\)/)
+    expect(bodies).toContain('--dsw-alias-bg-layer-3:')
+  })
+
+  it('keeps the statistics header opaque enough to hide rows sliding under it', () => {
+    const header = all.find(rule => rule.selector.includes('[data-dsh-trajectory] thead th') && !rule.selector.includes('data-ds-dark-theme'))
+    expect(header).toBeDefined()
+    expect(header!.body).toMatch(/background:\s*var\(--dsh-aqua-glass-sticky-light\)/)
+    const dark = all.find(rule => rule.selector.includes('[data-dsh-trajectory] thead th') && rule.selector.includes('data-ds-dark-theme'))
+    expect(dark).toBeDefined()
+    expect(dark!.body).toMatch(/--dsh-aqua-glass-sticky-dark/)
+  })
+
+  it('clears the thumbnail tray behind the prompt image preview', () => {
+    // The hover card portals to <body>, so the board's token scope never
+    // reaches it and the fixed-height thumbnail box stayed pale blue around
+    // the contained picture.
+    const thumb = all.find(rule => rule.selector.includes("[data-single] > button") && rule.selector.includes('--dsh-hover-preview-fade'))
+    expect(thumb).toBeDefined()
+    expect(thumb!.body).toMatch(/background:\s*transparent/)
+  })
+
+  it('keeps the failure badge legible after the canvas clears', () => {
+    const pill = all.find(rule => rule.selector.includes('failPill'))
+    expect(pill).toBeDefined()
+    expect(pill!.body).toMatch(/color:\s*var\(--dsw-alias-label-primary-foreground\)/)
+  })
+})
+
+describe('the timeline dock above the composer', () => {
+  const DOCK = all.filter(rule => rule.selector.includes('timeline-dock-bar'))
+
+  it('gives the bar the card ring, corners and shadow', () => {
+    const bar = all.find(rule => rule.selector === '[data-dsh-float] :global(.timeline-dock-bar)')
+    expect(bar).toBeDefined()
+    const body = bar!.body
+    expect(body).toMatch(/border:\s*1px solid/)
+    expect(body).toMatch(/border-radius:\s*24px/)
+    expect(body).toMatch(/box-shadow:/)
+  })
+
+  it('re-points the fill to the card glass', () => {
+    const body = DOCK.filter(rule => rule.selector.includes('::before')).map(rule => rule.body).join(' ')
+    expect(body).toMatch(/var\(--dsh-aqua-glass-card-light\)/)
+    expect(body).toMatch(/backdrop-filter:\s*blur\(/)
+  })
+
+  it('has a dark counterpart', () => {
+    const body = DOCK.filter(rule => rule.selector.includes('data-ds-dark-theme')).map(rule => rule.body).join(' ')
+    expect(body).toMatch(/var\(--dsh-aqua-glass-card-dark\)/)
+    expect(body).toMatch(/border-color:/)
+  })
+})

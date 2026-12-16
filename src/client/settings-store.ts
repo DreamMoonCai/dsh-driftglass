@@ -12,6 +12,7 @@ import { TYPOGRAPHY_DEFAULTS } from './typography.ts'
 import { TEXT_DEFAULTS, type TextSettings } from './text-tuning.ts'
 import { THEME_DEFAULTS, type ThemeSettings } from './theme-preset.ts'
 import { LIBRARY_EMPTY, type MediaLibrary } from './media-library.ts'
+import { PRESS_STILL_DEFAULT } from './press-still.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { AquaScheme, AquaWallpaperSettings, BackdropSource } from './theme-layer.ts'
 
@@ -59,8 +60,10 @@ export interface AquaRowState {
   spotlight: boolean
   /** Hover press-down for the glass panes. */
   press: boolean
-  /** Keep the text crisp while a pane is pressed: the answer every pane follows. */
-  pressSharp: boolean
+  /** Let a resting hover drop the press, and bring it back on the next move. */
+  pressStill: boolean
+  /** How long a hover may rest before the press lets go, ms. */
+  pressStillMs: number
   /** Page edge fade: the 13px frosted strips at the top and bottom. */
   edgeFade: boolean
   /** Per-effect colour / size / density, one set per scheme. */
@@ -75,8 +78,6 @@ export interface AquaRowState {
   fontSizes: Record<FontRole, number>
   /** The ink palettes, the per-region weights and the line rhythm. */
   text: TextSettings
-  /** Hold a hover-opened submenu open when it is clicked. */
-  submenuHold: boolean
   /** The chosen theme preset and which channels it drives. */
   theme: ThemeSettings
   /** The backdrop library, mirrored from the layer. */
@@ -105,7 +106,8 @@ export interface AquaSettingsPayload {
   mesh: boolean
   spotlight: boolean
   press: boolean
-  pressSharp: boolean
+  pressStill: boolean
+  pressStillMs: number
   edgeFade: boolean
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
@@ -118,8 +120,6 @@ export interface AquaSettingsPayload {
   fontSizes: Record<FontRole, number>
   /** The ink palettes, the per-region weights and the line rhythm. */
   text: TextSettings
-  /** Hold a hover-opened submenu open when it is clicked. */
-  submenuHold: boolean
   /** The chosen theme preset and which channels it drives. */
   theme: ThemeSettings
   /** The backdrop library, mirrored from the layer. */
@@ -147,7 +147,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       dark: false,
       preference: 'system',
       background: 'fluid',
-      pressSharp: false,
+      pressStill: false,
+      pressStillMs: PRESS_STILL_DEFAULT,
       wallpapers: { light: { ...EMPTY_WALLPAPERS.light }, dark: { ...EMPTY_WALLPAPERS.dark } },
       whale: true,
       whaleInk: 'scheme',
@@ -163,7 +164,6 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       text: TEXT_DEFAULTS,
       theme: THEME_DEFAULTS,
       library: LIBRARY_EMPTY,
-      submenuHold: true,
       typography: {
         weight: {
           body: { ...TYPOGRAPHY_DEFAULTS.weight.body },
@@ -210,10 +210,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.mesh = next.mesh
         d.spotlight = next.spotlight
         d.press = next.press
-        // The press pane's own switch reads this, and leaving it out of the sync
-        // pinned it at the store's initial value: pressing it moved the layer's
-        // flag and the page kept drawing the old state.
-        d.pressSharp = next.pressSharp
+        d.pressStill = next.pressStill
+        d.pressStillMs = next.pressStillMs
               d.edgeFade = next.edgeFade
         // Without this line the effect still CHANGED — the layer writes the CSS
         // properties itself — but the page never saw the new value, so the pane
@@ -226,7 +224,6 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.text = next.text
         d.theme = next.theme
         d.library = next.library
-        d.submenuHold = next.submenuHold
         d.revision = revision
       },
     },

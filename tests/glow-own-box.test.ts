@@ -14,7 +14,7 @@
  * stylesheet's `inset: 0` follows every reflow for free, so those panes let it.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { ensureGlow, glassIsOwnBox, glowHost, GLOW_ATTR } from '../src/client/spot-core'
+import { ensureGlow, findGlow, glassIsOwnBox, glowHost, GLOW_ATTR } from '../src/client/spot-core'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -51,6 +51,27 @@ describe('which panes own their glow box', () => {
   it('and the glow host for it is the panel, not the card', () => {
     const card = pane('<div data-sidebar-right-panel="fullscreen" data-sidebar-right-open></div>')
     expect(glowHost(card).getAttribute('data-sidebar-right-panel')).toBe('fullscreen')
+  })
+
+  it('moving the glow into a fullscreen panel drops the card-overlay left behind', () => {
+    // The card was hovered while the panel was docked, so its own overlay
+    // exists and stayed lit at the last pointer position. Opening fullscreen
+    // moves the host into the panel; the old overlay has to go, or two glows
+    // show at once — one frozen at the click point, one following the pointer.
+    const card = pane('<div class="tab">x</div>')
+    const docked = ensureGlow(card)
+    expect(docked.parentElement).toBe(card)
+
+    const panel = document.createElement('div')
+    panel.setAttribute('data-sidebar-right-panel', 'fullscreen')
+    panel.setAttribute('data-sidebar-right-open', '')
+    card.append(panel)
+
+    const moved = ensureGlow(card)
+    expect(moved.parentElement).toBe(panel)
+    expect(card.querySelector(':scope > [data-dsh-aqua-glow]')).toBeNull()
+    expect(card.querySelectorAll('[data-dsh-aqua-glow]').length).toBe(1)
+    expect(findGlow(card)).toBe(moved)
   })
 
   it('the same card without a fullscreen panel is', () => {

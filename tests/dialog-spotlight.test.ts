@@ -84,6 +84,20 @@ describe('dialogs join the spotlight panes', () => {
   it('overrides the fill for the dark scheme', () => {
     expect(aquaCss).toContain("[data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop'])::before")
   })
+
+  it('draws the sheet as a card: outline, frost knob and top highlight', () => {
+    // A flat half-opaque fill read as a solid slab. The sheet now takes the
+    // card's language: a hairline ring, a fill that follows the frost knob,
+    // and the specular top line, in both schemes.
+    const element = /\[data-dsh-aqua\] body \[role='dialog'\]:not\(\[class\*='backdrop'\]\) \{([^}]*)\}/.exec(aquaCss)
+    expect(element![1]).toMatch(/border:\s*1px solid rgba\(19, 45, 83, 0\.26\)/)
+    const glass = /\[data-dsh-aqua\] body \[role='dialog'\]:not\(\[class\*='backdrop'\]\)::before \{([^}]*)\}/.exec(aquaCss)
+    expect(glass![1]).toMatch(/--dsh-aqua-frost/)
+    expect(glass![1]).toMatch(/inset 0 1px 0 rgba\(255, 255, 255, 0\.5\)/)
+    const dark = /\[data-dsh-aqua\] body\[data-ds-dark-theme\] \[role='dialog'\]:not\(\[class\*='backdrop'\]\)::before \{([^}]*)\}/.exec(aquaCss)
+    expect(dark![1]).toMatch(/--dsh-aqua-frost/)
+    expect(aquaCss).toMatch(/\[data-dsh-aqua\] body\[data-ds-dark-theme\] \[role='dialog'\]:not\(\[class\*='backdrop'\]\) \{\s*border-color: rgba\(148, 180, 220, 0\.32\)/)
+  })
 })
 
 describe('the image viewer keeps its own backdrop', () => {

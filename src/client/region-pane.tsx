@@ -91,37 +91,6 @@ function CloseIcon(): ReactElement {
 }
 
 /**
- * The press pane's own copy of the hidden "keep the text crisp" switch.
- *
- * The feature is hidden and defaults off, so nothing mounts this card; it stays
- * exported so the switch can be shown again without rebuilding the control.
- */
-export function PressSharpCard(props: AquaPageComponentProps): ReactElement {
-  const { t, useStore, setPressSharp } = props
-  const on = useStore(s => s.pressSharp)
-  return (
-    <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.pressSharp')}>
-      <div className={css.rowHead}>
-        <span className={css.rowText}>
-          <span className={css.sectionTitle}>{t('aqua.pressSharp')}</span>
-          <span className={css.sectionHint}>{t('aqua.pressSharpGlobalHint')}</span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on !== false}
-          aria-label={t('aqua.pressSharp')}
-          className={on === false ? css.switch : `${css.switch} ${css.switchOn}`}
-          onClick={() => { setPressSharp(on === false) }}
-        >
-          <span className={css.switchKnob} />
-        </button>
-      </div>
-    </section>
-  )
-}
-
-/**
  * Render one region's pane.
  * @param props - the page's injected face, the region id and its copy.
  * @returns the pane.

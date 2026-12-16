@@ -86,3 +86,23 @@ export function clampTuning(value: number, min: number, max: number, fallback: n
 export function normaliseColour(value: string): string | null {
   return /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null
 }
+
+/**
+ * The share of its colour the cursor glow keeps at its centre, per scheme.
+ *
+ * A theme's glow colour is a full-strength hex, and mixing it at 100% painted an
+ * opaque disc that read as a lamp on the dark board. The glow is a reflection of
+ * the pointer, so it keeps only part of the colour, and less on the dark board,
+ * where the pane behind it is already near black.
+ */
+export const GLOW_SHARE: Readonly<Record<EffectScheme, number>> = { light: 0.72, dark: 0.42 }
+
+/**
+ * Soften one glow colour for the scheme it paints on.
+ * @param colour - the full-strength glow colour.
+ * @param scheme - which scheme is painting.
+ * @returns a translucent colour the glow gradient can mix at its centre.
+ */
+export function glowInk(colour: string, scheme: EffectScheme): string {
+  return `color-mix(in srgb, ${colour} ${Math.round(GLOW_SHARE[scheme] * 100)}%, transparent)`
+}

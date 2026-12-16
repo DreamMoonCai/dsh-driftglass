@@ -179,3 +179,29 @@ describe('the approval card', () => {
     expect(body).toMatch(/\* 2\)/)
   })
 })
+
+describe('the question and plan review cards', () => {
+  it('takes the glass card recipe instead of the opaque input fill', () => {
+    const body = ruleBody('[data-dsh-float] [data-question-key] > section,')
+    expect(body).toMatch(/background:\s*var\(--dsh-aqua-glass-card-light\)/)
+    expect(body).toMatch(/backdrop-filter:\s*blur\(/)
+    expect(body).toMatch(/border:\s*1px solid rgba\(19, 45, 83, 0\.26\)/)
+    expect(body).not.toMatch(/--dsw-specific-input-major/)
+    expect(flat).toContain('body[data-ds-dark-theme] [data-question-key] > section,')
+  })
+
+  it('covers the plan review card with the same recipe', () => {
+    const at = flat.indexOf('[data-dsh-float] [data-question-key] > section,')
+    const head = flat.slice(at, flat.indexOf('{', at))
+    expect(head).toContain('[data-plan-review-key] > section')
+  })
+
+  it('has a dark counterpart for both cards', () => {
+    const at = flat.indexOf('body[data-ds-dark-theme] [data-question-key] > section,')
+    expect(at).toBeGreaterThan(-1)
+    const head = flat.slice(at, flat.indexOf('{', at))
+    expect(head).toContain('[data-plan-review-key] > section')
+    const body = flat.slice(flat.indexOf('{', at) + 1, flat.indexOf('}', at))
+    expect(body).toMatch(/background:\s*var\(--dsh-aqua-glass-card-dark\)/)
+  })
+})

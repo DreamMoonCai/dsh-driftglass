@@ -132,7 +132,11 @@ describe('a third-party pane inside the workbench card', () => {
         // the io card all mount inside it, and every one of them asks the canvas
         // token to mean "paint this plate". It is a transcript surface, the same
         // class of scope as the diff/read/terminal cards.
-        selector.includes("[data-tool]")
+        selector.includes("[data-tool]") ||
+        selector.includes('[data-inspector-panel]') ||
+        // The trajectory and statistics boards mount on data-conversation-composer-overlay;
+        // the same seam-stamped hook scopes their cleared canvas and surface family.
+        selector.includes('[data-dsh-trajectory]')
       expect(scoped, `unscoped canvas clear: ${selector}`).toBe(true)
       expect(selector).toContain('[data-dsh-float]')
       expect(selector).not.toContain('[data-dsh-compat]')

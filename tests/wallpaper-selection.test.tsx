@@ -153,7 +153,6 @@ function renderBackdrop(
       regions: { sidebar: true, rightbar: true, composer: true, header: true, env: true },
     },
     library,
-    submenuHold: true,
     regions: {
       sidebar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },
       rightbar: { mode: 'global', angle: { light: 1, dark: 1 }, strength: { light: 1, dark: 1 } },

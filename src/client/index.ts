@@ -69,7 +69,8 @@ export function apply(ctx: ClientContext): void {
       mesh: s.mesh,
       spotlight: s.spotlight,
       press: s.press,
-      pressSharp: s.pressSharp,
+      pressStill: s.pressStill,
+      pressStillMs: s.pressStillMs,
       edgeFade: s.edgeFade,
       tuning: s.tuning,
       regions: s.regions,
@@ -78,7 +79,6 @@ export function apply(ctx: ClientContext): void {
       typography: s.typography,
       text: s.text,
       theme: s.theme,
-      submenuHold: s.submenuHold,
       library: layer.getLibrary(),
     }
   }
@@ -208,16 +208,16 @@ export function apply(ctx: ClientContext): void {
         layer.setRegionAngle(id, value, scheme)
         sync()
       },
-      setPressSharp: (value) => {
-        layer.setPressSharp(value)
+      setPressStill: (value) => {
+        layer.setPressStill(value)
+        sync()
+      },
+      setPressStillMs: (value) => {
+        layer.setPressStillMs(value)
         sync()
       },
       setRegionStrength: (id, value, scheme) => {
         layer.setRegionStrength(id, value, scheme)
-        sync()
-      },
-      setRegionSharp: (id, value) => {
-        layer.setRegionSharp(id, value)
         sync()
       },
       setFontSize: (role, px) => {
@@ -284,10 +284,6 @@ export function apply(ctx: ClientContext): void {
       },
       setThemeChannel: (channel, value) => {
         layer.setThemeChannel(channel, value)
-        sync()
-      },
-      setSubmenuHold: (value) => {
-        layer.setSubmenuHold(value)
         sync()
       },
     }

@@ -1,8 +1,7 @@
 /**
  * Aqua client plugin body: the toggleable glassmorphism skin. Owns the durable
  * enable flag (localStorage), applies/retracts the theme layer through
- * {@link AquaLayer}, and registers the master switch and glass controls in
- * the General section's Appearance area (`settings.general.item`).
+ * {@link AquaLayer}, and registers the theme's own page in the left rail.
  * One click on the master switch returns the stock UI (every layer is an
  * effect, disposed on flip).
  */

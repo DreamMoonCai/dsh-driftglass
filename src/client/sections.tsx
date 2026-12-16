@@ -9,7 +9,7 @@
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { FollowButton, Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
-import { CrittersSample, MeshSample, PressSample, SpotlightSample, SubmenuSample, WhaleSample } from './live-samples.tsx'
+import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
 import { drawableKind, MediaThumb } from './media-thumb.tsx'
 import { channelColour, channelOn, hueOf, rotateHue } from './theme-preset.ts'
@@ -17,6 +17,7 @@ import type { ThemeSettings } from './theme-preset.ts'
 import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
+import { glowInk } from './effect-tuning.ts'
 import type { EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
 import { OpenPaneButton } from './side-sheet.tsx'
 import type { AquaPageActions } from './panel-page.tsx'
@@ -388,14 +389,15 @@ function tuningOf(
   // explicit rather than derived from the id — the same map the pane uses.
   const channel = id === 'critters' ? 'critters' : id === 'mesh' ? 'mesh' : id === 'spotlight' ? 'glow' : null
   const themed = theme !== null && channel !== null ? channelColour(theme, channel, scheme) : ''
-  if (themed !== '') return { scale: effect.scale[scheme], density: effect.density[scheme], colour: themed }
+  const soften = (colour: string): string => id === 'spotlight' ? glowInk(colour, scheme) : colour
+  if (themed !== '') return { scale: effect.scale[scheme], density: effect.density[scheme], colour: soften(themed) }
   // 跟随样式 is the built-in look: the sample shows 1x and the theme's own colour,
   // which is what the page renders in that mode.
   if (effect.mode !== 'custom') return { scale: 1, density: 1, colour: null }
   return {
     scale: effect.scale[scheme],
     density: effect.density[scheme],
-    colour: effect.colour[scheme],
+    colour: soften(effect.colour[scheme]),
   }
 }
 
@@ -475,10 +477,9 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
  * @returns the hover page.
  */
 export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
-  const { t, setSpotlight, setPress, setSubmenuHold, pageActions, useStore } = props
+  const { t, setSpotlight, setPress, pageActions, useStore } = props
   const spotlight = useStore(s => s.spotlight)
   const press = useStore(s => s.press)
-  const submenuHold = useStore(s => s.submenuHold)
   const dark = useStore(s => s.dark)
   const tuning = useStore(s => s.tuning)
   const regions = useStore(s => s.regions)
@@ -525,16 +526,6 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
             onPick={pageActions.openRegionPane}
           />
         )}
-      />
-      {/* The sample replays the sequence the switch governs: hover opens, the
-          click does NOT close, the second click does. A still picture cannot show
-          that, and a lone toggle read as an unexplained switch. */}
-      <FeatureCard
-        title={t('aqua.submenuHold')}
-        desc={t('aqua.submenuHoldHint')}
-        on={submenuHold}
-        onChange={setSubmenuHold}
-        sample={<SubmenuSample />}
       />
     </>
   )

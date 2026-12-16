@@ -35,10 +35,10 @@
  * of the toggles.
  */
 import {
-  closestPressable, closestSpot, ensureGlow, glassIsOwnBox, glassLocalRect, GLOW_ATTR, inside, ON_ATTR,
+  closestPressable, closestSpot, ensureGlow, findGlow, glassIsOwnBox, glassLocalRect, inside, ON_ATTR,
   replacedElement, spotElements, startOverlayKeeper, visualRect,
 } from './spot-core.ts'
-import { canZoom, isZoomPinned, pinZoom, unpinAll, unpinZoom, writeZoom, writeZoomNeutral } from './press-zoom.ts'
+import { PRESS_STILL_MS_VAR, PRESS_STILL_VAR } from './press-still.ts'
 
 /** html attribute the layer uses to switch the glow effect (its toggle). */
 export const SPOTLIGHT_ATTRIBUTE = 'data-dsh-aqua-spotlight'
@@ -82,42 +82,10 @@ interface PressTuning {
   angle: number
   /** 0..1.5; 0 turns the press into a glow-only hover. */
   strength: number
-  /** Whether the pane draws at 2x while pressed (the glyph-sharpening press). */
-  sharp: boolean
 }
 
 /** Which region a pane is, stamped next to the spotlight hook. */
 const REGION_ATTR = 'data-dsh-aqua-region'
-
-/**
- * Set on `<html>` for the length of a press whose pane asked for sharp glyphs.
- *
- * The halo lives on the transcript's scroll body, and the scroll body is not inside the
- * panes that get pressed — the composer and the title row are its siblings. So a property
- * written on the pressed pane has no path down to the glyphs, which is why the switch did
- * nothing even after it was wired. The reach has to be the document; what stays per pane
- * is the ANSWER, because each pane's card owns the `sharp` flag and the controller reads
- * that flag when the press starts.
- */
-const SHARP_ATTR = 'data-dsh-aqua-sharp'
-
-/**
- * Write, or drop, the document-level sharp flag.
- *
- * The halo is read through a custom property, and custom properties inherit — so one write
- * on `<html>` reaches the scroller's own `text-shadow` declaration even though the scroller
- * is not a descendant of the pressed pane. That inheritance is the only mechanism that
- * works here, which is why the flag is document-wide while the DECISION stays per pane.
- * @param on - whether the pressed pane keeps its glyphs sharp.
- */
-function applySharp(on: boolean): void {
-  document.documentElement.toggleAttribute(SHARP_ATTR, on)
-}
-
-/** Drop the flag unconditionally — the release paths do not know which pane set it. */
-function clearSharp(): void {
-  document.documentElement.removeAttribute(SHARP_ATTR)
-}
 
 /**
  * Read the press tuning for one pane.
@@ -135,42 +103,22 @@ function pressTuning(spot: HTMLElement): PressTuning {
   const suffix = region === null || region === '' ? '' : `-${region}`
   const angle = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-angle${suffix}`).trim())
   const strength = Number.parseFloat(style.getPropertyValue(`--dsh-aqua-press-strength${suffix}`).trim())
-  const sharp = style.getPropertyValue(`--dsh-aqua-press-sharp${suffix}`).trim()
   return {
     angle: Number.isFinite(angle) ? Math.min(4, Math.max(0, angle)) * (Math.PI / 180) : TILT_MAX,
     strength: Number.isFinite(strength) ? Math.min(1.5, Math.max(0, strength)) : 1,
-    // Absent means off until an explicit 1 turns the hidden 2x press on.
-    sharp: sharp === '1',
   }
 }
 
 /**
- * The angle quantum a press is snapped to, in degrees.
- *
- * Dropping the halo is only half of "keep the text sharp": the other half is how often the
- * layer has to be re-rasterised. A pointer that moves a pixel at a time rewrites the matrix
- * on every frame, and each rewrite re-draws every glyph at a slightly different subpixel
- * offset — which is the shimmer a reader calls soft. Snapping the angle to a tenth of a
- * degree makes the matrix repeat across many frames, so the rasterised glyphs are reused
- * instead of redrawn.
+ * The still-cancel setting, read from `<html>`.
+ * @returns whether the still-cancel timer is on, and how many ms a hover may rest before it fires.
  */
-const TILT_QUANTUM_DEG = 0.1
-
-/**
- * Snap a tilt to the quantum, in radians.
- *
- * The snap only runs while the pane asked for sharp glyphs. A pane that did not is
- * the case the quantum exists FOR: it wants the soft look, and the soft look is what
- * a fresh matrix on every frame produces. Snapping there would hand it the sharp
- * gesture it declined.
- * @param radians - the raw tilt.
- * @param sharp - whether the pane keeps its glyphs sharp.
- * @returns the tilt, snapped to TILT_QUANTUM_DEG when sharp.
- */
-function quantiseTilt(radians: number, sharp: boolean): number {
-  if (!sharp) return radians
-  const step = TILT_QUANTUM_DEG * (Math.PI / 180)
-  return Math.round(radians / step) * step
+function stillTuning(): { on: boolean; ms: number } {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(PRESS_STILL_MS_VAR).trim()
+  const parsed = Number.parseFloat(raw)
+  const ms = Number.isFinite(parsed) ? Math.min(3000, Math.max(100, parsed)) : 800
+  const on = getComputedStyle(document.documentElement).getPropertyValue(PRESS_STILL_VAR).trim() === '1'
+  return { on, ms }
 }
 
 /** Tilt magnitude at the pane edge, radians (≈1° — perceptible but gentle). */
@@ -445,9 +393,37 @@ const glowFade = new WeakMap<HTMLElement, number>()
     settle.delete(spot)
   }
 
+  /**
+   * Pending still-cancel timer: the press lets go after the pointer has rested
+   * on the pane for the configured time, and comes back on the next move.
+   */
+  let stillTimer = 0
+
+  /** Drop a pending still-cancel timer. */
+  const cancelStill = (): void => {
+    if (stillTimer === 0) return
+    clearTimeout(stillTimer)
+    stillTimer = 0
+  }
+
+  /**
+   * Arm the still-cancel timer for the press that is live right now.
+   * @param release - the release this timer runs when the pointer has rested.
+   */
+  const armStill = (release: () => void): void => {
+    cancelStill()
+    const { on, ms } = stillTuning()
+    if (!on) return
+    stillTimer = window.setTimeout(() => {
+      stillTimer = 0
+      release()
+    }, ms)
+  }
+
   /** Ease a pressed pane back to neutral, then drop the inline transform. */
   const easeBack = (spot: HTMLElement): void => {
     if (!tilted.has(spot)) return
+    cancelStill()
     tilted.delete(spot)
     // Two releases can land inside one flight (leave, nudge back over the glass,
     // leave again with a fast hand). The second write would otherwise arm a second
@@ -459,13 +435,8 @@ const glowFade = new WeakMap<HTMLElement, number>()
     // The inline `transition: none` the tracking path wrote has to go first, or the
     // glide would be a snap.
     spot.style.removeProperty('transition')
-    // A zoom-drawn pane glides home through its own scaled-down matrix: writing the
-    // neutral rotation lets the transition settle on the resting box, and the scale
-    // stays in place until the settle timer restores the style and unpins.
-    if (!writeZoomNeutral(spot)) {
-      spot.style.transform =
-        `perspective(${TILT_PERSPECTIVE}px) rotateX(0rad) rotateY(0rad) scale(1)`
-    }
+    spot.style.transform =
+      `perspective(${TILT_PERSPECTIVE}px) rotateX(0rad) rotateY(0rad) scale(1)`
     const id = window.setTimeout(() => {
       settle.delete(spot)
       // The transform is identity by now, so dropping it changes nothing on
@@ -477,17 +448,8 @@ const glowFade = new WeakMap<HTMLElement, number>()
       // one-frame flash past the card's corner). Snapping the removal with the
       // transition disabled is what makes the release atomic.
       spot.style.setProperty('transition', 'none')
-      if (isZoomPinned(spot)) {
-        // A zoom-drawn pane restores every inline style it added (zoom, pinned box,
-        // margins, transform), which drops the transform with it.
-        unpinZoom(spot)
-      } else {
-        spot.style.removeProperty('transform')
-        spot.style.removeProperty('transform-origin')
-      }
-      // The halo comes back with the geometry, in the same frame the transform is
-      // dropped: leaving it off would keep the text drawn without it until the next press.
-      clearSharp()
+      spot.style.removeProperty('transform')
+      spot.style.removeProperty('transform-origin')
       void spot.offsetWidth
       spot.style.removeProperty('transition')
       // Only this pane's guests: a timer can fire while another pane has already
@@ -511,7 +473,7 @@ const GLOW_FADE_MS = 320
   /** Drop every effect this controller wrote onto a pane. */
   const clearSpot = (spot: HTMLElement): void => {
     spot.removeAttribute(ON_ATTR)
-    clearSharp()
+    cancelStill()
     if (current === spot) {
       current = null
       session = null
@@ -536,7 +498,7 @@ const GLOW_FADE_MS = 320
    * @param spot - the pane whose glow is being released.
    */
   const fadeGlow = (spot: HTMLElement): void => {
-    const glow = spot.querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
+    const glow = findGlow(spot)
     if (glow === null) return
     const queued = glowFade.get(glow)
     if (queued !== undefined) clearTimeout(queued)
@@ -610,7 +572,7 @@ const GLOW_FADE_MS = 320
         const halfWidth = Math.max(1, visual.width / 2)
         const need = halfWidth * (Math.sin(base) + SCALE_GROWTH)
         const fit = Math.min(1, TILT_LIFT_BUDGET / Math.max(1, need))
-        const tiltMax = quantiseTilt(base * fit, tuning.sharp)
+        const tiltMax = base * fit
         // Any `position: fixed` guest inside this pane is re-anchored BEFORE the
         // first transform lands, so it never has a frame in which to jump.
         liftFixedGuests(spot)
@@ -630,22 +592,13 @@ const GLOW_FADE_MS = 320
     cancelSettle(spot)
     const rx = tiltMax * -2 * dy
     const ry = tiltMax * 2 * dx
-    if (tuning.sharp && canZoom(spot) && pinZoom(spot)) {
-      // Glyph-sharpening press: the pane is laid out at 2x while pressed, so its text
-      // is rasterised with twice the pixels before the 3D tilt resamples it. The shape,
-      // position and tilt are the plain whole-pane tilt's.
-      writeZoom(spot, rx, ry)
-    } else {
-      // Rotate about the visible glass center (spot-local, untransformed).
-      spot.style.transformOrigin =
-        `${local.left + local.width / 2}px ${local.top + local.height / 2}px`
-      spot.style.transform =
-        `perspective(${TILT_PERSPECTIVE}px) rotateX(${rx}rad) rotateY(${ry}rad) scale(${1 + SCALE_GROWTH * fit})`
-    }
-        // Same lifetime as the transform: the halo is dropped only while the glyphs are
-        // being re-rasterised under a rotation.
-        applySharp(tuning.sharp)
+    // Rotate about the visible glass center (spot-local, untransformed).
+    spot.style.transformOrigin =
+      `${local.left + local.width / 2}px ${local.top + local.height / 2}px`
+    spot.style.transform =
+      `perspective(${TILT_PERSPECTIVE}px) rotateX(${rx}rad) rotateY(${ry}rad) scale(${1 + SCALE_GROWTH * fit})`
         tilted.add(spot)
+        armStill(() => { if (current === spot) easeBack(spot) })
       } else if (tilted.has(spot)) {
         // Tilt toggled off mid-hover (or a guarded pane): release only
         // transforms this controller wrote.
@@ -721,6 +674,7 @@ const GLOW_FADE_MS = 320
     popup.style.transform =
       `perspective(${TILT_PERSPECTIVE}px) rotateX(${tiltMax * -2 * dy}rad) rotateY(${tiltMax * 2 * dx}rad) scale(${1 + SCALE_GROWTH * fit})`
     tilted.add(popup)
+    armStill(() => { if (currentPopup === popup) endPress(popup) })
     // Same handshake as the panes: a glide still in flight would otherwise have
     // its timer drop the transform this frame just wrote.
     const glide = popupSettle.get(popup)
@@ -786,6 +740,8 @@ const GLOW_FADE_MS = 320
 
   const onMove = (event: PointerEvent): void => {
     if (!hoverGated()) return
+    // A real move is what brings a still-cancelled press back.
+    cancelStill()
     const popup = closestPressable(event.target)
     if (popup !== null) {
       press(event, popup)
@@ -843,7 +799,7 @@ const GLOW_FADE_MS = 320
       settle.delete(spot)
     }
     // …and a pending glow fade: the pane is being lit again.
-    const glowNode = spot.querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
+    const glowNode = findGlow(spot)
     if (glowNode !== null) {
       const pendingFade = glowFade.get(glowNode)
       if (pendingFade !== undefined) {
@@ -936,7 +892,6 @@ const GLOW_FADE_MS = 320
       }
       tilted.delete(spot)
       spot.style.setProperty('transition', 'none')
-      if (isZoomPinned(spot)) unpinZoom(spot)
       spot.style.removeProperty('transform')
       spot.style.removeProperty('transform-origin')
       void spot.offsetWidth
@@ -998,12 +953,12 @@ const GLOW_FADE_MS = 320
       currentPopup.style.removeProperty('transform-origin')
       currentPopup = null
     }
+    cancelStill()
     for (const id of settle.values()) clearTimeout(id)
     settle.clear()
     // A popup timer left armed would touch a node the theme no longer owns.
     for (const id of popupSettle.values()) clearTimeout(id)
     popupSettle.clear()
-    unpinAll()
     for (const spot of spotElements()) {
       spot.removeAttribute(ON_ATTR)
       if (tilted.has(spot)) {

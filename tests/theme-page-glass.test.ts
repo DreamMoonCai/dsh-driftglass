@@ -468,6 +468,19 @@ describe('the edge follows the theme', () => {
     expect(css.slice(0, gate)).toContain('rgba(148, 180, 220, 0.32)')
   })
 
+  it('outlines the settings sheet and the cards inside it in the theme edge', () => {
+    const aquaCss = readFileSync(resolve(process.cwd(), 'src/client/aqua.module.css'), 'utf8')
+    const gate = aquaCss.indexOf('@supports (color: color-mix(in srgb, red, blue))')
+    const gated = aquaCss.slice(gate)
+    // The sheet root: its 26% / 32% hairline and the Appearance cube's ring.
+    expect(gated).toContain("[data-dsh-aqua] body [role='dialog']:not([class*='backdrop']) {\n    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 26%")
+    expect(gated).toContain("--dsw-alias-appearance-selected-border: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 22%, transparent)")
+    expect(gated).toContain("--dsw-alias-appearance-selected-border: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 26%, transparent)")
+    // The cards inside the sheet keep their literal border as the fallback and get the edge here.
+    expect(gated).toContain('border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 12%, transparent)')
+    expect(gated).toContain('border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 18%, transparent)')
+  })
+
   it('moves the dark card fills with the glass tint', () => {
     // `rgb(22 33 48)` and its neighbours were the dark board's own plate colour.
     expect(bodyOf(':global(body[data-ds-dark-theme]) .paneCard'))

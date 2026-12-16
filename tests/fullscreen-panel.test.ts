@@ -295,6 +295,23 @@ describe('the document never scrolls sideways', () => {
     expect(body).not.toMatch(/(^|[\s;])inset\s*:/)
   })
 
+  it('draws the full card ring, and clears the kit hairline inside it', () => {
+    // The panel used to carry no border of its own, so the card had a fill but
+    // no outline; the kit left hairline sat inside the rounded corner and broke it.
+    const body = cardBody()
+    expect(body).toMatch(/border:\s*1px solid/)
+    const dark = all
+      .filter(rule => rule.selector.includes("[data-sidebar-right-panel='fullscreen']") && rule.selector.includes('data-ds-dark-theme'))
+      .map(rule => rule.body)
+      .join(' ')
+    expect(dark).toMatch(/border-color:/)
+    const hairline = all
+      .filter(rule => rule.selector.includes("[data-sidebar-right-panel='fullscreen']") && /border-left:\s*0/.test(rule.body))
+      .map(rule => rule.selector)
+      .join(' ')
+    expect(hairline).toContain("[data-dockkit-host='dock'][data-dockkit-column='0']")
+  })
+
   it('sizes itself 24px short of the window, not 1px over it', () => {
     // `calc(100vw + 1px)` is the host's hairline guard and is what overflowed.
     // The card takes the margin out of that same expression, so it cannot

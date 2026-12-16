@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  EFFECT_DEFAULTS, EFFECT_IDS, clampTuning, normaliseColour,
+  EFFECT_DEFAULTS, EFFECT_IDS, GLOW_SHARE, clampTuning, glowInk, normaliseColour,
 } from '../src/client/effect-tuning.ts'
 
 const pane = readFileSync(resolve(process.cwd(), 'src/client/effect-pane.tsx'), 'utf8')
@@ -53,6 +53,31 @@ describe('the tuning values', () => {
     expect(normaliseColour('aabbcc')).toBeNull()
     expect(normaliseColour('#abc')).toBeNull()
     expect(normaliseColour('red')).toBeNull()
+  })
+
+  it('keeps only part of the glow colour, less on the dark board', () => {
+    expect(GLOW_SHARE.dark).toBeLessThan(GLOW_SHARE.light)
+    expect(glowInk('#fb923c', 'light')).toBe('color-mix(in srgb, #fb923c 72%, transparent)')
+    expect(glowInk('#fb923c', 'dark')).toBe('color-mix(in srgb, #fb923c 42%, transparent)')
+  })
+})
+
+describe('the glow follows the scheme it lands on', () => {
+  it('softens the colour the layer writes, both themed and hand-picked', () => {
+    expect(layer).toContain("glowInk(channelColour(this.settings.theme, 'glow', scheme), scheme)")
+    expect(layer).toContain('glowInk(spotlight.colour[scheme], scheme)')
+  })
+
+  it('re-runs the effect writer when the Appearance switch flips', () => {
+    // A boot that settled on the other scheme left --dsh-aqua-glow-color on the
+    // first scheme's pale light colour, which read as plain white on the dark board.
+    const handler = layer.slice(layer.indexOf("this.ctx.on('theme/change'"))
+    expect(handler.slice(0, 900)).toContain('this.applyEffectTuning()')
+  })
+
+  it('softens the preview colour too, so the sample matches the page', () => {
+    expect(sections).toContain('glowInk(colour, scheme)')
+    expect(pane).toContain('glowInk(raw.colour, scheme)')
   })
 })
 
@@ -244,8 +269,8 @@ describe('the press is tuned per pane of the window', () => {
   it('resolves the three sources when it writes the properties', () => {
     // Resolved in the layer, not the controller: the controller should not have to
     // know what a mode is, only which triple applies to the pane it is pressing.
-    expect(layer).toContain("if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme], sharp }")
-    expect(layer).toContain("if (region.mode === 'preset') return { angle: 1, strength: 1, sharp }")
+    expect(layer).toContain("if (region.mode === 'custom') return { angle: region.angle[scheme], strength: region.strength[scheme] }")
+    expect(layer).toContain("if (region.mode === 'preset') return { angle: 1, strength: 1 }")
   })
 
   it('shows knobs only where they have numbers to move', () => {
@@ -273,7 +298,7 @@ describe('every pane of the map can be switched off on its own', () => {
   it('writes a zero tip instead of a second flag', () => {
     // One number the controller already reads, so the switch and the gesture cannot
     // disagree about whether a pane is pressed.
-    expect(layer).toContain('if (region.enabled === false) return { angle: 0, strength: 0, sharp: globalSharp }')
+    expect(layer).toContain('if (region.enabled === false) return { angle: 0, strength: 0 }')
   })
 
   it('keeps the pane on the map, hatched', () => {
@@ -294,35 +319,38 @@ describe('every pane of the map can be switched off on its own', () => {
     const shape = regions.slice(regions.indexOf('export interface RegionTuning'), regions.indexOf('/** The shipped values'))
     // Fields, not prose: the doc-comment explains that the glow is left alone.
     const fields = [...shape.matchAll(/^  (\w+):/gm)].map(match => match[1])
-    // `sharp` is here and the document-wide switch is NOT: the glyph answer follows the
-    // same three sources as the angle, so a rail that reads well sharp and a slab that
-    // reads well soft can both be expressed. The press pane's switch is the `global`
-    // source of it, which is why it is still one control rather than seven.
-    expect(fields).toEqual(['enabled', 'mode', 'angle', 'strength', 'sharp'])
+    expect(fields).toEqual(['enabled', 'mode', 'angle', 'strength'])
   })
 })
 
-describe('the 2x glyph press is hidden and off by default', () => {
-  it('mounts no switch for it on the press pane or in a region sheet', () => {
-    const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
-    expect(page).not.toContain('PressSharpCard')
-    expect(page).not.toContain('extra={<PressSharp')
-    const pane = readFileSync(resolve(process.cwd(), 'src/client/region-pane.tsx'), 'utf8')
-    expect(pane).not.toContain('RegionSharpRow')
+describe('the still-cancel press lets go when the pointer rests', () => {
+  it('writes the switch and the rest time onto <html>', () => {
+    expect(layer).toContain("style.setProperty(PRESS_STILL_VAR, this.settings.pressStill ? '1' : '0')")
+    expect(layer).toContain('style.setProperty(PRESS_STILL_MS_VAR, String(this.settings.pressStillMs))')
   })
 
-  it('resolves every source to off', () => {
-    expect(layer).toContain('const globalSharp = false')
-    expect(layer).toContain('const sharp = false')
-    expect(layer).toContain("style.setProperty('--dsh-aqua-press-sharp', globalSharp ? '1' : '0')")
-    const regions = readFileSync(resolve(process.cwd(), 'src/client/region-tuning.ts'), 'utf8')
-    expect(regions).toContain('sharp: false')
-    expect(regions).not.toContain('sharp: true')
-    expect(regions).toContain('sharp: false,')
-    const store = readFileSync(resolve(process.cwd(), 'src/client/settings-store.ts'), 'utf8')
-    expect(store).toContain('pressSharp: false,')
+  it('reads both back in the controller and arms a timer per press write', () => {
     const spotlight = readFileSync(resolve(process.cwd(), 'src/client/spotlight.ts'), 'utf8')
-    expect(spotlight).toContain("sharp: sharp === '1'")
+    expect(spotlight).toContain('function stillTuning()')
+    expect(spotlight).toContain('PRESS_STILL_MS_VAR')
+    expect(spotlight).toContain('armStill(() => { if (current === spot) easeBack(spot) })')
+  })
+
+  it('ships off, with the rest time stored beside the flag', () => {
+    const store = readFileSync(resolve(process.cwd(), 'src/client/settings-store.ts'), 'utf8')
+    expect(store).toContain('pressStill: false,')
+    const still = readFileSync(resolve(process.cwd(), 'src/client/press-still.ts'), 'utf8')
+    expect(still).toContain('export const PRESS_STILL_RANGE = { min: 100, max: 3000, step: 50, unit: \'ms\' }')
+    expect(still).toContain('export const PRESS_STILL_DEFAULT = 800')
+  })
+
+  it('mounts one card on the press pane, outside the 自定义 gate', () => {
+    const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
+    expect(page).toContain('<PressStillCard')
+    expect(page).toContain('setPressStill(!on)')
+    const pane = readFileSync(resolve(process.cwd(), 'src/client/effect-pane.tsx'), 'utf8')
+    expect(pane).toContain('{extra}')
+    expect(pane).not.toContain("tuning.mode === 'custom' && extra")
   })
 })
 

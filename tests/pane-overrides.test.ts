@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { INK_ROLE_IDS, PANE_LAYER, paneScaleProperty } from '../src/client/ink-tree.ts'
-import { ROLE_ATTRIBUTE, roleOf } from '../src/client/role-stamper.ts'
+import { ROLE_ATTRIBUTE, isStampableInk, roleOf } from '../src/client/role-stamper.ts'
 
 const css = readFileSync(resolve(__dirname, '../src/client/aqua.module.css'), 'utf8')
 const flat = css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -95,6 +95,18 @@ describe('the stamper writes the answers where they win', () => {
     // The green wash came from matching any class with the `tertiary` stem. A role is
     // now decided per element, so a class name cannot paint another role's text.
     expect(roleOf('SPAN', ['x_tertiaryNote'])).not.toBe('heading')
+  })
+
+  it('leaves semantic host colours alone (success green, error red, warning amber)', () => {
+    const family = new Set(['234,242,252', '175,195,220'])
+    expect(isStampableInk('rgb(234, 242, 252)', family)).toBe(true)
+    expect(isStampableInk('rgba(234, 242, 252, 0.5)', family)).toBe(true)
+    expect(isStampableInk('rgb(34, 150, 80)', family)).toBe(false)
+    expect(isStampableInk('rgb(220, 60, 60)', family)).toBe(false)
+    expect(stamper).toContain("keep('color', semantic.has(el) ? '' : values.ink)")
+    expect(stamper).toContain('semantic.add(el)')
+    expect(stamper).toContain('--dsw-alias-label-primary')
+    expect(stamper).toContain('--dsw-alias-label-secondary')
   })
 
   it('reads the pane an element sits in, so a nested card cannot borrow its host', () => {

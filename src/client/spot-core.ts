@@ -218,6 +218,31 @@ export function glassLocalRect(spot: HTMLElement): { left: number; top: number; 
   return { left, top, width: right - left, height: bottom - top }
 }
 
+/**
+ * The pane's current glow overlay — the direct child of whichever host
+ * `glowHost` picks right now.
+ *
+ * The host moves when the workbench card enters or leaves fullscreen, so this
+ * is the only correct lookup: a `spot > [data-dsh-aqua-glow]` query finds the
+ * card's old overlay after the move (lit forever at the click point) while the
+ * panel's new one follows the pointer.
+ */
+export function findGlow(spot: HTMLElement): HTMLElement | null {
+  return glowHost(spot).querySelector<HTMLElement>(`:scope > [${GLOW_ATTR}]`)
+}
+
+/** Drop glow overlays that sit on the host this pane no longer uses. */
+function dropStaleGlows(spot: HTMLElement, keep: HTMLElement | null): void {
+  const hosts = [spot]
+  const panel = spot.querySelector<HTMLElement>(FULLSCREEN_PANEL)
+  if (panel !== null) hosts.push(panel)
+  for (const host of hosts) {
+    for (const child of Array.from(host.children)) {
+      if (child !== keep && child.hasAttribute(GLOW_ATTR)) child.remove()
+    }
+  }
+}
+
 /** Ensure the pane carries exactly one glow overlay div. */
 export function ensureGlow(spot: HTMLElement): HTMLElement {
   const host = glowHost(spot)
@@ -228,6 +253,7 @@ export function ensureGlow(spot: HTMLElement): HTMLElement {
     glow.setAttribute('aria-hidden', 'true')
     host.appendChild(glow)
   }
+  dropStaleGlows(spot, glow)
   // A pane that IS its own glass never gets an inline box: `inset: 0` in the
   // stylesheet follows the pane through every reflow, while a number measured
   // once can go stale and strand the radially brightest part of the fill off the

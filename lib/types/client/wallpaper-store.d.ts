@@ -18,6 +18,20 @@ declare global {
 }
 /** Store a blob and return its `idb:<id>` marker ('' on failure → caller
  *  falls back to the data-URL path). */
+/**
+ * Store any media blob under a caller-chosen id.
+ *
+ * The library needs a stable id it can put in a marker, rather than a generated one
+ * it would have to remember: `lib:<id>` is the marker, this is the byte store.
+ * @param id - the entry id.
+ * @param blob - the picture or film.
+ * @returns true when it was written.
+ */
+export declare function putMediaBlob(id: string, blob: Blob): Promise<boolean>;
+/** Read one library entry's bytes (null when absent). */
+export declare function loadMediaBlob(id: string): Promise<Blob | null>;
+/** Drop one library entry's bytes (ignores failures). */
+export declare function deleteMediaBlob(id: string): Promise<void>;
 export declare function saveVideoBlob(blob: Blob): Promise<string>;
 /** Load a stored blob by id (null when absent). */
 export declare function loadVideoBlob(id: string): Promise<Blob | null>;

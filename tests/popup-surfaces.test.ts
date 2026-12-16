@@ -246,6 +246,22 @@ describe('the scroll-to-bottom pill', () => {
   })
 })
 
+describe('the inspector launcher pill', () => {
+  it('keys off the button class stem and the menu hook, not the hash', () => {
+    expect(flat).toContain("[data-dsh-float] button[class*='launcher'][aria-haspopup='menu'] {")
+    expect(flat).toContain("[data-dsh-float] body[data-ds-dark-theme] button[class*='launcher'][aria-haspopup='menu']")
+  })
+
+  it('takes the sheet material instead of the opaque floating fill', () => {
+    const at = flat.indexOf("[data-dsh-float] button[class*='launcher'][aria-haspopup='menu'] {")
+    const body = flat.slice(flat.indexOf('{', at), flat.indexOf('}', at))
+    expect(body).toMatch(/background:\s*color-mix\(/)
+    expect(body).toMatch(/backdrop-filter:/)
+    expect(body).toMatch(/inset 0 1px 0/)
+    expect(body).not.toMatch(/(^|[\s;])width\s*:/)
+  })
+})
+
 describe('the composer\'s two round controls', () => {
   it('lifts the "+" above the host hover fill', () => {
     // The host writes `.add:hover:not(:disabled)` at (0,3,0). The old rule was

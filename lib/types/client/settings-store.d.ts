@@ -1,34 +1,41 @@
-/**
- * Aqua row slot store: a mirror of the layer's state (enable flag plus the
- * knobs and the backdrop source). The plugin's apply-world change listener is
- * the only writer; the row component reads via props.useStore.
- */
+import type { EffectId, EffectTuning } from './effect-tuning.ts';
+import type { PressRegion, RegionTuning } from './region-tuning.ts';
+import type { FontRole, TypographyTuning } from './typography.ts';
+import { type TextSettings } from './text-tuning.ts';
+import { type ThemeSettings } from './theme-preset.ts';
+import { type MediaLibrary } from './media-library.ts';
 import { type EngineStoreHandle } from '@deepseek-ai/dsh-client-store';
-import type { AquaScheme, AquaWallpaperSettings } from './theme-layer.ts';
+import type { AquaScheme, AquaWallpaperSettings, BackdropSource } from './theme-layer.ts';
 /** Store state mirrored from the Aqua settings scope. */
 export interface AquaRowState {
     /** Persisted layer enable flag. */
     enabled: boolean;
-    /** Rendering mode: mica or stock layout with generic glass. */
-    mode: 'mica' | 'compat';
     /** Glass blur radius, px. */
     blur: number;
     /** Glass frost amount, 0-100. */
     frost: number;
-    /** Fluid hue, degrees (0-360, continuous). */
-    fluidHue: number;
-    /** Fluid depth, 0-100 (continuous). */
-    fluidDepth: number;
-    /** Background brightness, 0-100. */
-    bgBrightness: number;
-    /** Resolved palette is dark (brightness knob = darkening half). */
+    /** Fluid hue, degrees (0-360), one value per scheme. */
+    fluidHue: Record<AquaScheme, number>;
+    /** Fluid depth, 0-100, one value per scheme. */
+    fluidDepth: Record<AquaScheme, number>;
+    /** Background brightness, one value per scheme. */
+    bgBrightness: Record<AquaScheme, number>;
+    /** Resolved palette is dark (decides which brightness slot paints). */
     dark: boolean;
+    /** DSH's own appearance preference, the same state Settings → Appearance owns. */
+    preference: 'light' | 'dark' | 'system';
     /** Backdrop source: fluid board or custom wallpaper. */
-    background: 'fluid' | 'wallpaper';
+    background: BackdropSource;
     /** Per-scheme wallpaper slots; the active scheme decides which one paints. */
     wallpapers: Record<AquaScheme, AquaWallpaperSettings>;
     /** Particle whale in the chat area center. */
     whale: boolean;
+    /** Whale ink mode: follow the scheme, or the two colours below. */
+    whaleInk: 'scheme' | 'custom';
+    /** Custom whale ink on the light board. */
+    whaleInkLight: string;
+    /** Custom whale ink on the dark board. */
+    whaleInkDark: string;
     /** Ambient marine life (fish / bubbles / plankton). */
     critters: boolean;
     /** Interactive mesh (the site's dot-grid with pointer repel). */
@@ -37,33 +44,76 @@ export interface AquaRowState {
     spotlight: boolean;
     /** Hover press-down for the glass panes. */
     press: boolean;
+    /** Let a resting hover drop the press, and bring it back on the next move. */
+    pressStill: boolean;
+    /** How long a hover may rest before the press lets go, ms. */
+    pressStillMs: number;
+    /** Page edge fade: the 13px frosted strips at the top and bottom. */
+    edgeFade: boolean;
+    /** Per-effect colour / size / density, one set per scheme. */
+    tuning: Record<EffectId, EffectTuning>;
+    /** Per-region hover press. */
+    regions: Record<PressRegion, RegionTuning>;
+    /** Font family pick per role. */
+    fonts: Record<FontRole, string>;
+    /** Weights and the explanatory-text channel. */
+    typography: TypographyTuning;
+    /** The host's live font sizes, role by role; it owns these. */
+    fontSizes: Record<FontRole, number>;
+    /** The ink palettes, the per-region weights and the line rhythm. */
+    text: TextSettings;
+    /** The chosen theme preset and which channels it drives. */
+    theme: ThemeSettings;
+    /** The backdrop library, mirrored from the layer. */
+    library: MediaLibrary;
     /** Monotonic revision; -1 until first sync so revision 0 lands as a change. */
     revision: number;
 }
-/** The full payload the layer pushes into the row store on every change. */
+/** The full payload the layer pushes into the page store on every change. */
 export interface AquaSettingsPayload {
     enabled: boolean;
-    mode: 'mica' | 'compat';
     blur: number;
     frost: number;
-    fluidHue: number;
-    fluidDepth: number;
-    bgBrightness: number;
+    fluidHue: Record<AquaScheme, number>;
+    fluidDepth: Record<AquaScheme, number>;
+    bgBrightness: Record<AquaScheme, number>;
     dark: boolean;
-    background: 'fluid' | 'wallpaper';
+    preference: 'light' | 'dark' | 'system';
+    background: BackdropSource;
     wallpapers: Record<AquaScheme, AquaWallpaperSettings>;
     whale: boolean;
+    whaleInk: 'scheme' | 'custom';
+    whaleInkLight: string;
+    whaleInkDark: string;
     critters: boolean;
     mesh: boolean;
     spotlight: boolean;
     press: boolean;
+    pressStill: boolean;
+    pressStillMs: number;
+    edgeFade: boolean;
+    tuning: Record<EffectId, EffectTuning>;
+    /** Per-region hover press. */
+    regions: Record<PressRegion, RegionTuning>;
+    /** Font family pick per role. */
+    fonts: Record<FontRole, string>;
+    /** Weights and the explanatory-text channel. */
+    typography: TypographyTuning;
+    /** The host's live font sizes, role by role; it owns these. */
+    fontSizes: Record<FontRole, number>;
+    /** The ink palettes, the per-region weights and the line rhythm. */
+    text: TextSettings;
+    /** The chosen theme preset and which channels it drives. */
+    theme: ThemeSettings;
+    /** The backdrop library, mirrored from the layer. */
+    library: MediaLibrary;
 }
 /** Declared action shape giving the exported factory a stable return type. */
 type AquaRowActions = {
     sync: (draft: AquaRowState, next: AquaSettingsPayload, revision: number) => void;
 };
 /**
- * Declares the Aqua row state and write surface.
+ * Declares the Aqua page state and write surface.
  * @returns the store handle.
  */
 export declare function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowActions>;

@@ -96,7 +96,14 @@ describe('the two variables a third-party pane reaches for', () => {
         // the io card all mount inside it, and every one of them asks the canvas
         // token to mean "paint this plate". It is a transcript surface, the same
         // class of scope as the diff/read/terminal cards.
-        rule.selector.includes("[data-tool]")
+        rule.selector.includes("[data-tool]") ||
+        // The built-in inspector's bottom panel: a glass card built by this
+        // sheet, and its DevTools/slot-tree tabs ask the canvas token to paint
+        // the card they sit on.
+        rule.selector.includes('[data-inspector-panel]') ||
+        // The trajectory and statistics boards mount on data-conversation-composer-overlay;
+        // that seam-stamped hook scopes their cleared canvas and surface family.
+        rule.selector.includes('[data-dsh-trajectory]')
       if (scoped) continue
       expect(rule.body).not.toMatch(/--dsw-alias-bg-base:\s*transparent/)
     }

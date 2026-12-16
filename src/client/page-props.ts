@@ -52,8 +52,10 @@ export interface AquaPageInjected {
   setSpotlight: (value: boolean) => void
   /** Set the hover-press flag. */
   setPress: (value: boolean) => void
-  /** Keep the text crisp while a pane is pressed — the answer panes follow. */
-  setPressSharp: (value: boolean) => void
+  /** Let a resting hover drop the press, and bring it back on the next move. */
+  setPressStill: (value: boolean) => void
+  /** How long a hover may rest before the press lets go, ms. */
+  setPressStillMs: (value: number) => void
   /** Set the page edge-fade flag. */
   setEdgeFade: (value: boolean) => void
   /** Set a scheme's wallpaper blur radius, px. */
@@ -88,8 +90,6 @@ export interface AquaPageInjected {
   setHintOpacity: (value: number, scheme: EffectScheme) => void
   /** Set one region's own strength, per scheme. */
   setRegionStrength: (id: PressRegion, value: number, scheme: EffectScheme) => void
-  /** Set one region's own answer for "keep the glyphs sharp while pressed". */
-  setRegionSharp: (id: PressRegion, value: boolean) => void
   /** Set one region's weight column (0 follows the global pair). */
   setRegionWeight: (id: InkRegion, column: Exclude<keyof RegionWeight, 'ink'>, value: number) => void
   /** Choose where one role of one pane takes its ink. */
@@ -137,8 +137,6 @@ export interface AquaPageInjected {
   setLineHeight: (value: number) => void
   /** Give the small copy its own family ('' follows the body). */
   setHintFamily: (value: string) => void
-  /** Hold a hover-opened submenu open when it is clicked. */
-  setSubmenuHold: (value: boolean) => void
 }
 
 /** Full component props: runtime share + store share + locale seat + injected face. */

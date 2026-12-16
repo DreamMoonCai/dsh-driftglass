@@ -71,6 +71,73 @@ let table: RoleTable = {}
 const originals = new WeakMap<HTMLElement, Partial<Record<'color' | 'font-family' | 'font-size' | 'font-weight' | 'line-height', string>>>()
 
 /**
+ * Elements whose host colour is NOT the neutral label ink: green "added"
+ * lines, red errors, orange warnings, coloured links and the like. The skin
+ * rewrites the label tokens and stamps role ink inline, which used to repaint
+ * every one of those semantic colours into the theme's body ink. They are
+ * recorded once (on the first pass, before any inline write) and from then
+ * on their colour is left to the host rule.
+ */
+const semantic = new WeakSet<HTMLElement>()
+
+/**
+ * Host tokens whose computed colours belong to the neutral text family the
+ * skin owns. Anything else an element computes to is a semantic colour.
+ */
+const INK_FAMILY_TOKENS: readonly string[] = [
+  '--dsw-alias-label-primary',
+  '--dsw-alias-label-primary-bluish',
+  '--dsw-alias-label-primary-dimmed',
+  '--dsw-alias-label-secondary',
+  '--dsw-alias-label-tertiary',
+  '--dsw-alias-label-caption',
+  '--dsw-alias-label-placeholder',
+  '--dsw-alias-label-disabled',
+]
+
+/**
+ * Resolve the computed colour of every token in {@link INK_FAMILY_TOKENS} on
+ * the live page. A hidden probe is appended to body, one colour property at a
+ * time, so the values come from the same cascade the elements use.
+ */
+/** The rgb triplet of a computed colour, ignoring its alpha. */
+function rgbKey(colour: string): string {
+  const match = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(colour)
+  return match === null ? colour : `${match[1]},${match[2]},${match[3]}`
+}
+
+function inkFamilyColours(): Set<string> {
+  const set = new Set<string>()
+  if (document.body === null) return set
+  const probe = document.createElement('span')
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none'
+  probe.textContent = '.'
+  document.body.appendChild(probe)
+  try {
+    for (const token of INK_FAMILY_TOKENS) {
+      probe.style.color = `var(${token})`
+      const value = getComputedStyle(probe).color
+      if (value !== '') set.add(rgbKey(value))
+    }
+    probe.style.color = ''
+  } finally {
+    probe.remove()
+  }
+  return set
+}
+
+/**
+ * Whether an element's computed host colour belongs to the neutral text family
+ * the skin may repaint. Anything outside it is a semantic colour and stays.
+ * @param colour - the computed colour before the skin wrote anything.
+ * @param family - the colours the ink-family tokens resolve to on the page.
+ * @returns true when the skin may stamp its role ink over it.
+ */
+export function isStampableInk(colour: string, family: ReadonlySet<string>): boolean {
+  return colour === '' || family.has(rgbKey(colour))
+}
+
+/**
  * Class-name stems that mean "this element is a heading".
  *
  * Matched case-sensitively against the element's class list, because the host's module
@@ -217,12 +284,16 @@ function paneOf(el: Element): string {
  * moves the host's font setting, which remounts the tree.
  * @param el - the element to stamp.
  */
-function stampElement(el: HTMLElement): void {
+function stampElement(el: HTMLElement, family: ReadonlySet<string>): void {
   const role = roleOf(el.tagName, Array.from(el.classList))
   if (el.getAttribute(ROLE_ATTRIBUTE) !== role) el.setAttribute(ROLE_ATTRIBUTE, role)
 
   const first = el.style.getPropertyValue(OWN_SIZE) === ''
   if (first) {
+    // Before the skin paints anything: a colour outside the label family is the
+    // host's semantic ink (success green, error red, warning amber…) and is left alone.
+    const before = getComputedStyle(el).color
+    if (!isStampableInk(before, family)) semantic.add(el)
     // Remember what the host had inline before we overwrite anything, so turning the
     // skin off can hand the element back exactly as it was.
     originals.set(el, {
@@ -257,7 +328,8 @@ function stampElement(el: HTMLElement): void {
       else el.style.setProperty(prop, original)
     } else el.style.setProperty(prop, value)
   }
-  keep('color', values.ink)
+  // A semantic colour keeps the host rule (and any inline colour the host wrote).
+  keep('color', semantic.has(el) ? '' : values.ink)
   keep('font-family', values.family)
 
   // Size and weight: own + delta, so a centred row is pixel-identical to the stock page
@@ -276,8 +348,9 @@ function stampElement(el: HTMLElement): void {
 
 /** Walk the document and stamp every carrier. */
 function stampAll(): void {
+  const family = inkFamilyColours()
   for (const el of document.body.querySelectorAll('*')) {
-    if (eligible(el)) stampElement(el)
+    if (eligible(el)) stampElement(el, family)
   }
 }
 
