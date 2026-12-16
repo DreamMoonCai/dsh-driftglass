@@ -1,1051 +1,364 @@
 # Changelog
 
 ## v1.7.0
-- **Since the last marketplace upload (v1.6.4)**: new text page with per-role faces, sizes, weights, strengths and line rhythm; code and terminal ink scopes; DSH 0.3.0 adaptation; the per-pane press map (angle / strength / on-off, grouped under 自定义); the theme page rebuilt into four pages with live effect samples, wallpaper library and per-scheme brightness; the whale, critters, mesh and glow panes; whitespace and scrollbar polish; and a sweep that brings the remaining plugin surfaces (market, cost sheet, ticket assistant, forge review, recovery card) onto the glass. The full itemised list is below.
-- **Hide "Keep text sharp while pressed" and default it off.** The 2x zoom-drawn press (`press-zoom.ts`) stays in the build but its switch is no longer shown on the press pane or in any region's 自定义 sheet, and every source (global, preset, region, stored settings, absent property) resolves to off. The whole-pane 3D tilt with the glyph halo stays the default press.
-- Adapt to DSH 0.3.0: give the new `[data-drop-zone]` drop card the glass recipe, and clear the opaque fills the preview's CodeMirror gutters and find bar paint inside the glass card. Every existing seam (`data-dockkit-*`, `data-session-panel`, `data-rightbar-col`, `--dsh-hover-preview-fade`, the dialog portal chain) is still emitted by the 0.3.0 client. Widen `engines.dsh` to `>=0.2.2-rc.1 <0.4.0-0`.
-- Code and terminal scopes are now editable from their own map on the text page. A
-  fence, an inline chip, a tool output and the rail terminal each read a code or
-  terminal colour, weight and strength stored outside the window layer tree; the face
-  and size still ride the host's font service.
-- The host font-size row in General is replaced by a note pointing at the glass theme
-  settings, since every role's size already lives on the text page.
-- Line rhythm moved into each role's custom card, and a role's weight/strength/leading
-  rows are per-role answers rather than a layer-wide knob. The explanatory-copy font
-  card on the conversation pane is gone: each role card carries its own face now.
-- The text map is labelled 文字舆图, and its follow buttons sit at the right edge of
-  the card head.
-- Every text role now reaches the element that draws the text, in one place. The five
-  answers (colour, face, weight, size, strength) used to be custom properties read by
-  stylesheet rules keyed off a pane selector, which could never win: the host declares
-  its own color in 1959 rules and its own font-size in 1261, and each of those sits
-  closer to the element than the pane. The answers are inline declarations now, written
-  by a new role-stamper.ts on the element itself, keyed by a single data-aqua-role
-  attribute, so the four roles cannot overlap and the five answers cannot disagree.
-- Size, weight and strength are deltas from a centred 0 rather than absolute values.
-  The host draws text from 8px to 26px, so one absolute size flattened the ladder, and
-  that is what made the environment card grow when a role was switched on. Each element
-  records what the host drew and the reader answer is added to it, so a centred row is
-  pixel-identical to stock and a -2 moves a 26px headline to 24px while moving a 10px
-  stat to 8px.
-- Following is resolved in one place. The old chain expressed "follow" by omitting a
-  property and letting var() fall through, which works one level deep and silently
-  stops at two, so a rail following a window setting did nothing. resolvePaneRole
-  walks pane, layer, parent and window and returns the answer directly.
-- The transcript gets its own table key: it carries no region hook of its own, so its
-  prose resolves against the session layer instead of falling through to the window
-  layer.
-- Every pane's five answers reach the page now. The colour, face, weight, size and
-  strength rows all wrote a property the stylesheet read under a different name, so the
-  first choice was always unset and every pane silently painted its layer instead; on the
-  two rails the pane and the layer then wrote the SAME name and the layer, running last,
-  deleted the rail's own answer. A pane now has its own names, its own region hook, its
-  own heading rule and its own two small-step rules.
-- The size row reaches text the host sizes itself. The transcript, the bubble text and
-  the composer card are pinned to `--dsh-content-font-size` with the leading derived from
-  `--dsh-content-font-delta` on <body>, and the rail's session rows are three spans at
-  14px / 12px / 10px; none of them inherit a `font-size` from the pane. The pane now
-  re-points the host's two variables and carries one multiplier the rail's rows apply to
-  their own literal sizes, so one knob moves a title, its meta line and its timestamp
-  together and the ratio between them survives.
-- A session pane that is not the transcript takes the session layer's colour. The header,
-  the composer and the environment card are siblings of the transcript, not children of
-  it, so the layer alias set on the scroller reached none of them.
-- A pane's body size reached its rows only as an inherited `font-size`, and the rail
-  draws each session row as three spans with literal sizes of its own (14px title, 12px
-  meta, 10px timestamp), so choosing a size on the sidebar changed nothing. The pane now
-  carries a scale beside the size, and those three spans multiply their shipped literal
-  by it. The follow lock was cosmetic too: a following row left its slider live, so a
-  drag wrote a value the palette then painted over.
-- A role card's three numeric rows are plain sliders now, each with its own number box
-  and unit, and each with its own 跟随 / 取消跟随 button. The follow decision used to be a
-  stop at the far left of the track (跟随预设字重) or a placeholder value in a select, so the
-  grip parked at the minimum read as "set to nothing" and one role could only be
-  all-followed or all-own. A row that follows now shows the number the palette paints and
-  starts its grip there; the first move or one press makes that number its own. The colour
-  row carries the same button, because it was the one row with no way back to the theme.
-- All three cards beside the faces are gone from the text page's font sections: sizes,
-  weights and the explanatory copy's opacity. All three are properties of a role, and a
-  document-wide set could not make a heading larger, heavier or quieter than the prose it
-  leads; every role's card owns them now, which is the only place a per-role answer can
-  live. What is left there is the faces themselves.
-- The 2x press switch is hidden and off by default in 1.7.0 (see the 1.7.0 overview above).
-- One press at a time, like one glow. A card inside a card (the session panel over the
-  transcript, a card inside a dialog) left the OUTER pane rotating for as long as the
-  pointer stayed on the inner one: the crossing raises no pointerover, and every exit test
-  said the pointer was still on the pane that was lit.
-- Every hover follows the theme, and none of them is a slab. The rows, cells and
-  cell-shaped controls the pointer crosses all answer it through one token family:
-  `--dsw-alias-interactive-bg-hover` and its `-accent`, `-active` and `-solid`
-  partners, plus the settings nav's own selected and hover pair. The skin held them
-  at the brand blue — `rgba(63, 118, 216, 0.08)` up to `0.2`, and `#F0F5FB` for the
-  solid variant — so a pointer over a pale glass card laid a saturated blue
-  rectangle on it, and a preset recoloured the row underneath while the wash over
-  it stayed that same blue. The ordinary, accent and active washes are ink now
-  (`rgba(19, 45, 83, 0.06..0.12)` light, `rgba(148, 180, 220, 0.08..0.18)` dark),
-  which is what the host itself uses on a plain board and what reads as the surface
-  lighting up; the solid variant is glass at a high alpha rather than a pale blue
-  plate. `accentTokens` replaces the tint ones with the chosen theme's accent at the
-  same densities, so a crimson page gets a crimson wash and an unthemed install gets
-  a neutral one. The error wash and the solid surface are deliberately left out: one
-  is the error colour, the other a material.
-- The rows' own colours follow the theme too. `--dsw-alias-card-fill-hover` and the
-  settings nav's selected fill were flat hexes; the two washes now come from the
-  accent, and the flat fills keep their glass recipe.
-- The focus ring, the text-selection underlay, the selected session's halo, the
-  button hover ring and the native picker's option states all painted a literal
-  `rgb(110 155 232)`. They read `--dsh-aqua-choice-accent` with that blue as the
-  fallback, which the layer already writes from the theme's accent, so the ring and
-  the selection are the theme's colour and an install with no preset is unchanged.
-- The ticket assistant's card head and its row hover were pinned to
-  `rgb(63 118 216)` at 12% and 14% for the same reason: they are the only two washes
-  in that panel that ignored the preset, so they take the same hook.
-- A fenced diff is glass too. A ```diff renders through the same code block the
-  prose fences do, so it reached the rule that clears
-  `--dsw-alias-markdown-code-block` and turned transparent — but its rows read a
-  different family, `--dsw-alias-file-diff-added-bg` / `-deleted-bg` and the two
-  `-gutter` partners, which are pastel solids (`#e6f4e7` / `#fce6e2` light,
-  `#1f3124` / `#3c1f1b` dark). The block was glass and every row in it was paint.
-  The four tokens are now set on the block at the density the transcript's other
-  diff surfaces already use, so the two sides still read apart and the water shows
-  through. The tool-call block cards got the same four, because a diff nested in
-  one prints the same rows.
-- Each role card carries its own size, weight and strength, as SLIDERS. The 字号 and
-  字重 cards left the font page in an earlier round, and the three fields they owned
-  went with them: the role cards kept only the colour and the face, so a reader who
-  wanted a 15px body had nowhere to say it. Every role card now reads five rows --
-  colour, face, weight, size and strength -- on both sides of the tree, the layer
-  card and the seven pane cards, because a pane that keeps its own ink keeps all of
-  it. The three numeric rows were dropdowns at first, which is the one shape a scale
-  should not take: a weight axis has six stops and a dropdown hides all of them until
-  it is opened. They are stepped sliders over the stop list now, with the six weights
-  printed under the track; the size and the strength keep their fourteen and thirteen
-  steps on the track alone and say the value in the box beside it. Each of the three
-  reserves its first stop for `0`, which means the palette's own and cannot be reached
-  by arithmetic from 300. The strength row is the old 说明文字浓度: it moves 40..100 in
-  steps of five and folds into the colour as a `color-mix` against transparent, so the
-  glyphs lighten while the glass behind them keeps the density set on its own card.
-- The font page keeps the two knobs that belong to no single role. 字号 is the host's
-  own value -- the same one 设置 → 外观 edits -- and 说明文字浓度 is the document-wide
-  dim on everything the skin paints as explanatory copy, so neither can live on a role
-  card without becoming a second answer. The 字重 card is three stepped sliders: body,
-  heading and hint, each over the six stops a face actually has, because a weight
-  channel counts for the whole document and the host's markdown shorthands are what
-  carry it.
-- 下压时保持文字清晰 is one switch again. It had grown a three-way override on each of
-  the seven region sheets -- this pane's own answer, follow the global switch, or
-  never -- which put a tri-state on top of a switch that already had two and asked the
-  same question eight times. The regions keep their own angle and strength; the glyph
-  halo is the document's, and the controller reads that one boolean for every pane.
-- A rail's text sheet showed its roles twice. The two rails are both a pane and a
-  layer, and the sheet drew the layer's editor after the pane's -- eight cards for four
-  roles. Worse, the two halves were different renderings of the same record: the pane's
-  buttons had no icon and only a title, the layer's carried the three source icons and
-  a description, so the same decision appeared in two shapes one above the other. Both
-  depths render one `RoleCard` now, the pane's sheet keeps to the pane, and the layer's
-  editor is one click away on the same map. The four sheets that open over the window
-  (设置弹窗, 图片查看器) gain the icons they were missing from the same change.
-- The glyphs stay sharp while a pane is being tilted. The press writes a new matrix
-  every frame, and the stylesheet runs `transition: transform` at 300ms so the glide
-  home is soft; a live transition with a write per frame restarts the interpolation
-  every time, so the rendered matrix never lands on any of them, changes
-  continuously, and the layer is rasterised again each frame. That is the blur: it
-  lasts exactly as long as the pointer moves, and it leaves with the pointer. The
-  transition is disabled for the length of the tracking and put back on release, so
-  the way home is still the one animation in the gesture.
-- The outlines follow the theme. Every card hairline and every drop shadow this skin
-  draws stated one fixed navy on the light board and one fixed pale blue on the dark
-  one — 138 declarations in the page sheet alone — so a magenta theme recoloured the
-  fills and left every border blue. They now read `--dsh-aqua-theme-edge`, which the
-  layer fills from the theme's ink (the accent stands in when the ink is off). The
-  literals stay where they were: a parser that meets a `var()` inside a `border`
-  shorthand drops the whole declaration, and eleven computed-style tests read exactly
-  those borders, so the themed values live in one `@supports` block that a browser
-  reads and a parser does not.
-- The dark selected cell follows the theme too. It drew its fill in `rgb(56 92 148)`
-  and its ring in `rgba(110 155 232, 0.85)` on every theme, which is the blue the
-  settings page kept under a magenta preset.
-- The glass sample follows the theme. Its stage is an SVG data URL, so its stops are
-  literals no custom property can reach, and a magenta theme was left looking at a
-  blue test card. Instead of restating nine stops per theme, each stop keeps the
-  lightness and saturation it was drawn with and rotates to the theme's hue.
-- The 查看 pill is visible again. 0.2.3-alpha.4 moved it into a shared primitive
-  with ONE hashed class and no stem, so the rule that keyed off `inspectButton`
-  matched nothing and the pill kept the host's opaque plate. It is now found by
-  where it sits — the only `<button>` that is a direct child of a row body wrapper
-  — with the stem kept as a hedge. The floating placement (a row with a details
-  body) gets a denser plate of its own: it covers the output, and the frost the
-  in-flow pill uses let the text run through it.
-- The exit-code capsule gets a plate. It is the shared `Tag` at `tone='neutral'`,
-  which paints `--dsw-alias-bg-module-platform`; this skin resolves that alias to a
-  34% wash, so the capsule let the row's own text run under it. Addressed by the
-  row it sits in, and only when it carries a dot, so no status chip of the same
-  shape is caught.
-- The font dropdown renders as the skin's control. The skin sets
-  `appearance: base-select` on every `<select>` so the popup can be frosted, which
-  makes the trigger a two-part control; the page's own `.fontSelect` pinned a 26px
-  height and zero padding on top of it, which clipped the picker icon and let the
-  popup fall back to the OS menu.
-- The submenu-hold card carries a sample: the pointer drifts onto a row, the row
-  opens, the click leaves it open, and only the second click closes it. A still
-  picture cannot show a click, so the sequence replays on a loop.
-- Font and text are one page. They were two tabs for one question — "what does the
-  text look like" — and the face sat one click away from the colour applied to it.
-  The ink cards stay on top, the family / size / weight cards underneath.
-- Each pane can carry its own ink, under the same five-pane map the press uses. A
-  pane that is set stops following the palette; the stylesheet reads the absence of
-  the property as "follow", so a written empty value cannot leak through as a broken
-  colour.
-- A theme preset page: six complete looks, each driving the ink, the glass tint, the
-  fluid board, the glow, the fish and the mesh. Every channel has its own switch, and
-  switching one off HANDS THE CHANNEL BACK to the value set by hand rather than
-  clearing it — that is what makes turning a theme off restore the previous colours
-  instead of the shipped ones.
-  - The per-pane ink has switches too: a theme can recolour the composer while the
-    rail keeps the colour it was given.
-  - A channel the theme drives OWNS its property, so the effect panes only write
-    while the channel is idle. Whichever was set last would otherwise win, and a
-    switch that loses a race reads as broken.
-  - No preset means nothing is on: a channel on with no value to write would claim
-    to do something and do nothing.
-- The backdrop library replaces the single-slot picker. Presets, pictures and films
-  live in the page's own right rail, with an add tile per list and a × on each
-  imported row; the card keeps the preview and the knobs.
-  - The presets are GENERATED SVG gradients, not bundled photographs: six inline
-    WebP files would be hundreds of kilobytes for six wallpapers nobody can edit.
-  - Imported bytes go to IndexedDB and only a `lib:<id>` marker to localStorage, so
-    a 10 MB photo costs the quota nothing.
-  - Deleting an entry also clears the slots pointing at it. A marker left behind
-    resolves to nothing and the backdrop falls back to the fluid board with no way
-    to tell why.
-  - Swapping a slot does NOT delete a library entry's bytes: the entry belongs to
-    the list, and the other scheme may still be showing it.
-- Text gets a page of its own: the ink palette, per-pane weights and the line rhythm.
-  - A palette is two colours — body ink and one accent. The small copy takes a shade
-    between them, so hints stay in the same family as the prose instead of turning
-    grey. The brand token is deliberately untouched: a brand fill that went orange
-    would repaint every primary button on the page.
-  - The conversation can carry its own ink. It arrives as a scoped property behind
-    an attribute, because the palette is a document-wide token override and a
-    per-conversation colour must not reach the rails or a dialog.
-  - Each pane sets its own body and heading weight. "Follow global" is the ABSENCE
-    of the custom property: a written 0 would be an invalid weight and the browser
-    would drop the declaration instead of falling back.
-  - The line rhythm is a multiple of the host's own leading, not a px value: the
-    host's leading is `24px + font delta`, so a fixed number would break the moment
-    the size knob moved. 1.5 is both the host's ratio and the value that changes
-    nothing.
-  - The weights and the rhythm reach the transcript through the host's markdown
-    `font:` SHORTHANDS. The per-part tokens beside them (`…-font-weight`,
-    `…-line-height`) are defined by the host and never read, so overriding them
-    looked right in a diff and changed nothing on screen. They are written on
-    `document.body` for the same reason: the host declares them there, and a value
-    on `<html>` is shadowed.
-- A submenu opened by hover stays open when it is clicked. The host opens submenus
-  on hover and toggles them on click, so the click aimed at the panel closed it. The
-  hold swallows exactly that one click — armed by a hover on a row still marked
-  collapsed, disarmed on leave or on use — and never touches a handler. The hook is
-  the ARIA contract (`[aria-haspopup][aria-expanded]`), not a class name.
-- The window map's composer block reaches the bottom of the frame, and its height
-  matches the two rows of controls plus the stats line it stands for.
-- Fonts get a page of their own: family, size and weight for the conversation, the
-  code blocks and the sidebar terminal.
-  - Sizes are the host's own. 设置 → 外观 edits the same two values, so this page
-    calls the host instead of keeping a copy, and the two surfaces cannot drift.
-    The pick lists are the host's as well: a chosen stack lands in its theme
-    service, so both pages show the same face.
-  - Weights have no host equivalent and leave as custom properties. The body and
-    heading channels write the host's own font tokens, so the transcript and its
-    headings follow without this skin naming a class that moves every release.
-  - Every knob ships at the value the skin already had: 400 body, 600 headings,
-    100% for the explanatory lines. A page that dims every hint line the moment
-    it lands is a change nobody asked for.
-  - A font file can be imported, which is the only way to reach a face the machine
-    does not have installed. The bytes go to IndexedDB — a CJK face is far past the
-    localStorage quota — and the page gets one `@font-face` per family, named from
-    the font's own `name` table. A record that cannot be read is pruned on its own
-    instead of taking the whole list down, and removing one releases its object URL.
-  - The body pick writes the skin's own stack variable as well as the host token.
-    The skin's `body { font-family }` rule outranks the token, so a pick that only
-    reached the host changed 设置 → 外观 and left the transcript on the shipped face.
-- Every pane of the window can be switched off on its own.
-  - Each region pane opens with a switch above its three sources. Off writes a zero
-    tip rather than a second property, so the switch and the gesture cannot disagree
-    about whether a pane is pressed.
-  - Off leaves the glow working. The two effects are separate features with separate
-    switches; this one only governs the tilt.
-  - A switched-off pane stays on the map, hatched and struck through, because the pane
-    is still there in the window and a map that dropped it would stop matching.
-  - A record stored before the flag existed comes back switched on: every read tests
-    `=== false` rather than the truthiness.
-- The composer on the map was too tall. It is a shallow slab — two rows of controls
-  over a stats line — and it was drawn tall enough for a paragraph, which left most of
-  the block empty. The header and the environment card were trimmed to their own
-  content for the same reason.
-- The window map is a sketch of this app, not a diagram of rectangles, and it opens
-  from the card instead of from its own corner.
-  - Each pane carries what it actually contains: the rail its brand line and nav
-    rows, the header a title over a tab strip with one active tab, the composer its
-    plus, its line of text and its send bead above the stats row, the environment
-    card its heading and rows. A frame of empty rounded boxes read as a schematic.
-  - The toggle is a button on the LEFT of the card's foot row, opposite the switch,
-    and the map mounts only while it is open. A map that sat open by default pushed
-    the switch down the card on every visit to the hover page.
-- The ink panes say 跟随预设 instead of 跟随样式. What it selects is the shipped
-  pair — colour and size — which is the same thing the region panes mean by
-  跟随预设, so one word now covers both.
-- The hover press can be tuned per pane of the window, and there is a map to pick
-  the pane with.
-  - The press card's preview now carries a miniature of the window with its six
-    glass panes in place, collapsed to the corner behind one button. Expanded, each
-    pane is a button: press the composer on the map and the composer's settings open
-    in the same right-hand pane the effect cards use.
-  - Each of the five panes — left rail, right rail, composer, session header,
-    environment card — gets its own pane with the same three sources the ink panes
-    offer: follow the global pair from the press pane, take the shipped preset, or
-    carry its own tilt and strength. Only 自定义 shows knobs; the other two read a
-    pair that lives elsewhere.
-  - The panes differ in size and in how much room they have to move, which is why
-    one angle cannot mean the same thing on all of them: 1° on a card is a gentle
-    tip, 1° on a rail as wide as the window throws its edge several pixels.
-  - The layer resolves each region's source and writes one pair of custom
-    properties per region; the controller reads the pair for the pane it is pressing
-    and falls back to the global one for anything with no region — a dialog, a menu,
-    the image viewer.
-- The page scrolls anywhere, not just over the cards. The scroll container was
-  the measured column — capped at 760px and centred — so a wheel tick over either
-  gutter landed on `.page`, which is `overflow: hidden`. Scrolling now happens in
-  a full-width viewport around that column, which also puts the bar flush against
-  the lane's right edge: the window edge when the pane is closed, the resize
-  handle when it is open.
-- The light scheme has a scrollbar again. `scrollbar-color` is a switch to the
-  standard scrollbar in Chromium, and while it is on, every `::-webkit-scrollbar`
-  rule is ignored — so the light scheme's `transparent` won out over the painted
-  thumb and left nothing to see, while dark only looked right because its hover
-  rule supplied a colour. Both the page and the pane body now keep the standard
-  properties behind `@supports not selector(::-webkit-scrollbar)`, which is
-  Firefox's door only.
-- The press sample follows its knobs. Its keyframes carried a fixed 0.0175rad, so
-  the card promised a preview of the gesture while showing a constant. The tip and
-  the strength now come from the same two properties the controller reads.
-- Release the highlight when the window loses the pointer.
-  - Switching apps or showing the desktop hides DSH without a `pointerout`: the
-    glow stayed frozen at its last position and nothing cleared it, because the
-    events that would have cleared it belong to a window that no longer has input.
-    It only went away when another pane happened to light up. Released on `blur` and
-    on `visibilitychange` now.
-  - The release fades. The radial used to be removed in the same tick the
-    attribute was dropped, which left the opacity transition with nothing to fade —
-    the light disappeared in one frame. The radial now outlives the fade, and a
-    re-entry cancels the pending cleanup.
-- Give the message editor the material. Editing a queued message swaps its row for
-  the host's shared `InlineEditor`, which paints `var(--dsw-alias-bg-base)` —
-  opaque white in light mode. Against the glass dock it read as a paper rectangle.
-- The press has a pane of its own: tilt angle in degrees and a strength share, both
-  read by the controller off two custom properties. The colour row is hidden there
-  because the press has no ink of its own.
-- One glow at a time. Entering a pane while another was still lit left the previous
-  radial on screen, so two highlights followed the same pointer. The leaving pane is
-  cleared the moment another takes over, and its glow is dropped rather than faded so
-  the handover cannot show both for a frame. The sample on the theme page keeps its
-  own light, which is the point of a preview.
-- Menus take the press. The sidebar and panel menus arrive through a portal with no
-  `role` of their own, so the existing `[role="menu"]` seam never matched them;
-  `data-menu-popup` and `data-dockkit-tab-menu` are the stable hooks.
-- The panes lost their inner plate. `跟随样式` / `自定义` and everything under them sat
-  in a card inside the pane, which drew an outline inside an outline. They sit on the
-  pane surface now, with a plain grouped wrapper that keeps the vertical rhythm and
-  none of the box.
-- Three knobs were decorative. All three are real settings now.
-  - The grid's size knob drove only the preview. It is the stroke weight, and the
-    page reads it as `--dsh-aqua-mesh-line-width` — the renderer used a hard-coded
-    `0.7` before, so nothing outside the card could ever change it.
-  - The glow's strength was a sample-only alpha mix. The controller scales the real
-    radial through `--dsh-aqua-glow-strength`, clamped at 100%: past that the
-    `color-mix` is invalid, and an invalid gradient paints nothing — which is why the
-    preview went dark as soon as the knob passed 1.5.
-  - The glow walked upward as its radius grew, and left the frame at the top. It was
-    centred with percentage MARGINS, and a percentage margin resolves against the
-    container's WIDTH: half of a wide sample is a long way up. It is
-    `transform: translate(-50%, -50%)` now, which is relative to its own box.
-- Restore the fish glyph, which had been truncated to its first 97 characters.
-  - The brand path is 3448 characters, written as a chain of concatenated string
-    literals over 36 lines. Moving it into `critters.ts` picked up only the first
-    literal, which left an unterminated `d` attribute: a path that stops mid-curve
-    draws nothing at all. Every fish vanished — the ambient scene's and the sample's
-    — while DevTools showed correct geometry, the right colour and 0.35 opacity,
-    because nothing about the element was wrong. Only the geometry was empty.
-  - The test that should have caught it asserted `startsWith`, which the truncated
-    prefix satisfies. It now checks the length, that the path closes with `Z`, and
-    that it keeps its four subpaths.
-- Fix the critter sample, which drew nothing.
-  - Its fish carried a `critterFish` class from `page.module.css` whose
-    `animation-name` pointed at `dsh-aqua-fish-swim` — a keyframe defined in
-    `aqua.module.css`. A CSS module scopes each file's keyframes separately, so that
-    name did not exist in the sheet the sample loaded: the swim never ran, and the
-    fish stayed at the static opacity the rule also set. The sample now draws with
-    the scene's own `data-aqua-critter` hooks, which is the only way it can inherit
-    those keyframes, and it also gets the scene's colour and its `--w` size hook for
-    free. Bubbles and plankton had the same defect and got the same treatment; the
-    three dead page-local classes are gone.
-- Separate the two ink modes properly.
-  - 跟随样式 is the built-in look, so it now renders the shipped values (1x size, 1x
-    density, the theme's own colour) instead of whatever was last stored. Before,
-    choosing it changed nothing on screen and the only way back was to retype the
-    custom numbers. The custom values stay in storage, so switching back does not
-    lose them.
-  - Colour, size and density rows appear only in custom mode. Showing them in both
-    made the built-in look editable when it is not.
-- Fix the effect panes: their buttons were dead and they had no preview.
-  - `settings-store.ts` never copied `tuning` in its `sync`, so an effect DID
-    change — the layer writes the CSS itself — while the page kept the old value.
-    The pane then rendered from stale state: 跟随样式 / 自定义 looked unresponsive
-    and the colour row froze. One missing assignment.
-  - Each pane now opens with the same live sample its card has, fed the values the
-    knobs are on, so a drag moves the picture on the same frame as the page.
-- The samples follow the tuning too. Size, density and a custom colour were landing
-  on the page but not on the previews, which made a knob look like it did nothing.
-  Density is a count, so the critter sample slices its fish lanes the way the real
-  scene rebuilds its list.
-- The page's scrollbar and the pane's anchoring were both wrong in the same way:
-  - the page itself does not scroll any more — its scrollbar landed past the lane
-    and its handle. The content column scrolls, which puts the bar where the host
-    puts it; the column is `align-self: stretch` again so it is bounded by the row,
-    or nothing overflows and the page just clips it;
-  - the pane hangs off the lane's RIGHT edge, so a dragged width grows inward. Left-
-    anchored it sat off-screen while the lane was narrow, which made the width look
-    like it grew outward and then got pushed back in;
-  - the handle sits immediately left of the pane rather than at the lane's outer
-    edge, where the 12px of empty lane between them read as a second gutter.
-- Give the critters, the grid and the glow panes of their own.
-  - Each one follows the whale's shape: 跟随样式 / 自定义 as two cards with a
-    sentence each, a colour row that only appears in custom mode, and a size and a
-    density knob. All of it is stored per scheme, because one colour cannot read on
-    both boards — and only the scheme on screen is offered, because a row whose
-    effect cannot be seen is a row that lies.
-  - The tuning lands as CSS custom properties on `<html>`, which is the one write
-    path the stylesheet and the canvas renderers share. Density is the exception: a
-    count cannot be a property, so the critter list is rebuilt instead — each
-    critter now carries `--w` and the sheet computes its width from that and the
-    scale.
-- The page's scrollbar moved onto the content column. On the page it sat at the far
-  right — outside the pane lane and its resize handle — so the handle looked like it
-  sat inside the content instead of between the content and the pane.
-- The canvas previews redraw when their box changes. Both engines listened to
-  `window.resize` only, so dragging the pane's handle resized the canvas's box while
-  the window stayed put; the bitmap kept its old size and the browser stretched it.
-  A `ResizeObserver` on the canvas is the event that actually matches.
-- Give the pane the host sidebar's three behaviours it was missing.
-  - A resize column on its LEFT edge: a 14px strip with pointer capture, a hairline
-    that lights on hover, double-click to reset. It sits between the page's own
-    scrollbar and the pane, which is the order the host's workbench has.
-  - A width that fits the window: a first visit opens at a third of it (clamped to
-    360px and to 60% of the viewport), a dragged width is stored and re-clamped when
-    the window shrinks. The width is a custom property, so a drag costs no
-    stylesheet rule.
-  - A four-direction inset inside the pane. The padding moved onto a new
-    `.sideSheetBody` scroll box, which is what keeps the close button off the corner
-    and lets the content scroll under a gutter on every side.
-- The page remembers where it was. The tab, the pane's open state and its width
-  live in `localStorage`, so leaving for another rail entry and coming back lands
-  on the page you left, with the pane still open — the host's sidebar does, and a
-  settings page that resets itself reads as broken.
-- The whale sample follows the ink live. It was mounted once with the scheme and
-  never told about the colour, so changing the picker left the sample on the old
-  one; the ink is pushed through the running handle now, which avoids replaying the
-  particle assembly for a colour tweak.
-- Rework the whale pane: flat on its surface, with the press, and one colour row.
-  - The title, description, live sample and close button sit directly on the pane.
-    They were wrapped in a card, so the pane drew an outline 14px inside its own
-    outline. The ink section keeps its card — it is a group of controls and reads
-    as one.
-  - The switch is gone from the pane. It is opened FROM a card that already has it,
-    so a second switch for the same flag had no visible connection to the first.
-  - The pane answers the pointer now. `SideSheet` stamps `data-dsh-side-sheet` on
-    its inner block and the seam stamper turns it into a hover spot, so the pane
-    gets the same glow and press the cards do. A rank-raising position override
-    keeps it pinned inside its lane, which the spotlight base rule would otherwise
-    re-float.
-  - Particle colour is the same two-card picker the backdrop source uses — 跟随样式
-    and 自定义, each with a description — and only custom mode shows a colour row.
-    The row edits the scheme on screen: the light colour in light mode, the dark one
-    in dark mode, one at a time, instead of two rows where one could not be seen.
-- Keep the glow sample inside its frame. The sample stage was sized by its
-  contents, so the pane's `height: 100%` resolved against `auto` and the pane
-  collapsed — the 180px light had nothing clipping it and painted over the card.
-  The frame now aligns its children to `stretch`, the stage clips, and the light
-  is capped at the pane with `min(180px, 100%)` so it cannot outgrow a short
-  frame even if the layout changes again.
-- Fix the whale pane: it was a box hugging its contents, and the page jumped when
-  it opened or closed.
-  - The pane is pinned to all four sides of its lane (`top: 4px; right: 12px;
-    bottom: 12px; left: 24px`), so it is always as tall as the page — one solid
-    block, the way the host right sidebar is, instead of a floating panel with the
-    page showing behind it.
-  - The LANE animates its width (240ms in, 180ms out) and the pane inside it is
-    revealed. That is what pushes the content column: a `flex-basis` jump plus a
-    `translateX` on the pane moved the pane and nothing else, so the column
-    snapped into place once the animation ended. The pane no longer translates at
-    all — a slide on top of a slide read as two motions.
-  - The page centres the content column with auto margins and pins the lane to the
-    right edge, rather than centring the whole group: the latter moved the lane's
-    right edge too, so a pane being revealed appeared to drift sideways.
-  - The gap at the end of the scroll moved onto the content column. On the page box
-    it lifted the sheet lane with it, so the pane stopped short of the bottom edge.
-- Fill the two hover samples out. The glow sample was two 6px rules in a 140px
-  window — sized for the 78px frame it was written in — and the press sample was a
-  single centred dot. Both now hold a heading and a few lines of running text,
-  which is what a card in this app actually contains, so the light and the tilt are
-  read against content rather than against empty glass.
-- Fix the whale pane: it was a box hugging its contents, and the page teleported
-  when it opened or closed.
-  - The pane is pinned to all four sides of its lane (`top: 4px; right: 12px;
-    bottom: 12px; left: 24px`), so it is always as tall as the page — one solid
-    block, the way the host right sidebar is, instead of a floating panel with the
-    page showing behind it.
-  - The LANE now animates its width (240ms in, 180ms out) and the pane inside it is
-    revealed. That is what pushes the content column: a `flex-basis` jump plus a
-    `translateX` on the pane moved the pane and nothing else, so the column
-    snapped into place the moment the animation ended. The pane no longer
-    translates at all — a slide on top of a slide read as two motions.
-  - The page centres the content column with auto margins and pins the lane to the
-    right edge, rather than centring the whole group: the latter moved the lane's
-    right edge as well, so a pane being revealed appeared to drift sideways.
-  - The page carries its own `padding-bottom`, because it is the box that scrolls;
-    a child's padding only keeps that child off the edge, so the last card still
-    met the frame once a taller sheet was in the column.
-- Give the whale card a pane of its own. The host has a right sidebar, but it
-  belongs to the workbench — a plugin page cannot put its own panel there — and
-  the page had no equivalent, so a card with real customizations had nowhere to
-  put them. The 粒子鲸鱼 card now carries a trailing arrow that opens one.
-  - The pane copies the card verbatim at the top (title, description, the live
-    sample and the switch), then holds what only makes sense for the whale: its
-    ink mode (follow the scheme, or two colours) with one colour per scheme,
-    because one colour cannot read on both boards.
-  - It enters from the right edge over 240ms and leaves in 180ms, closing on
-    Escape as well as on its own button. It sits inside the page flow
-    (`position: sticky`) rather than in a portal, so it does not fight the page's
-    scroll.
-  - It is a second COLUMN of the page, which is what makes the narrow-window rule
-    possible: below 900px with the pane open, the content column gives way and the
-    pane keeps the room — the same ordering the host uses for its own columns.
-  - The whale engine took a `setInk` so the two colours reach the particles; the
-    shipped per-scheme pair stays the default and a custom ink rides the same
-    three channels, so the light shading and the additive glow are unchanged.
-  - `AquaPageActions` is the new seam: the shell owns the pane and hands the page
-    bodies a way to ask for it, since a body renders inside column one and cannot
-    put a sibling beside itself.
-- Nine follow-ups on the four-page theme page, several of them the same class of
-  bug: state that was shared between two schemes that do not share a board.
-  - Appearance is not a wallpaper option any more. The picker sits above the
-    branch, so a fluid backdrop also says which scheme it is editing — and the
-    fluid hue and depth are stored per scheme like the brightness and the
-    wallpapers already were. They shared one number, so tuning light moved dark.
-    Stored values migrate from the old shared keys.
-  - An on switch read as off in the dark scheme. The dark base rule
-    (`:global(body[data-ds-dark-theme]) .switch`) out-ranked `.switchOn`, so a
-    switch that was on kept the recessed inset shadow and only its border changed
-    colour. `.switchOn` now carries the dark selector too and drops the recess.
-  - The edge-fade switch shares its title's line instead of owning a row: a card
-    with nothing to preview does not need the extra line the sampled cards spend.
-  - The grid sample now answers the pointer. It compared window coordinates
-    against canvas-local nodes, which cancels out for the ambient canvas (it sits
-    at the viewport origin) and is hundreds of pixels off inside a card, so the
-    distance was measured against a 46px radius and nothing ever moved within it.
-  - The whale sample's pointer no longer lands beside the fish: it mapped both
-    axes through `WORLD_H / 2`, which is the half-HEIGHT only. The ambient holder
-    is square so the two agreed there; the sample is wider than tall.
-  - The glow sample travels instead of parking at the left edge. A custom property
-    cannot be interpolated everywhere, so the light is now an element the size of
-    the glow that slides across the pane at a constant speed, cropped by the pane.
-  - Sample windows are 140px tall (was 78) and the wallpaper preview 168px (was
-    92): a wave and a rotation need room to read.
-  - The wallpaper pickers and the delete button sit on the right edge, under the
-    preview, instead of crowding the title at the card's left.
-- Draw the theme page's samples with the real renderers, and take the effect
-  tunables out of the build. The six samples were static SVG drawings; a drawing
-  drifts away from the effect the moment either is tuned.
-  - 粒子鲸鱼 and 网状交互 mount the same `mountWhale` / `mountMesh` the ambient
-    scene runs. `mountWhale` grew a `preview` flag: without it the engine centres
-    on `[data-phase]` at a 220px floor and screen-blends, which inside a card
-    throws the particles out of the frame.
-  - 小魚 is real markup, built from the same `FISH_PATH` the critters drift with
-    and reusing the shared swim / bubble / plankton keyframes. (A generic fish
-    outline was the first attempt — it is a different animal.)
-  - 鼠标辉光 and 悬停下压 are scripted loops over the real CSS: the same
-    `radial-gradient(180px at …)` with `--dsh-aqua-spot-color`, and the same
-    `perspective(800px) rotateX(-2*dy*TILT) rotateY(2*dx*TILT)` at
-    `TILT_MAX = 0.0175`. Neither reads the pointer, so the loop demonstrates one
-    position instead of fighting the cursor.
-  - The edge fade moved to the bottom of 背景效果: a backdrop treatment with
-    nothing to preview does not need a third card on the hover page.
-  - Every tunable is a CSS custom property now (`effect-params.ts`), read off the
-    element the renderer was mounted into. `SPACING`, `REPEL_RADIUS`,
-    `REPEL_FORCE`, `LINE_GAP`, `DOT_RADIUS` and the whale's size share were
-    module constants, and a constant can only change by editing a build. The mesh
-    re-reads every frame and rebuilds only when spacing moves; the sample frame
-    sets its own smaller values, so a 78px window shows two rows of a 26px grid.
-    A future slider writes the property the way `--dsh-aqua-blur` is written, and
-    both the decoration and every sample follow it live.
-- Rebuild the theme page around four pages, behind a head card. The page used to
-  be the Settings row carried onto a page: every group stacked in one column, a
-  mode picker on top, and two wallpaper blocks side by side. It is now a head
-  card (title, the current page's subtitle, the master switch on its right), a
-  tab strip, and four pages: 玻璃材质 / 背景效果 / 环境装饰 / 悬停效果.
-  - 玻璃材质 puts a live sample pane on a test card and reads the blur and frost
-    knobs into it. The picture is the fix: the first build used a smooth
-    gradient, where a blur step and a frost step both moved almost no pixel, so
-    the knobs looked dead. A second pass scattered two hundred coloured discs
-    over it and read as confetti in a glass skin. The stage is now a designed
-    test card — horizontal bands in the theme's own blue-to-teal range, vertical
-    bars in four widths on a fixed pitch, and two soft highlights for a light
-    source — built inline as an SVG data URL so no asset ships and the stage
-    works with no backdrop configured.
-  - 背景效果 picks fluid or wallpaper and shows that branch only. The wallpaper
-    branch opens with the appearance picker (light / dark / system), which writes
-    through the theme service — the same state Settings → Appearance owns — then
-    shows the ONE scheme's slot, the one painting the page. Two side-by-side
-    blocks meant editing a slot whose effect could not be seen. Brightness moves
-    into that slot and becomes the third knob on the same picture, per scheme,
-    instead of a separate card holding one number for both. The card is the
-    section pane itself: the block used to draw a second frame 14px inside it and
-    print the title twice.
-  - 环境装饰 and 悬停效果 are one row per switch, each with the sentence that says
-    what it paints.
-  - The mode picker and the whole compatibility path are gone: the compat token
-    layer, the `data-dsh-compat` rules, `setMode`, and the mode copy. Two code
-    paths that both claim to render the skin is how they drift; `data-dsh-float`
-    is now set unconditionally. Stored background brightness migrates from the
-    single shared key to one key per scheme.
-  - The page stops looking like a form. The switch is a track and a knob rather
-    than a pill printing 开启/关闭; the cards use the skin's own glass recipe with
-    dark pairs; selected cards read as lit glass with an INSET brand ring, so the
-    ring follows the card's radius instead of drawing a square box around a
-    rounded fill; the three appearance cells carry sun / moon / half-circle glyphs
-    in glass tiles; the wallpaper card previews its media under its own blur and
-    frost. Every card carries `data-dsh-theme-card`, which the seam stamper turns
-    into a spotlight and press target, so the cards answer the pointer.
-- Stamp the dialog the document portal wraps. 0.2.3-alpha.4 put a new
-  `div[data-document-portal]` (`display: contents`, the renderer's
-  `createDocumentPortal` layer) between `<body>` and the presentation wrapper, so
-  the sheet's ancestors became
-  `body > [data-document-portal] > [role='presentation'] > [role='dialog']`.
-  Every dialog seam was a direct-child chain, so all of them stopped matching at
-  once: the settings sheet lost its cursor glow and its hover press, and an
-  anchored sheet lost its press. Both portal shapes are now listed, so the sheet
-  answers the pointer again on every release that has either layout.
-- Widen the install range to `>=0.2.2-rc.1 <0.3.0-0`. The client is built
-  against the 0.2.2-rc.1 packages, so 0.2.2 and everything after it installs;
-  the build the skin is verified on is 0.2.3-alpha.4. The README badges, the
-  requirement lines and the boundary test follow the same range.
-- Let the plugin page keep its own scrollport and its own title row. The card
-  put a second `overflow: auto` between the host's page body and the sticky
-  title bar, and it re-padded that bar's `<header>`. The host measures that row
-  against a clone appended to `<body>` — outside the section, so it carries only
-  the shared header recipe — and then pins the title, the intro and the toolbar
-  with absolute `left/top/width` taken from those numbers. Re-padding the real
-  row shifted every one of them: the intro was laid into a box narrower than its
-  measurement and broke mid-phrase, and the toolbar no longer fit, so the buttons
-  wrapped onto a second line. The card now only clips, the row only changes what
-  it paints, and the scrolled band is drawn as the head's own card — inset by
-  `--plugin-page-inset`, capped at 960px and centred — instead of the host's
-  full-bleed canvas-coloured slab across the bar. The compact bar's own
-  `border-bottom` hairline is dropped where the card's edge already draws one.
-  The collapsed-sidebar nudge that clears the floating rail (`margin-left: 28px`)
-  is now scoped to the chat header: it was keyed on a bare `header`, so it moved
-  the page head too — and the page head is measured and pinned from numbers taken
-  on a clone outside the frame, so only the real row stepped and the heading slid
-  out of its clipped band.
-- Stop the plugin page's pinned title, intro and toolbar from re-wrapping. Once
-  the bar is sticky the host takes those three out of the row and writes their
-  measured width back inline on every scroll frame, and that width is a sub-pixel
-  short of the line: the intro box measured 152.026px and stood 39.8px tall
-  instead of 20px, dropping its last glyph onto a second line that hung over the
-  tab strip, and the toolbar's 216.1px could not hold two buttons plus their gap
-  so the buttons wrapped. Absolute boxes size nothing, so the content stays on
-  one line now — the intro overflows rightward into the empty gap and the toolbar
-  leftward, both inside the card. Gated on `[data-natural]` (the sticky state):
-  the clone the host measures carries `data-measuring` and no `data-natural`, so
-  it still sees the stock flow layout.
-- Make the dot grid visible on the deep board, and the ambient fish on both. The
-  mesh was authored in one ink, `rgba(60, 100, 160)`, which only reads on the
-  light board: on the dark fluid canvas that is a dark navy dot at 20% over
-  `#0C121B`, a luminance step of a couple of points, so the grid was absent
-  while its switch read 开启. It now carries one ink per scheme, the dark side
-  using the cool highlight the deep-sea rim already uses
-  (`rgba(150, 196, 255)`), and the strokes and nodes come up to 0.14 / 0.32 with
-  a 0.7px line and a 2px node — the old 0.1 / 0.2 with a 0.5px hairline measured
-  a step of ~12 even on the light board. The handle had neither `setDark` nor
-  `setBackdrop`, unlike the whale's, so a scheme flip repainted nothing and a
-  wallpaper repainted nothing either; both are wired now, the grid taking a
-  third more alpha over a picture or a film where its whisper competes with real
-  imagery. The fish had the same shape of problem in reverse: one pale blue at
-  0.22 for both schemes, which is invisible under a frosted card, and the third
-  one also carried `opacity: 0.55` inline — an inline value outranks every rule
-  in the sheet, so neither the scheme ink nor the wallpaper gain could reach it.
-  The base is 0.35 now with a per-scheme colour, 0.6 over a wallpaper with a
-  soft white rim, and no critter sets opacity from markup.
-- Animate the release of a popup. Cards glide home on a 300ms bezier and the
-  popups did not: `endPress` disabled the transition and dropped the inline
-  transform in one frame. Leaving a menu is the same gesture as leaving a card,
-  so it now writes the neutral transform and drops the inline one after
-  `SETTLE_MS`, with `isConnected` guarding a node the opener already removed.
-- Stop a fast hand from cutting the release short. The release is a neutral
-  transform plus a timer that removes the inline one, and two paths never
-  cancelled that timer: coming back over the same pane, which raises no
-  `pointerover` because the event target is the pane's own wrapper, and a second
-  release inside one flight, which armed a second timer that the first one then
-  gutted. Both now go through one `cancelSettle`, called from the paint that
-  re-applies the press and from `easeBack` itself.
-- Put the transcript's own chrome on the glass. A tool result card, the
-  load-earlier pill, the attachment tiles, a deliverable's file cards and a
-  question tool's answer card all sit directly on the page, so nothing above
-  them supplied the material and each painted a host token as-is:
-  `--dsw-alias-markdown-code-block` (bluish-50) for the details card,
-  `--dsw-specific-input-major` (bluish-00) for the tiles,
-  `--dsw-alias-card-fill` (neutral-50) for the deliverable, and the canvas
-  colour for the answer card. The load-earlier pill had the opposite problem —
-  the host fills it with `--dsw-alias-interactive-bg-hover-solid`, so it read as
-  a grey capsule rather than as a plate. Each takes the frost, the highline and
-  the blur; the shapes, the padding and the host's own geometry stay put.
-- Put the turn trigger card on the glass. Every turn opened by a subagent report,
-  a schedule or a webhook prints a card at its head, and `TurnTriggerNodeView`
-  fills it with `--dsw-alias-turn-trigger-bg` (bluish-50), so 「子智能体执行失败」
-  arrived as a white slab under the failed-request row. Keyed on the host's
-  `data-turn-trigger`; hover and the open state follow the same re-pointed token.
-- Fuse the stats band into the composer slab. The seam that switches the fused
-  state on (`data-dsh-stats`) had silently stopped matching: it looked for a
-  `[class*="root"]` inside the composer.dock slot, but 0.2.3 replaced that
-  single-text component with a row of pills (`span[data-composer-stat]`) whose
-  stylesheet has no `root` class, so the card stayed a standalone box and the
-  band stayed a second plate. It now keys off the layout's own
-  `data-composer-dock`, and the fused rule no longer forces `display: block` on
-  the band — that was right for the single text row and stacks the pills.
-- Stop painting a square plate inside the rounded menu. The slash-command list
-  is a `MenuSurface` that paints itself on its own layer at `--dsw-radius-lg`,
-  and its inner scroll container is the `role='listbox'` — a square box. The
-  listbox rule put a 62% square fill over the rounded surface, so the fill was
-  square while the shadow, which belongs to the surface, stayed round. The
-  listbox rule now skips anything inside `[data-menu-material]`.
-- Skin the checkbox. The host draws one with `appearance: none` on a flat white
-  `--dsw-alias-bg-layer-1` square; third-party plugins use a native box with
-  `accent-color`, which nothing styled at all. Both get a frosted well, a top
-  highline, an inset lip, the brand ink on check and a masked tick — the tick
-  is a background image because `appearance: none` removes the platform one.
-  The primitive's own `<span class=mark>` is hidden so there is only one.
-- Keep a ticked checkbox ticked under the pointer. The hover rule carries one
-  more pseudo-class than `:checked`, so it won: hovering a ticked box repainted
-  the pale wash underneath the white tick and the box went blank. The hover fill
-  is scoped to `:not(:checked)` now, and a ticked box answers the pointer by
-  brightening its own ring so the ink — and the tick — stay.
-- Put the scroll-to-bottom pill on the glass. It floats at the composer's top
-  right when the transcript stops following the tail, painted
-  `--dsw-alias-button-floating-fill` (bluish-00) over
-  `--dsw-elevation-panel`, so it read as a paper disc over the water. Keyed on
-  the `toBottom` class stem, because the host writes no attribute here; the 34px
-  circle, the pill radius and the hover transition stay the host's.
-- Stop the "+" bead snapping solid under the pointer. The host writes
-  `.add:not(:disabled)` at (0,1,0) and `.add:hover:not(:disabled)` at (0,3,0),
-  while the skin's rule sat at (0,2,0): the resting state was frosted and the
-  hover state fell back to the opaque `--dsw-alias-interactive-bg-hover-solid`
-  wash. Adding `[data-dsh-inputbar]` and `button` lifts it to (0,3,1) / (0,4,1).
-- Bring the send / continue / stop button into the glass. It was the one
-  saturated disc on the page — `background: var(--dsw-alias-button-info-fill)`
-  (#4176e6) with a white glyph. It keeps the hue as a frost-scaled tint over the
-  card rather than a solid fill, takes the hue as its glyph colour so the arrow
-  stays visible on a pale disc, and rides the same rules for all three glyphs.
-- Give the theme a page of its own. The knobs lived only in Settings → General,
-  so the skin had no surface in the app itself. There is now a `玻璃主题` entry in
-  the left rail: `sidebar.panellist` for the icon and `main` under the same key
-  for the page, which is the pair the host navigates between. The page mounts the
-  same row component, so the settings have one implementation; the General row is
-  gone rather than duplicated. `src/slot-contract.d.ts` declares those two seats
-  locally because `dsh-client-ui-layout` ships runtime JS only — without it a
-  `main` registration does not type-check.
-- Make the page edge fade switchable. The two 13px frosted strips at the top and
-  bottom read as an extra wash over the content to some eyes, so they get their
-  own toggle in the 悬停效果 group instead of riding the master flag. They are DOM
-  nodes, not CSS, so the flag mounts and drops them at runtime — from the mount
-  path and from a live flip alike.
-- Draw a platform `title` as the host's own tooltip chip. The app has two
-  tooltip mechanisms and they look nothing alike: the host `Tooltip` primitive
-  is a near-black chip on `--dsw-alias-tooltip-bg` with white text, while the
-  platform `title` attribute is a white rectangle drawn by the OS outside the
-  page's paint. `title-tips.ts` takes the string off the attribute and draws the
-  chip with the primitive's own tokens and geometry, so a tip on a model picker
-  and a tip on the stop button read as one control language. The attribute moves
-  to `data-dsh-tip-label` rather than being dropped, so "theme off" restores the
-  stock browser tip. An earlier attempt at this was reverted because the chip
-  raced the platform; the attribute is now removed in the same pass that reads it
-  and the observer watches `title` as an attribute.
-- Stop a fullscreen page summoning the root scrollbar. The host sizes the panel
-  `calc(100vw + 1px)` so a fractional device pixel ratio cannot leave a hairline
-  of the column at the right edge, but the app sets `html, body, #root { height:
-  100%; margin: 0 }` with no `overflow` — the root computes `visible`, which the
-  browser turns into `auto`. One pixel of overflow opened a scrollbar on `<html>`
-  and its lane is the flat band the screenshots showed at the far right, where the
-  glass stops short. `overflow: clip` on the root while `[data-rightbar-fullscreen]`
-  is set absorbs it (`clip` over `hidden`, which still permits programmatic
-  scrolling); the docked panel is untouched.
-- Make the fullscreen page a floating card. It reached every window edge, so it
-  read as a different material from the sidebar and the workbench, which are
-  inset plates. It now stands 12px in from the right and bottom edges with a
-  radius on all four corners — the host rounds only the top-left, because its
-  page is meant to sit flush, and on Windows 11 the window itself is rounded, so
-  a square inner corner poked into the desktop. The three other corners and the
-  inset are the visible half of what changed.
-- Remove the horizontal scrollbar the shell could grow. The frame, the bottom
-  shell row and the root are the boxes that can overflow sideways when a grid
-  track comes out a pixel wide or a pane paints past its column; `overflow-x:
-  clip` on the frame and the shell row removes the bar without touching the
-  vertical scrolling the transcript still needs.
-- Stop the document from scrolling sideways, for good. The bar belongs to the
-  VIEWPORT, not to `#root`: the viewport takes `html`'s `overflow`, and while
-  `html` says `visible` the browser takes `body`'s value instead — and `body` has
-  children besides `#root` (the wallpaper layer, the ambient scene, the two
-  edge-fade strips, the icon sprite). Any one of them a pixel wider than the
-  window opened a bar there, which is why clipping `#root` and gating on a
-  fullscreen attribute never helped: the reported window had no
-  `data-rightbar-fullscreen` on the frame at all, and the bar appeared with the
-  sidebar collapsed and no page open. `overflow-x: clip` on `html` and `body` is
-  unconditional now; every real scroller keeps its own `overflow`.
-  Both axes, not just the horizontal one: `overflow-x: clip` with `overflow-y`
-  left at `visible` does not stay half-clipped — CSS computes the `visible` axis
-  to `auto`, so the viewport keeps a vertical scroller and a pressed pane can
-  still summon it, because a rotation pushes the far edge past the box by more
-  than the fullscreen card's 12px margin.
-- Keep the fullscreen glow inside the page. The panel hangs far to the LEFT of the
-  card that hosts it — the host sizes it `calc(100vw + 1px)` inside a column a few
-  hundred pixels wide — so a glow positioned against the card was handed
-  `left: -434.382px` and painted its disc out in the transcript, past the plate the
-  pointer was over. The overlay is appended inside the panel now, which makes
-  `inset: 0` the page's own box and lets the panel's `overflow: hidden` clip the fill
-  to its rounded corners.
-- Take over the forge review panel's own controls. It drops a bare
-  `<input type="checkbox">` with no class into a `<label>` for 「已审阅」, and the
-  shared rules key off the string `checkbox` in a class name — which the host
-  primitive carries and this one does not — so the box stayed a native Windows
-  square. `[data-forge-diff-file]` is the section's own attribute, so it reaches
-  every review box in the panel and nothing outside it.
-- Put the forge file cards on the glass. Each changed file is a card painting
-  `var(--forge-changes-bg)` = `--dsw-alias-bg-base`, an opaque #FFFFFF, with its
-  sticky header a doubled `--dsw-alias-interactive-bg-hover` gradient on top; the
-  `+12 -3` counts and the 「新文件」 badge ride on `--forge-fill`. Both tokens are
-  re-pointed in the card's scope, so the plate and its badges become one
-  material, and the added/deleted row tints drop to a quarter density so a diff
-  row reads as a tint rather than a strip of paint.
-- Fix the two hover-preview bands. The changed-files card declares
-  `--changes-fill` / `--changes-hover` on itself, so re-pointing
-  `--dsw-alias-card-fill` alone left its header on the resolved value; and the
-  diff preview's header was addressed as a `header` element when it is a `div`,
-  so that rule matched nothing.
-- Stop the hover card that frames a diff preview from painting over it. The host
-  nests two surfaces — `div.VPSRGW_card.VPSRGW_preview` wraps
-  `div.HOHHba_preview[data-changes-hover-preview]` — and the compact hover card
-  rule (94% white, dense on purpose, because that variant is a card in its own
-  right) matched the outer frame too. The frame variant draws nothing now: the
-  inner card is the surface. `:has([data-changes-hover-preview])` picks it out by
-  what it contains rather than by the hashed class, and a dark counterpart carries
-  one more compound so the dark card rule cannot repaint it.
-- Let the composer shrink in a narrow window. `--dsh-chat-content-width` is
-  `clamp(680px, <viewport> * .64, 880px)` — its floor is a FIXED 680px, so the
-  token cannot follow a window narrower than that. The slab had a pinned `width`
-  and `max-width: none`, which held it at 712px however small the window got, and
-  the frame clipped the overflow. It now follows the host's own pattern —
-  `width: 100%` with `max-width: min(<content width> + 32px, 100% - 24px)` — so a
-  wide window caps it where it always was and a narrow one keeps the 12px a side
-  the other panes use. `border-box` comes with it, since a 1px border on a `100%`
-  width would otherwise overflow its parent by 2px.
-- Put the ticket assistant's session cards on the same glass as the rest of
-  that panel. 补丁方案 and 变更请求 are drawn by the plugin's own stylesheet
-  (`.tk-cards` / `.tk-change` / `.tk-rows` / `.tk-row`), and the card carried only
-  `background: var(--dsw-alias-bg-module-platform)` with an 8px radius — once the
-  plate behind it was glass it read as a flat pale rectangle with no edge, no
-  highline and no shadow. It now takes the secondary-glass recipe at the panel's
-  14px scale, with the hairline drawn as an inset shadow so it does not eat into
-  the 36px header row.
 
-  Every one of those classes has to go through `:global()`. `tk-*` is not hashed
-  — it is a literal string in the plugin's source — but it is not ours either, and
-  lightningcss rewrites every bare class selector in this sheet to
-  `.<hash>_<name>`. A rewritten `.tk-change` matches nothing at all.
-- Give those cards back their hover. The row wash was 26% white, which on a card
-  that is already white glass is a no-op — it changed nothing the eye could see.
-  The host's own hover is an INK wash (`--dsw-alias-interactive-bg-hover` =
-  `rgba(63, 118, 216, .08)`), and every other row in that panel uses it; these
-  rows now take the same ink at 14%, which is above the threshold of noticing on
-  the brighter fill. The head row had lost its hover for a different reason: the
-  card's new fill sat over the host's `:where([data-session-panel-row]...)` wash
-  at (0,1,0), so the head gets its own rule at the card radius.
-- Stop the ticket cards hovering on rows that do nothing. `CardRow` renders a
-  `div.tk-row` when it has no `onOpen` and a `button.tk-row` when it has one, and
-  the wash matched both — so the branch and component rows, which are plain facts,
-  lit up under the pointer. The host's own change-request card answers the
-  pointer only on the row that opens something, and now so does this one.
-- Glass the ticket assistant's diff viewer. It is the plugin's own markup, and
-  its sheet paints the page and every file card straight from
-  `--dsw-alias-bg-base` — an opaque #FFFFFF in float mode — so that panel was the
-  one surface still made of paper. The page goes transparent (the glass card
-  behind it is the plate), each file card takes the recipe the forge panel's
-  cards use next door, and the diff tints drop to the same quarter density so a
-  changed line reads as a tint rather than a strip of paint.
-- Glass the filter field in both file trees. The forge panel and the ticket
-  panel each draw it with the host's `Input` primitive, whose wrap is
-  `background: var(--dsw-alias-bg-layer-1)` — an opaque #FFFFFF in float mode —
-  so the one control in each tree was a white slab on the glass, and the
-  「全部 N 个文件」 dropdown mounts a second one inside its menu. The class each
-  caller passes lands on that wrap, so `searchInput` and `tk-dv-tree-input` are
-  the seams; the field is a recessed well now, with the brand ring on focus.
-- Glass the Appearance row in Settings, and stop the sidebar card cutting a hover
-  tip. The three theme cubes answer the pointer through
-  `--dsw-alias-appearance-selected-fill` / `-border`, both declared on `body` as
-  references to a layer token and a flat `#61666b`; the references are substituted
-  where they are declared, so neither followed the sheet's own re-points. 「浅色」
-  came up as the wrong fill under a dark grey ring. Both are re-declared with
-  literals inside the sheet. The update indicator's tip is drawn inline, so it
-  landed inside the sidebar column and the card's clip cut 「目标版本」 at the
-  border; the clip stays for the collapse animation and is released only while a
-  tip is on screen.
-- Declare the repository topics and package keywords. The storefront and npm
-  both read them, and only `theme` was set.
-- Point the package metadata at this fork. The manifest's `repository`, the lockfile's root entry and both install snippets still named `realhenrylan/DSH-Transparent-UI-Plugin`, so `dsh plugin add` from this repo followed the upstream sources instead of the tree that carries these changes. A `screenshots.json` is declared next to the manifest as well, which is what this repository's own storefront reads.
+- **距离上次插件市场上传（v1.6.4）以来的改动**：新增文字页，支持按角色设置字体、字号、字重、浓度和行间节奏；新增代码和终端墨水作用域；适配 DSH 0.3.0；按窗格划分的下压映射（角度 / 强度 / 开关，归在「自定义」下）；主题页重构为四个页面，带实时效果示例、壁纸库和按方案设置亮度；新增鲸鱼、小生物、网格和辉光面板；空白和滚动条打磨；以及一轮扫尾，把其余插件界面（插件市场、成本面板、工单助手、forge 评审、恢复卡片）统一到玻璃效果。完整逐项列表如下。
+- **隐藏“下压时保持文字清晰”并默认关闭。** 2 倍放大的下压效果（`press-zoom.ts`）仍留在构建中，但它的开关不再显示在下压面板或任何区域的「自定义」面板中，所有来源（全局、预设、区域、已存设置、属性缺失）都解析为关闭。带字形光晕的整面板 3D 倾斜仍是默认下压效果。
+- 适配 DSH 0.3.0：给新的 `[data-drop-zone]` 拖放卡片套用玻璃配方，并清除预览中 CodeMirror 行号槽和查找栏在玻璃卡片内绘制的不透明填充。所有既有接缝（`data-dockkit-*`、`data-session-panel`、`data-rightbar-col`、`--dsh-hover-preview-fade`、对话框门户链）在 0.3.0 客户端中仍会输出。将 `engines.dsh` 放宽为 `>=0.2.2-rc.1 <0.4.0-0`。
+- 代码和终端作用域现在可在文字页各自的映射中编辑。围栏代码块、行内代码片、工具输出和侧栏终端各自读取一份存储在窗口层树之外的代码或终端颜色、字重和浓度；字体和字号仍走宿主的字体服务。
+- 通用页中的宿主字号行改为一条指向玻璃主题设置的提示，因为每个角色的字号已经都在文字页上。
+- 行间节奏移入每个角色的自定义卡片，角色的字重/浓度/行高行改为按角色独立作答，而不再是整层共用的旋钮。对话面板上的说明文字字体卡片已移除：每个角色卡片现在自带字体。
+- 文字映射标注为「文字舆图」，其跟随按钮位于卡片头部右边缘。
+- 每个文字角色现在都在一处落到真正绘制文字的元件上。五类答案（颜色、字体、字重、字号、浓度）原本是自定义属性，由按面板选择器索引的样式表规则读取，但这永远赢不了：宿主在 1959 条规则中声明自己的颜色、在 1261 条中声明自己的字号，每条都比面板更靠近元件。这些答案现在是由新的 role-stamper.ts 写在元件本身上的内联声明，并用单个 data-aqua-role 属性索引，因此四个角色不会重叠，五类答案也不会互相矛盾。
+- 字号、字重和浓度是相对居中值 0 的增量，而非绝对值。宿主绘制的文字从 8px 到 26px，一个绝对字号会把阶梯压平，这正是某个角色打开时环境卡片变大的原因。每个元件记录宿主绘制的内容，再把读者设置的答案加到它上面，因此居中行的像素与原始版本完全一致，-2 会把 26px 标题移到 24px，同时把 10px 统计值移到 8px。
+- 跟随在一处解析。旧链路用省略属性并让 var() 透传来表达“跟随”，这只在一层深度有效，到第二层就静默失效，所以侧栏跟随窗口设置时不起作用。resolvePaneRole 遍历面板、层、父级和窗口，直接返回答案。
+- 对话记录有自己的表项键：它自身不带区域钩子，因此它的正文会相对会话层解析，而不会透传到窗口层。
+- 每个面板的五类答案现在都能到达页面。颜色、字体、字重、字号和浓度行写入的属性，与样式表读取的属性名不同，因此第一个选择总是未设置，每个面板静默地绘制成它所在层的样式；在两条侧栏上，面板和层随后写入同一个名字，后运行的层删掉了侧栏自己的答案。面板现在拥有自己的属性名、自己的区域钩子、自己的标题规则和自己的两条小步进规则。
+- 字号行能作用到宿主自行设定字号的文字。对话记录、气泡文字和输入卡片固定在 `--dsh-content-font-size`，行高由 `<body>` 上的 `--dsh-content-font-delta` 推导；侧栏的会话行是 14px / 12px / 10px 的三个 span；它们都不从面板继承 `font-size`。面板现在重定向宿主的两个变量，并带一个乘数供侧栏行乘以各自的字面字号，因此一个旋钮能同时移动标题、其元信息行和时间戳，三者之间的比例保持不变。
+- 不是对话记录的会话面板采用会话层的颜色。头部、输入框和环境卡片是对话记录的兄弟节点，不是它的子节点，因此设置在滚动容器上的层别名传不到它们。
+- 面板的正文字号原本只以继承的 `font-size` 到达各行，而侧栏把每个会话行绘制成三个带各自字面字号的 span（14px 标题、12px 元信息、10px 时间戳），所以在侧边栏选字号没有任何变化。面板现在在字号旁携带一个缩放系数，这三个 span 用各自的出厂字面字号乘以它。跟随锁定原本也只是表面功夫：跟随中的行仍让滑块可动，拖动写入的值随后会被调色板覆盖。
+- 角色卡片的三个数值行现在是普通滑块，各带数字框和单位，各带自己的 跟随 / 取消跟随 按钮。此前跟随决定靠在轨道最左端停住（跟随预设字重）或在下拉框中留占位值来表达，因此停在最小值的手柄被读成“设为空”，一个角色也只能全跟随或全自有。跟随中的行现在显示调色板实际绘制的数值，并从该处开始放置手柄；第一次移动或按一下就把该数值变为自有。颜色行也带同样的按钮，因为它此前是唯一没有回到主题途径的行。
+- 文字页字体分区中位于字体旁的三个卡片都已移除：字号、字重和说明文字的透明度。三者都是角色属性，一个文档级设置无法把标题做得比它所引导的正文更大、更重或更淡；现在每个角色卡片拥有这些属性，这是按角色作答唯一能存在的地方。那里剩下的只有字体本身。
+- 2 倍下压开关在 1.7.0 中隐藏并默认关闭（见上方 1.7.0 概览）。
+- 一次只让一个面板下压，与辉光一样。卡片内的卡片（对话记录上方的会话面板、对话框内的一张卡片）会让外层一直在旋转，只要指针停在内层：跨入时不触发 pointerover，而每个离开判定都认为指针仍在被点亮的那个面板上。
+- 所有悬停都跟随主题，且没有一个悬停是一块色板。指针经过的行、单元格和单元格形状的控件都通过同一组令牌响应：`--dsw-alias-interactive-bg-hover` 及其 `-accent`、`-active`、`-solid` 伙伴，加上设置导航自己的选中与悬停色对。皮肤此前把它们固定在品牌蓝——浅色下 `rgba(63, 118, 216, 0.08)` 到 `0.2`，实心变体为 `#F0F5FB`——所以指针停在浅色玻璃卡片上会盖上一块饱和的蓝色矩形，预设给底下的行换了色，上面的水洗层却仍是同一片蓝。普通、强调和激活水洗现在使用墨色（浅色 `rgba(19, 45, 83, 0.06..0.12)`，深色 `rgba(148, 180, 220, 0.08..0.18)`），这正是宿主自己在素色底板上使用的颜色，读起来像表面被照亮；实心变体改为高透明度的玻璃，而不是一块浅蓝色板。accentTokens 用所选主题的强调色以相同浓度替换色调令牌，因此绯红页面得到绯红水洗，未设主题的安装得到中性水洗。错误水洗和实心表面被有意排除在外：一个是错误色，另一个是材质。
+- 行自身的颜色也跟随主题。`--dsw-alias-card-fill-hover` 和设置导航的选中填充原本是固定十六进制色；这两处水洗现在来自强调色，而平面填充保持它们的玻璃配方。
+- 焦点环、文本选区底层、选中会话的光晕、按钮悬停环和原生选择器的选项状态都绘制固定的 `rgb(110 155 232)`。它们现在读取 `--dsh-aqua-choice-accent`，并以该蓝色作为回退值；该变量已由层根据主题的强调色写入，因此焦点环和选区使用主题颜色，没有预设的安装保持不变。
+- 工单助手的卡片头部和行悬停出于同样原因固定在 `rgb(63 118 216)` 的 12% 和 14%：它们是该面板中仅有的两处忽略预设的水洗，因此也接上同一个钩子。
+- 围栏 diff 也是玻璃。```diff 通过正文围栏所用的同一个代码块渲染，因此会命中原先清除 `--dsw-alias-markdown-code-block` 的规则并变成透明——但它的行读取的是另一族：`--dsw-alias-file-diff-added-bg` / `-deleted-bg` 以及两个 `-gutter` 伙伴，这些是柔和实色（浅色 `#e6f4e7` / `#fce6e2`，深色 `#1f3124` / `#3c1f1b`）。块是玻璃，块里每一行却都是涂料。这四个令牌现在按对话记录其他 diff 表面已在用的浓度设置在块上，因此两侧仍能区分，水色也能透出来。工具调用块卡片也加上了同样四个令牌，因为嵌套其中的 diff 会打印同样的行。
+- 每个角色卡片自带字号、字重和浓度，形式为滑块。字号和字重卡片在早前一轮已离开字体页，它们原先拥有的三个字段也随之离开：角色卡片只剩颜色和字体，因此想要 15px 正文的读者没有地方设置。现在每个角色卡片读取五行——颜色、字体、字重、字号和浓度——树两侧都是如此，包括层卡片和七个面板卡片，因为保有自身墨色的面板会保有全部属性。三个数值行起初是下拉框，而这是刻度最不该采用的形式：字重轴有六个档位，下拉框在打开前把六个全藏起来。它们现在是覆盖档位列表的分步滑块，轨道下方印出六个字重；字号和浓度仍只在轨道上保留十四个和十三个步进，并在旁边的数字框里显示数值。三者都把第一个档位留给 `0`，表示采用调色板自身的值，且无法从 300 通过算术达到。浓度行就是原来的 说明文字浓度：它以五为步长在 40..100 之间移动，并以对透明的 `color-mix` 折入颜色，因此字形变亮，而它们背后的玻璃保持自身卡片上设置的浓度。
+- 字体页保留两个不属于单个角色的旋钮。字号是宿主自己的值——与 设置 → 外观 编辑的是同一个——而 说明文字浓度 是整个文档上对皮肤绘制为说明文字的一切内容的变暗量，因此两者放在角色卡片上都会变成第二份答案。字重卡片是三个分步滑块：正文、标题和提示，各自覆盖字体的六个实际档位，因为字重通道对整个文档计数，承载它的是宿主的 markdown 简写。
+- 下压时保持文字清晰 又只剩一个开关。它在七个区域面板上各自长出了一个三选一覆盖——本面板自有答案、跟随全局开关、或永不——等于在一个已有两态的开关上叠了三态，同一个问题问了八遍。区域保留各自的角度和强度；字形光晕归文档所有，控制器为每个面板读取那一个布尔值。
+- 侧栏的文字面板把角色显示了两次。两条侧栏既是面板又是层，面板先画了面板的编辑器，又画了层的——四个角色画了八张卡片。更糟的是，这两半是同一份记录的不同渲染：面板的按钮没有图标，只有标题；层的按钮带三个来源图标和一段说明，所以同一个决定一上一下以两种形态出现。现在两个深度都渲染同一个 `RoleCard`，面板的面板只保留面板内容，层的编辑器在同一张地图上一击即可到达。窗口上方打开的四个面板（设置弹窗，图片查看器）也在同一改动中补上了缺失的图标。
+- 面板倾斜时字形保持锐利。下压每一帧写入一个新的矩阵，而样式表设置了 300ms 的 `transition: transform`，让回位平滑；逐帧写入时活动中的过渡会每次重启插值，渲染矩阵永远落不到任何一个关键帧，持续变化，层每一帧都要重新栅格化。这就是模糊的来源：它持续的时间恰好等于指针移动的时间，并随指针离开而消失。过渡在跟踪期间被禁用，松开时恢复，因此回位仍是整个手势中唯一的那段动画。
+- 描边跟随主题。这个皮肤绘制的每条卡片细线和每个投影在浅色底板上声明一种固定藏青，在深色底板上声明一种固定淡蓝——仅页面样式表中就有 138 处声明——因此洋红主题给填充换了色，所有边框仍是蓝色。它们现在读取 `--dsh-aqua-theme-edge`，层用主题的墨色填充它（墨色关闭时用强调色代替）。字面值留在原处：解析器遇到 `border` 简写中的 `var()` 会丢弃整条声明，而十一个计算样式测试精确读取这些边框，因此主题化的值放在一个 `@supports` 块里，浏览器读取它，解析器不读。
+- 深色选中单元格也跟随主题。它在每个主题下都用 `rgb(56 92 148)` 绘制填充、用 `rgba(110 155 232, 0.85)` 绘制外环，这就是洋红预设下设置页停留的那片蓝。
+- 玻璃示例跟随主题。它的舞台是 SVG data URL，因此色标是任何自定义属性都够不到的字面值，洋红主题此前只能看着一张蓝色测试卡。现在不再为每个主题重写九个色标，而是每个色标保留绘制时的亮度和饱和度，并旋转到主题色相。
+- 查看 胶囊按钮重新可见。0.2.3-alpha.4 把它移进一个共享基础组件，带一个哈希类名、没有词干，因此按 `inspectButton` 索引的规则匹配不到任何东西，胶囊保留了宿主的不透明底板。现在按它所在的位置找到它——唯一作为行内容包装器直接子节点的 `<button>`——同时把词干保留作兜底。浮动放置（带详情正文的行）得到自己更密的底板：它会盖住输出，而流式胶囊所用的磨砂会让文字穿过。
+- 退出码胶囊获得一块底板。它是 `tone='neutral'` 的共享 `Tag`，绘制 `--dsw-alias-bg-module-platform`；本皮肤把该别名解析为 34% 水洗，因此胶囊让行的自身文字从下面透出。通过它所在的行来定位，并且只在它带圆点时定位，这样不会被同形状的状态标签误伤。
+- 字体下拉框按皮肤控件渲染。皮肤在每个 `<select>` 上设置 `appearance: base-select`，以便弹出层能做磨砂，这让触发器成为两段式控件；页面自己的 `.fontSelect` 又在上面固定了 26px 高度和零内边距，结果裁掉了选择器图标，弹出层也回退到系统菜单。
+- 子菜单保持卡片带一个示例：指针移到一行上，该行打开，点击后保持打开，只有第二次点击才关闭。静态图无法展示点击，因此这段序列循环回放。
+- 字体和文字合并为一页。它们原本是为同一个问题「文字长什么样」设的两个标签页，字体离应用到它的颜色隔了一次点击。墨水卡片保留在上方，字体 / 字号 / 字重卡片在下方。
+- 每个面板都能携带自己的墨水，使用与下压相同的五面板映射。已设置的面板停止跟随调色板；样式表把属性缺失读作「跟随」，因此写入的空值不会作为损坏的颜色泄漏。
+- 主题预设页：六套完整外观，各自驱动墨水、玻璃色调、流动底板、辉光、鱼和网格。每个通道都有自己的开关，关掉一个通道会把该通道交还给手动设置的值，而不是清空它——这正是关闭主题能恢复先前颜色、而不是出厂颜色的原因。
+  - 按面板设置的墨水也有开关：主题可以给输入框重新上色，而侧栏保留原先给予的颜色。
+  - 主题驱动的通道拥有它的属性，因此效果面板只在通道空闲时写入。否则后设置的一方总会获胜，而在竞态中落败的开关看起来就像坏了。
+  - 没有预设意味着什么都不开启：某个通道开着却没有值可写，会宣称做了事而什么也没做。
+
+- 背景库取代了单槽选择器。预设、图片和影片放在页面自己的右侧栏中，每个列表带一个添加方块，每个导入行带一个 ×；卡片保留预览和旋钮。
+  - 预设是生成的 SVG 渐变，不是打包的照片：六张内联 WebP 文件会为没人能编辑的六张壁纸占用数百 KB。
+  - 导入的字节存入 IndexedDB，localStorage 只存一个 `lib:<id>` 标记，因此一张 10 MB 的照片不占配额。
+  - 删除一个条目也会清空指向它的槽位。留下的标记解析不到任何东西，背景会回退到流动底板，而且无从得知原因。
+  - 替换槽位不会删除库条目的字节：条目属于列表，另一个方案可能仍在显示它。
+
+- 文字获得独立页面：墨水调色板、按面板的字重和行间节奏。
+  - 调色板是两种颜色——正文墨色和一种强调色。小字取两者之间的色调，因此提示与正文保持同一色系，不会变灰。品牌令牌有意保持不变：变成橙色的品牌填充会重绘页面上每个主按钮。
+  - 对话可以携带自己的墨水。它作为带属性作用域的属性到达，因为调色板是文档级令牌覆盖，按对话设置的颜色不能波及侧栏或对话框。
+  - 每个面板设置自己的正文和标题字重。「跟随全局」是自定义属性的缺失：写入 0 会是非法字重，浏览器会丢弃声明而不是回退。
+  - 行间节奏是宿主自身行高的倍数，不是 px 值：宿主的行高是 `24px + font delta`，固定数字会在字号旋钮移动的那一刻失效。1.5 既是宿主的比值，也是不改变任何东西的值。
+  - 字重和节奏通过宿主的 markdown `font:` 简写到达对话记录。旁边的分部件令牌（`…-font-weight`、`…-line-height`）由宿主定义却从不读取，因此覆盖它们在 diff 里看着对，屏幕上没有任何变化。它们同样写在 `document.body` 上：宿主在那里声明它们，`<html>` 上的值会被遮蔽。
+
+- 悬停打开的子菜单在点击时保持打开。宿主在悬停时打开子菜单、在点击时切换，因此冲着面板的点击会把它关掉。保持逻辑恰好吞掉那一次点击——在悬停到仍标记为折叠的行时启用，在离开或使用时解除——并且从不触碰任何处理函数。钩子是 ARIA 约定（`[aria-haspopup][aria-expanded]`），不是类名。
+- 窗口映射的输入框块到达框架底部，其高度匹配它所代表的两行控件加统计行。
+- 字体获得独立页面：对话、代码块和侧栏终端的字体、字号和字重。
+  - 字号是宿主自己的。设置 → 外观 编辑同样的两个值，因此本页调用宿主而不是保留副本，两个界面不会漂移。选择列表也是宿主的：选中的字体栈落在它的主题服务里，因此两个页面显示同一字体。
+  - 字重没有宿主等价物，以自定义属性输出。正文和标题通道写入宿主自己的字体令牌，因此对话记录及其标题会跟随，而本皮肤不用命名一个每次发布都会变动的类。
+  - 每个旋钮的出厂值就是皮肤已有的值：正文 400、标题 600、说明行 100%。一个落地就把所有提示行变淡的页面是没人要求过的改动。
+  - 可导入字体文件，这是获得本机未安装字体的唯一途径。字节存入 IndexedDB——一个 CJK 字体远超 localStorage 配额——页面为每个字族生成一条 `@font-face`，名字取自字体自己的 `name` 表。无法读取的记录会单独剔除，而不是拖垮整个列表；移除一个会释放它的对象 URL。
+  - 正文字体选择同时写入皮肤自己的字体栈变量和宿主令牌。皮肤的 `body { font-family }` 规则优先级高于令牌，因此只到达宿主的选择会改掉 设置 → 外观，却让对话记录停留在出厂字体。
+
+- 窗口的每个面板都可以单独关闭。
+  - 每个区域面板顶部带一个开关，位于它的三个来源上方。关闭时写入零角度，而不是第二个属性，因此开关和手势不会对面板是否下压产生分歧。
+  - 关闭不影响辉光。两个效果是独立特性，各有各的开关；这个开关只管理倾斜。
+  - 关闭的面板仍留在地图上，带斜线划掉，因为面板在窗口里依然存在，把地图丢掉它的映射会停止匹配。
+  - 在此标志存在之前存储的记录读回时是开启的：所有读取判断 `=== false`，而不是真值性。
+
+- 地图上的输入框太高了。它是一块很浅的板——两行控件压在统计行上——却被画得高到能放下一个段落，导致块的大部分是空的。头部和环境卡片出于同样原因也按各自内容收紧了。
+- 窗口映射是这个应用的草图，不是矩形示意图，从卡片而不是它自己的角打开。
+  - 每个面板承载它实际包含的内容：侧栏有品牌行和导航行，头部是一个标题压在带一个活动标签的标签条上，输入框在统计行上方有加号、一行文字和发送圆点，环境卡片有标题和行。一框空的圆角盒子读起来像一张示意图。
+  - 开关是卡片底部行左侧的按钮，与开关控件相对，地图只在它打开时挂载。默认展开的地图会在每次访问悬停页时把开关往下挤。
+
+- 墨水面板显示 跟随预设 而不是 跟随样式。它选择的是一对出厂值——颜色和字号——与区域面板所说的 跟随预设 是同一回事，因此一个词现在覆盖两者。
+- 悬停下压可以按窗口面板逐个调节，并且有一张地图用来挑选面板。
+  - 下压卡片的预览现在带一个窗口缩略图，六个玻璃面板就位，折叠在按钮后的角落。展开后每个面板都是按钮：按下地图上的输入框，输入框的设置就在效果卡片所用的同一个右侧面板中打开。
+  - 五个面板——左侧栏、右侧栏、输入框、会话头部、环境卡片——各自有自己的面板，提供与墨水面板相同的三个来源：跟随下压面板的全局值对、采用出厂预设，或携带自己的倾斜角度和强度。只有 自定义 显示旋钮；另外两个读取存放在别处的值对。
+  - 这些面板大小不同、可移动空间也不同，因此一个角度不可能对它们全都意味着同一件事：卡片上的 1° 是轻微倾斜，与窗口同宽的侧栏上的 1° 会把边缘甩出几个像素。
+  - 层解析每个区域的来源，为每个区域写入一对自定义属性；控制器读取它正在按压的面板的这一对，对没有区域的东西——对话框、菜单、图片查看器——回退到全局那一对。
+
+- 页面在任何地方都能滚动，不只是卡片上方。滚动容器原本是测量列——限宽 760px 并居中——因此滚轮在任一边槽上都会落到 `.page`，而它是 `overflow: hidden`。滚动现在发生在围绕该列的全宽视口中，这也让滚动条紧贴该车道的右边缘：面板关闭时是窗口边缘，打开时是调整大小的手柄。
+- 浅色方案重新有了滚动条。`scrollbar-color` 在 Chromium 中是切换到标准滚动条的开关，一旦开启，每条 `::-webkit-scrollbar` 规则都会被忽略——因此浅色方案的 `transparent` 压过了绘制的滑块，什么也看不见，而深色之所以看起来正常，只是因为它的悬停规则提供了一个颜色。页面和面板正文现在都只在 `@supports not selector(::-webkit-scrollbar)` 后保留标准属性，那是只有 Firefox 能进的门。
+- 下压示例跟随它的旋钮。它的关键帧带着固定的 0.0175rad，所以卡片承诺预览手势，展示的却是一个常量。倾角和强度现在来自控制器读取的同样两个属性。
+- 窗口失去指针时释放高亮。
+  - 切换应用或显示桌面会隐藏 DSH，而不产生 `pointerout`：辉光冻结在最后的位置，什么也没清除它，因为本应清除它的事件属于一个不再有输入的窗口。它只有在另一个面板恰好亮起时才消失。现在在 `blur` 和 `visibilitychange` 时释放。
+  - 释放是渐隐的。径向光原本在属性被移除的同一刻就被移除，让透明度过渡没有东西可淡出——光在一帧内消失。径向光现在比渐隐活得更久，重新进入会取消待处理的清理。
+
+- 给消息编辑器上材质。编辑排队消息会把它的行替换为宿主的共享 `InlineEditor`，它绘制 `var(--dsw-alias-bg-base)`——浅色模式下是不透明白色。放在玻璃停靠栏上，它读起来像一块纸矩形。
+- 下压有自己的面板：以度为单位的倾斜角度和强度份额，两者都由控制器从两个自定义属性读取。颜色行在那里隐藏，因为下压没有自己的墨水。
+- 一次只亮一个辉光。在另一个面板仍亮着时进入面板，前一个径向光会留在屏幕上，因此两个高亮跟随同一个指针。另一个接管的那一刻离开的面板就被清除，它的辉光直接丢弃而不是渐隐，这样交接不会有一帧同时显示两者。主题页上的示例保留自己的光，这正是预览的意义。
+- 菜单也接受下压。侧边栏和面板菜单通过没有任何 `role` 的门户到达，因此现有的 `[role="menu"]` 接缝从未匹配到它们；`data-menu-popup` 和 `data-dockkit-tab-menu` 是稳定的钩子。
+- 面板去掉了内层底板。`跟随样式` / `自定义` 及其下方的一切原本坐在面板内的卡片里，框里又画了一个框。它们现在坐在面板表面上，用一个普通分组包装保持纵向节奏，不带盒子。
+- 三个旋钮原本只是装饰。现在三者都是真实设置。
+  - 网格的尺寸旋钮原先只驱动预览。它是笔画粗细，页面把它读作 `--dsh-aqua-mesh-line-width`——渲染器此前使用硬编码的 `0.7`，所以卡片外的任何东西都无法改变它。
+  - 辉光的强度原本只是示例用的 alpha 混合。控制器通过 `--dsh-aqua-glow-strength` 缩放真实径向光，上限 100%：超过后 `color-mix` 非法，非法渐变什么也不画——这就是旋钮一过 1.5 预览就变暗的原因。
+  - 辉光随半径增大向上漂移，并从顶部离开框架。它原本用百分比边距居中，而百分比边距按容器宽度解析：宽示例的一半就是很长一段向上距离。现在使用 `transform: translate(-50%, -50%)`，它相对于自身盒子。
+
+- 恢复此前被截断到前 97 个字符的鱼形图案。
+  - 品牌路径共 3448 个字符，写成跨 36 行的拼接字符串字面量。把它搬进 `critters.ts` 时只取到了第一个字面量，导致 `d` 属性没有闭合：路径在曲线中途断掉就完全画不出来。所有鱼都消失了——环境场景里的和示例里的——而 DevTools 显示的几何、颜色和 0.35 不透明度均正确，因为元素本身没有问题，只有几何是空的。
+  - 本该拦住这个问题的测试断言的是 `startsWith`，被截断的前缀恰好满足它。现在测试会检查长度、路径是否以 `Z` 闭合，以及是否保留四条子路径。
+
+- 修复什么都不画的 critter 示例。
+  - 它的鱼带着来自 `page.module.css` 的 `critterFish` 类，类的 `animation-name` 指向 `aqua.module.css` 里定义的 `dsh-aqua-fish-swim` 关键帧。CSS Module 按文件分别限定关键帧作用域，所以示例加载的样式表里没有这个名字：游动动画从未运行，鱼停在该规则同时设置的静态不透明度上。示例现在改用场景自己的 `data-aqua-critter` 钩子绘制，这是它继承这些关键帧的唯一方式，同时也直接获得了场景的颜色和 `--w` 尺寸钩子。气泡和浮游生物有同样的缺陷，做了同样处理；三个已无用的页面局部类已删除。
+
+- 正确区分两种墨色模式。
+  - 跟随样式是内置外观，现在渲染随包发布的取值（1 倍尺寸、1 倍密度、主题自身的颜色），不再使用上一次存储的值。此前选中它屏幕上没有任何变化，想恢复只能重新输入自定义数值。自定义值仍留在存储里，切回来不会丢失。
+  - 颜色、尺寸、密度这几行只在自定义模式下出现。两种模式都显示会让内置外观看起来可编辑，而它实际上不可编辑。
+
+- 修复各效果面板：按钮点不动，也没有预览。
+  - `settings-store.ts` 的 `sync` 从未复制 `tuning`，所以效果实际上变了——图层自己写入了 CSS——但页面还持有旧值。面板随后用过期状态渲染：跟随样式 / 自定义看起来没有反应，颜色行也卡住。只差一处赋值。
+  - 每个面板现在打开时都带上与卡片相同的实时示例，输入的是当前旋钮所在的值，因此拖动时画面与页面在同一帧更新。
+
+- 示例也跟随调节参数。尺寸、密度和自定义颜色作用到了页面，却没作用到预览，导致旋钮看起来毫无作用。密度是数量，所以 critter 示例像真实场景重建列表那样裁剪自己的鱼群通道。
+- 页面的滚动条和面板的定位方式都错在同一处：
+  - 页面本身不再滚动——它的滚动条落到了面板通道和拖动手柄之外。现在由内容列滚动，滚动条出现在宿主放置的位置；内容列重新设为 `align-self: stretch`，从而受行约束，否则没有内容溢出，页面只会直接裁剪。
+  - 面板挂在通道的右边缘，所以拖出的宽度向内增长。左对齐时通道很窄面板就跑到屏幕外，宽度看起来像先向外长又被推回来。
+  - 手柄从通道外边缘移到紧贴面板左侧；放在外边缘时两者之间 12px 的空通道看起来像多了一道间隔。
+
+- 给 critters、网格和辉光各自独立面板。
+  - 每个面板沿用鲸鱼的形态：跟随样式 / 自定义两张卡片各带一句话说明，颜色行只在自定义模式下出现，外加尺寸和密度旋钮。这些按配色方案分别存储，因为一个颜色在深浅两种底板上无法都清晰——而且只提供当前屏幕上的配色方案，因为效果看不见的一行等于在说谎。
+  - 这些调节参数以 CSS 自定义属性的形式落在 `<html>` 上，这是样式表与 canvas 渲染器共用的唯一写入路径。密度是例外：数量不能做成属性，因此改为重建 critter 列表——每个 critter 现在携带 `--w`，样式表据此和缩放计算宽度。
+
+- 页面滚动条移到了内容列上。它原本在页面上贴最右侧——位于面板通道和缩放手柄之外——于是手柄看起来像落在了内容内部，没位于内容与面板之间。
+- canvas 预览在其盒子尺寸变化时重绘。两个引擎此前只监听 `window.resize`，拖动面板手柄会改变 canvas 盒子的尺寸而窗口不动；位图保持旧尺寸，浏览器把它拉伸。挂在 canvas 上的 `ResizeObserver` 才是真正匹配的事件。
+- 给面板补上宿主侧边栏缺失的三项行为。
+  - 左边缘的缩放列：14px 宽的条带带指针捕获，一条悬停时亮起的细线，双击复位。它位于页面自身滚动条与面板之间，也就是宿主工作台的顺序。
+  - 适配窗口的宽度：首次打开取窗口宽度的三分之一（下限 360px，上限为视口的 60%），拖出的宽度会保存，并在窗口缩小时重新夹取。宽度是自定义属性，拖动不需要生成样式表规则。
+  - 面板内侧四方向的留白。内边距移到新的 `.sideSheetBody` 滚动盒上，这样关闭按钮不贴角，内容可以在四边留白下滚动。
+
+- 页面会记住停留位置。标签页、面板的展开状态和宽度存入 `localStorage`，切到侧栏其他入口再回来时落回离开的页面，面板仍处于展开状态——宿主侧边栏就是这样，会重置自身的设置页读起来就像坏了。
+- 鲸鱼示例实时跟随墨色。它只在挂载时接收一次配色方案，之后从未获知颜色变化，所以改取色器示例仍停在旧颜色上；现在墨色通过运行中的句柄推送，仅改颜色时不必重放粒子聚合动画。
+- 重做鲸鱼面板：内容直接落在面板表面，带按压反馈，颜色只占一行。
+  - 标题、描述、实时示例和关闭按钮直接放在面板上。此前它们被包在卡片里，框线因此又向内缩进 14px 画了一道。墨色区块保留卡片——它是一组控件，作为一个整体阅读。
+  - 面板里的开关去掉了。面板是从已有开关的卡片打开的，同一个开关标志出现第二个控件，看不出与第一个的关联。
+  - 面板现在响应指针。`SideSheet` 在内层块上打 `data-dsh-side-sheet`，缝线标记器把它转成可悬停区域，面板因此获得与卡片相同的光晕和按压效果。一条提高层级的定位覆盖让它固定在通道内，否则聚光基础规则会把它重新漂浮起来。
+  - 粒子颜色使用与背景来源相同的双卡片选择器——跟随样式和自定义，各带说明——只有自定义模式显示颜色行。该行编辑屏幕上的配色方案：浅色模式改浅色，深色模式改深色，一次一个颜色，而不是两行里有一行根本看不到。
+
+- 让辉光示例待在自己的框内。示例舞台此前由内容撑尺寸，面板的 `height: 100%` 因此按 `auto` 解析，面板被压扁——180px 的光没有裁剪容器，直接盖到了卡片上。现在框把子元素对齐为 `stretch`，舞台负责裁剪，光用 `min(180px, 100%)` 限制在面板内，即便布局再变也不会超出矮框。
+- 修复鲸鱼面板：它此前是贴合内容的盒子，展开或收起时页面会跳动。
+  - 面板四边贴合通道（`top: 4px; right: 12px; bottom: 12px; left: 24px`），所以高度始终与页面一致——一块与宿主右侧边栏同形的实心区域，不再是背后透着页面的浮动面板。
+  - 通道现在对自己的宽度做动画（展开 240ms，收起 180ms），内部面板随之显现。正是它推动内容列：此前 `flex-basis` 跳变加上面板上的 `translateX` 只移动了面板本身，动画一结束内容列才突然归位。面板不再做位移——两层滑动叠加看起来像两种运动。
+  - 页面用自动外边距居中内容列，并把通道固定在右边缘；居中整组会把通道右边缘也一起移动，正在显现的面板看起来像在横向漂移。
+  - 滚动末尾的间距移到内容列上。放在页面盒上会把面板通道一起抬起，面板底部就够不到底边。
+
+- 充实两个悬停示例。辉光示例是 140px 窗口里两条 6px 的线——尺寸是按它最初编写的 78px 框定的——按压示例只有一个居中的点。现在两者都有标题和几行正文，也就是本应用卡片实际包含的内容，这样光线和倾斜是对照内容看的，而不是对照空玻璃。
+- 修复鲸鱼面板：它此前是贴合内容的盒子，展开或收起时页面会瞬移。
+  - 面板四边贴合通道（`top: 4px; right: 12px; bottom: 12px; left: 24px`），所以高度始终与页面一致——一块与宿主右侧边栏同形的实心区域，不再是背后透着页面的浮动面板。
+  - 通道现在对自己的宽度做动画（展开 240ms，收起 180ms），内部面板随之显现。正是它推动内容列：此前 `flex-basis` 跳变加上面板上的 `translateX` 只移动了面板本身，动画一结束内容列才突然归位。面板不再做位移——两层滑动叠加看起来像两种运动。
+  - 页面用自动外边距居中内容列，并把通道固定在右边缘；居中整组会把通道右边缘也一起移动，正在显现的面板看起来像在横向漂移。
+  - 页面自己带 `padding-bottom`，因为滚动的盒子是页面；子元素的 padding 只让该子元素离边，所以列里放进一个更高的面板后，最后一张卡片仍会顶到边框。
+
+- 给鲸鱼卡片一个自己的面板。宿主有右侧边栏，但它属于工作台——插件页不能把自己的面板放在那里——而页面没有对应物，带真正自定义项的卡片无处安放。粒子鲸鱼卡片现在带一个尾部箭头用来打开面板。
+  - 面板顶部原样复制卡片（标题、描述、实时示例和开关），之后放只对鲸鱼有意义的项：它的墨色模式（跟随配色方案，或使用两种颜色），每种配色方案一个颜色，因为一个颜色无法在两种底板上都清晰。
+  - 它用 240ms 从右边缘进入、180ms 退出，按 Escape 和点自身按钮都会关闭。它位于页面流内（`position: sticky`）而非 portal，因此不与页面的滚动冲突。
+  - 它是页面的第二列，窄窗口规则由此成立：宽度低于 900px 且面板展开时，内容列让出空间，面板保留宽度——与宿主自己各列采用的排序一致。
+  - 鲸鱼引擎新增 `setInk`，让两种颜色能传到粒子；随包发布的按配色方案配色仍是默认值，自定义墨色走同样三个通道，因此浅色明暗和叠加辉光保持不变。
+  - `AquaPageActions` 是新的接缝：外壳持有面板，并向页面主体提供请求它的方式，因为主体渲染在第一列内，无法在自身旁放一个兄弟元素。
+
+- 四页主题页的九项后续修改，其中若干属于同一类 bug：两个不共享底板的配色方案共用了状态。
+  - 外观不再是壁纸里的一个选项。选择器位于分支上方，这样流动背景也会标明正在编辑哪个配色方案——流动色相和深度按配色方案分别存储，亮度和壁纸此前已经如此。它们共用一个数值时，调浅色会带动深色。已存数值从旧的共享键迁移。
+  - 深色方案下开启的开关看起来像关闭。深色基础规则（`:global(body[data-ds-dark-theme]) .switch`）的优先级高于 `.switchOn`，所以已打开的开关仍保留内凹阴影，只有边框变了颜色。`.switchOn` 现在也带上深色选择器并去掉内凹效果。
+  - 边缘渐隐开关与标题共用一行，不再独占一行：没有可预览内容的卡片不需要带示例卡片所花的那一行额外空间。
+  - 网格示例现在响应指针。它把窗口坐标与 canvas 局部节点比较，这对环境 canvas（位于视口原点）会相互抵消，在卡片内却相差数百像素，距离于是按 46px 半径测量，半径内永远没有东西移动。
+  - 鲸鱼示例的指针不再落在鱼旁边：它把两个轴都通过 `WORLD_H / 2` 映射，那只是半个高度。环境容器是正方形，两边在那里一致；示例则是宽大于高。
+  - 辉光示例会移动，不再停在左边缘。自定义属性并非处处都能插值，所以光改成与辉光同尺寸的元素，以恒定速度滑过面板，由面板裁剪。
+  - 示例窗口高 140px（原为 78），壁纸预览高 168px（原为 92）：波浪和旋转需要空间才看得出来。
+  - 壁纸选择器和删除按钮位于右边缘、预览下方，不再挤在卡片左侧的标题旁。
+
+- 用真实渲染器绘制主题页的示例，并把效果可调参数移出构建。六个示例此前是静态 SVG 图；只要任一侧调整，图就会和效果逐渐脱节。
+  - 粒子鲸鱼和网状交互挂载的是环境场景运行的同一套 `mountWhale` / `mountMesh`。`mountWhale` 新增了 `preview` 标志：不传时引擎以 220px 下限在 `[data-phase]` 上居中并做 screen 混合，放在卡片里会把粒子甩出框外。
+  - 小魚是真实标记结构，由 critters 漂移使用的同一份 `FISH_PATH` 生成，并复用共享的游动 / 气泡 / 浮游生物关键帧。（通用鱼轮廓是第一次尝试——那是另一种动物。）
+  - 鼠标辉光和悬停下压是围绕真实 CSS 的脚本循环：同样的 `radial-gradient(180px at …)` 搭配 `--dsh-aqua-spot-color`，同样的 `perspective(800px) rotateX(-2*dy*TILT) rotateY(2*dx*TILT)` 配 `TILT_MAX = 0.0175`。两者都不读取指针，所以循环只演示一个位置，不与光标较劲。
+  - 边缘渐隐移到了背景效果底部：没有可预览内容的背景处理不需要在悬停页上占第三张卡片。
+  - 每个可调参数现在都是 CSS 自定义属性（`effect-params.ts`），从渲染器挂载到的元素上读取。`SPACING`、`REPEL_RADIUS`、`REPEL_FORCE`、`LINE_GAP`、`DOT_RADIUS` 和鲸鱼的尺寸占比此前是模块常量，而常量只能通过改构建来改变。网格每帧重新读取，只在间距变化时重建；示例框设置自己更小的值，所以 78px 窗口显示 26px 网格的两行。将来的滑块按写入 `--dsh-aqua-blur` 的方式写属性，装饰和所有示例都会实时跟随。
+
+- 把主题页重建为头部卡片后的四个页面。此前这个页面是设置行被搬到页面上：所有分组堆在一列，顶部一个模式选择器，两个壁纸区块并排。现在是头部卡片（标题、当前页副标题、右侧总开关）、标签条和四个页面：玻璃材质 / 背景效果 / 环境装饰 / 悬停效果。
+  - 玻璃材质把实时示例面板放在测试卡上，并将模糊和磨砂旋钮读入其中。关键在于画面：第一版用平滑渐变，模糊一档和磨砂一档几乎都不改变像素，旋钮看起来就是死的。第二版在图上撒了两百个彩色圆点，看起来像玻璃皮肤里的彩纸。现在的舞台是一张设计过的测试卡——主题自身蓝到青范围内的横向色带、固定间距的四种宽度竖条，以及两个用于光源的柔和高光——以内联 SVG data URL 构建，不随包发布资源，未配置背景时舞台也能工作。
+  - 背景效果选择流动或壁纸，并只显示该分支。壁纸分支以外观选择器（浅色 / 深色 / 跟随系统）开头，通过主题服务写入——即设置 → 外观持有的同一状态——然后显示当前正在绘制的那个配色方案槽位。两个并排区块意味着要编辑一个看不到效果的槽位。亮度移入该槽位，成为同一画面上按配色方案设置的第三个旋钮，不再是单独一张卡片为两者共用一个数值。卡片本身就是该区块的面板：此前该区块会在内部 14px 处再画一道框，并把标题打印两次。
+  - 环境装饰和悬停效果每个开关一行，各自配有说明它绘制什么的一句话。
+  - 模式选择器和整套兼容路径已移除：兼容 token 层、`data-dsh-compat` 规则、`setMode` 和模式文案。两条都声称渲染皮肤的代码路径正是产生偏差的来源；`data-dsh-float` 现在无条件设置。已存储的背景亮度从单个共享键迁移为每个配色方案一个键。
+  - 页面不再像一张表单。开关是轨道加旋钮，不再用印着开启/关闭的胶囊；卡片使用皮肤自身的玻璃配方并配深色对；选中的卡片呈现为点亮的玻璃，带内嵌品牌色圆环，圆环跟随卡片圆角，不会在圆角填充外再画一个方框；三个外观格子把太阳 / 月亮 / 半圆符号放在玻璃方块中；壁纸卡片在自己的模糊和磨砂下预览媒体。每张卡片带 `data-dsh-theme-card`，缝线标记器把它变成聚光和按压目标，卡片因此响应指针。
+
+- 给文档 portal 包裹的对话框补上标记。0.2.3-alpha.4 在 `<body>` 和 presentation 包装层之间新增了 `div[data-document-portal]`（`display: contents`，渲染器的 `createDocumentPortal` 层），于是面板的祖先链变成 `body > [data-document-portal] > [role='presentation'] > [role='dialog']`。每个对话框接缝此前都是直接子元素链，所以全部同时失配：设置面板丢了光标光晕和悬停按压，锚定面板丢了按压。现在两种 portal 形态都列入，面板在采用任一布局的发布版本上都重新响应指针。
+- 把安装范围放宽到 `>=0.2.2-rc.1 <0.3.0-0`。客户端基于 0.2.2-rc.1 包构建，因此 0.2.2 及之后的版本都能安装；皮肤验证所用的构建是 0.2.3-alpha.4。README 徽章、需求行和边界测试沿用同一范围。
+- 让插件页保留自己的滚动视口和标题行。卡片在宿主的页面主体和粘性标题栏之间又加了一层 `overflow: auto`，并给标题栏的 `<header>` 重新加了 padding。宿主用追加到 `<body>` 的克隆测量这一行——克隆在区块外，只带共享标题配方——然后用测得的数值以绝对定位的 `left/top/width` 固定标题、简介和工具栏。给真实行重新加 padding 会让这些数值整体偏移：简介被排进比测量值更窄的盒子，在短语中间断行；工具栏也放不下，按钮折到第二行。现在卡片只负责裁剪，标题行只改变绘制内容，滚动条带画成头部自己的卡片——按 `--plugin-page-inset` 内缩，最宽 960px 并居中——替换宿主横跨整条、用 canvas 颜色的板子。卡片边缘已经画出细线的地方，紧凑栏自身的 `border-bottom` 细线就去掉。用于避让浮动侧栏的折叠侧边栏偏移（`margin-left: 28px`）现在限定在聊天标题上：它此前以裸 `header` 为键，把页头也移动了——而页头是按框外克隆测得的数值测量并固定的，结果只有真实行移动，标题滑出了裁剪条带。
+- 阻止插件页固定的标题、简介和工具栏重新折行。栏变为粘性后，宿主把这三者移出行，并在每个滚动帧把测得的宽度内联写回，而该宽度比行宽少一个亚像素：简介盒测得 152.026px，却高 39.8px 而不是 20px，最后一个字形掉到第二行并挂在标签条上；工具栏的 216.1px 放不下两个按钮加间距，按钮因此折行。绝对定位盒子不会为内容定尺寸，所以内容现在保持一行——简介向右溢入空隙，工具栏向左溢出，两者都在卡片内。以 `[data-natural]`（粘性状态）为条件：宿主用于测量的克隆带 `data-measuring` 而不带 `data-natural`，因此它仍看到常规流布局。
+- 让点阵在深色底板上可见，让环境鱼在两种底板上都可见。网格原用一种墨色 `rgba(60, 100, 160)`，只在浅色底板上可读：在深色流动 canvas 上，那是在 `#0C121B` 上以 20% 透明度叠加的深海军蓝点，亮度差只有两阶，于是网格在开关显示开启时实际不可见。现在每种配色方案一种墨色，深色侧使用深海边缘已经使用的冷色高光（`rgba(150, 196, 255)`），线条和节点提高到 0.14 / 0.32，线宽 0.7px、节点 2px——旧的 0.1 / 0.2 配 0.5px 细线即使在浅色底板上也仅测到约 12 的亮度差。该句柄缺少 `setDark` 和 `setBackdrop`，与鲸鱼的句柄不同，所以切换配色方案时什么都不重绘，换壁纸也不重绘；现在两者都接上了，网格在图片或视频背景上增加三分之一的 alpha，因为在那里它的低对比度要与真实图像竞争。鱼的问题形态相反：两种配色方案都用同一种 0.22 的浅蓝，在磨砂卡片下不可见，而且第三条鱼还内联带了 `opacity: 0.55`——内联值优先于样式表中的所有规则，配色方案墨色和壁纸增益都传不到它。现在基础不透明度是 0.35 并按配色方案取色，在壁纸上为 0.6 并带柔和白色描边，任何 critter 都不再从标记设置不透明度。
+- 为弹出层的退出也加动画。卡片按 300ms bezier 归位，弹出层此前没有：`endPress` 在一帧内禁用过渡并丢弃内联 transform。离开菜单与离开卡片是同一种手势，所以现在写入中性 transform，并在 `SETTLE_MS` 后移除内联值，用 `isConnected` 防止 opener 已经移除的节点继续操作。
+- 防止快速手势打断退出。退出是一个中性 transform 加一个移除内联值的定时器，此前有两条路径从不取消该定时器：回到同一个面板上方，此时不会触发 `pointerover`，因为事件目标是面板自己的包装层；以及一次退出过程中发生第二次退出，它启动了第二个定时器，随后又被第一个定时器清掉。现在两者都走同一个 `cancelSettle`，在重新施加按压的绘制中以及 `easeBack` 自身中调用。
+- 把会话记录自身的界面元素放上玻璃。工具结果卡片、加载更早内容的胶囊、附件磁贴、交付物的文件卡片和提问工具的答案卡片都直接位于页面上，上方没有元素提供材质，各自直接画出宿主 token：`details` 卡片用 `--dsw-alias-markdown-code-block`（bluish-50），附件磁贴用 `--dsw-specific-input-major`（bluish-00），交付物用 `--dsw-alias-card-fill`（neutral-50），答案卡片用 canvas 颜色。加载更早内容的胶囊问题相反——宿主用 `--dsw-alias-interactive-bg-hover-solid` 填充它，所以它看起来像灰色胶囊，不像盘面。现在各自采用磨砂、高光线和模糊；形状、内边距和宿主自身的几何保持不变。
+- 把轮次触发卡片放上玻璃。每个由子智能体报告、定时任务或 webhook 开启的轮次都会在开头打印一张卡片，`TurnTriggerNodeView` 用 `--dsw-alias-turn-trigger-bg`（bluish-50）填充它，所以「子智能体执行失败」在失败请求行下方表现为一块白色板子。以宿主的 `data-turn-trigger` 为键；悬停和展开状态跟随同一重新指向的 token。
+- 把统计带融合进输入框面板。开启融合状态的接缝（`data-dsh-stats`）此前已悄悄失配：它在 composer.dock 槽位里寻找 `[class*="root"]`，但 0.2.3 用一排胶囊（`span[data-composer-stat]`）替换了那个单文本组件，而它们的样式表没有 `root` 类，于是卡片仍是独立盒子，统计带仍是第二块板。现在改为按布局自己的 `data-composer-dock` 匹配，融合规则也不再在统计带上强制 `display: block`——那对单行文本是对的，却会把胶囊竖排堆叠。
+- 不再在圆角菜单里画方形底板。斜杠命令列表是一个 `MenuSurface`，在自身图层以 `--dsw-radius-lg` 绘制，它的内部滚动容器是 `role='listbox'`——一个方盒。listbox 规则在圆角表面上覆盖了 62% 的方形填充，于是填充是方的，而阴影属于表面、保持圆角。listbox 规则现在跳过 `[data-menu-material]` 内的任何元素。
+- 给复选框换肤。宿主用 `appearance: none` 在扁平的白色 `--dsw-alias-bg-layer-1` 方块上绘制复选框；第三方插件使用带 `accent-color` 的原生框，此前没有任何样式覆盖它们。现在两者都获得磨砂凹槽、顶部高光线、内嵌唇边、选中时的品牌色墨迹和遮罩式对勾——对勾是背景图片，因为 `appearance: none` 移除了平台自带的对勾。原语自身的 `<span class=mark>` 被隐藏，保证只有一个对勾。
+- 让已勾选的复选框在指针悬停时保持勾选。悬停规则比 `:checked` 多一个伪类，因此胜出：悬停在已勾选框上会用浅色底重新绘制白色对勾下方的区域，盒子变成空白。悬停填充现在限定在 `:not(:checked)`，已勾选框通过提亮自身圆环来响应指针，使墨迹和对勾保留。
+- 把滚动到底部胶囊放上玻璃。会话记录停止跟随尾部时，它浮在输入框右上角，以 `--dsw-alias-button-floating-fill`（bluish-00）叠在 `--dsw-elevation-panel` 上，看起来像水面上的纸片圆盘。以 `toBottom` 类名主干为键，因为宿主在这里不写属性；34px 圆形、胶囊圆角和悬停过渡保持宿主原样。
+- 阻止「+」小圆点在指针悬停下突然变实。宿主把 `.add:not(:disabled)` 写作 (0,1,0)，把 `.add:hover:not(:disabled)` 写作 (0,3,0)，而皮肤的规则是 (0,2,0)：静止状态是磨砂的，悬停状态却回落到不透明的 `--dsw-alias-interactive-bg-hover-solid` 底色。加上 `[data-dsh-inputbar]` 和 `button` 后优先级升到 (0,3,1) / (0,4,1)。
+- 把发送 / 继续 / 停止按钮融入玻璃。它此前是页面上唯一一个高饱和圆盘——`background: var(--dsw-alias-button-info-fill)`（#4176e6）配白色符号。现在保留色相，以按磨砂缩放的淡色调叠加在卡片上，不再用实心填充；用该色相作为符号颜色，使箭头在浅色圆盘上仍然可见，三种符号共用同一套规则。
+- 给主题独立页面。这些旋钮此前只存在于设置 → 通用，皮肤在应用本身没有入口。左侧栏现在有 `玻璃主题` 条目：图标用 `sidebar.panellist`，页面用同一键下的 `main`，这正是宿主用来在两者间导航的配对。页面挂载同一个行组件，因此设置只有一份实现；通用里的那一行已移除，不再重复。`src/slot-contract.d.ts` 在本地声明这两个槽位，因为 `dsh-client-ui-layout` 只随包发布运行时 JS——没有声明，`main` 注册就无法通过类型检查。
+- 让页面边缘渐隐可以单独开关。顶部和底部两条 13px 的磨砂条在部分人看来像叠在内容之上的额外一层泛白，因此它们在「悬停效果」分组里获得独立开关，不再跟随总开关。它们由 DOM 节点构成，不依赖 CSS，所以这个开关会在运行时挂载和移除它们，挂载路径和实时切换都如此。
+- 把平台的 `title` 画成宿主自己的 tooltip 芯片。应用有两套 tooltip 机制，外观完全不同：宿主 `Tooltip` 原语是基于 `--dsw-alias-tooltip-bg` 的近黑色芯片、白色文字，而平台 `title` 属性是 OS 在页面绘制区域之外画出的白色矩形。`title-tips.ts` 从属性上取走字符串，用原语自己的 token 和几何尺寸绘制芯片，于是模型选择器上的提示和停止按钮上的提示读起来是同一套控件语言。属性转移到 `data-dsh-tip-label` 保留下来，所以「主题关闭」时能恢复浏览器默认提示。早先的尝试被回滚，因为芯片会和平台提示竞争；现在读取属性的同一轮就把属性移除，观察器也把 `title` 当属性监听。
+- 阻止全屏页面召出根滚动条。宿主把面板宽度设为 `calc(100vw + 1px)`，这样小数设备像素比不会在右边缘留下一条细缝，但应用设置了 `html, body, #root { height: 100%; margin: 0 }` 且没有 `overflow`——根元素计算出的 `overflow` 是 `visible`，浏览器会将其视作 `auto`。1 像素的溢出就在 `<html>` 上打开了滚动条，它占用的轨道正是截图中最右侧玻璃提前结束的那条平直带。在设置了 `[data-rightbar-fullscreen]` 时给根元素加 `overflow: clip` 即可吸收这 1 像素（用 `clip` 替代 `hidden`，后者仍允许程序化滚动）；停靠状态的面板不受影响。
+- 把全屏页面变成悬浮卡片。此前它贴到窗口每一条边，看起来像与侧边栏、工作台不同的材质，而后两者都是内缩板面。现在它距右边缘和下边缘各缩进 12px，四个角都有圆角——宿主只给左上角做圆角，因为它的页面本意是贴边平铺，而 Windows 11 窗口本身有圆角，内层直角会顶到桌面。另外三个圆角和这圈内缩是改动中可见的那一半。
+- 移除外壳可能长出的横向滚动条。当网格轨道多出 1 像素或某个面板画出了自己的列，外框、底部外壳行和根元素这些盒子都可能横向溢出；在外框和外壳行上设置 `overflow-x: clip` 可以去掉滚动条，同时不影响会话记录仍然需要的纵向滚动。
+- 彻底阻止文档横向滚动。滚动条属于 VIEWPORT，不属于 `#root`：视口采用 `html` 的 `overflow`，而当 `html` 为 `visible` 时浏览器转而采用 `body` 的值——`body` 下除了 `#root` 还有其他子元素（壁纸层、氛围场景、两条边缘渐隐条、图标 sprite）。其中任何一个比窗口宽 1 像素就会在那里打开滚动条，这正是裁剪 `#root` 并且只在全屏属性下生效一直没用的原因：报告问题的窗口里外框上根本没有 `data-rightbar-fullscreen`，而且侧边栏收起、没有打开页面时滚动条也会出现。现在 `html` 和 `body` 上的 `overflow-x: clip` 是无条件生效的；每个真正的滚动容器保留自己的 `overflow`。两个轴都要处理，不止横向：`overflow-x: clip` 而 `overflow-y` 留着 `visible` 时并不会保持半裁剪状态——CSS 会把 `visible` 轴计算为 `auto`，于是视口仍保留纵向滚动条，被按压的面板仍能把它召出来，因为旋转会把远端边缘推出盒子超过全屏卡片 12px 的边距。
+- 让全屏光晕留在页面内。面板远远悬在承载它的卡片的左侧——宿主在只有几百像素宽的列里把它设为 `calc(100vw + 1px)`——因此相对卡片定位的光晕拿到了 `left: -434.382px`，把圆斑画到了会话记录里，越过了指针所在的板面。现在遮罩追加到面板内部，使 `inset: 0` 对应页面自己的盒子，并让面板的 `overflow: hidden` 把填充裁剪到圆角以内。
+- 接管 forge 审阅面板自己的控件。它在「已审阅」的 `<label>` 里放了一个没有 class 的裸 `<input type="checkbox">`，而共享规则靠 class 名里的 `checkbox` 字符串匹配——宿主原语带这个字符串，这个 input 不带——所以这个框保持原生 Windows 方块样式。`[data-forge-diff-file]` 是该区块自己的属性，所以这条规则能覆盖面板里每个审阅框，且不影响面板外任何地方。
+- 把 forge 文件卡片放到玻璃材质上。每个变更文件都是一张卡片，绘制 `var(--forge-changes-bg)` = `--dsw-alias-bg-base`，即不透明的 #FFFFFF，吸顶头部再叠一层双倍 `--dsw-alias-interactive-bg-hover` 渐变；`+12 -3` 计数和「新文件」徽标使用 `--forge-fill`。这两个 token 都在卡片作用域内重新指向，使板面和徽标成为同一种材质，新增/删除行的着色降到四分之一浓度，让 diff 行读起来像一层淡染，不至于像一条厚涂。
+- 修复两条悬停预览带。变更文件卡片在自己身上声明了 `--changes-fill` / `--changes-hover`，所以只重新指向 `--dsw-alias-card-fill` 会让它的头部仍使用解析后的值；另外 diff 预览的头部实际是 `div`，却被当作 `header` 元素写选择器，那条规则什么也没匹配到。
+- 阻止包住 diff 预览的悬停卡片盖在预览之上。宿主嵌套了两层表面——`div.VPSRGW_card.VPSRGW_preview` 包着 `div.HOHHba_preview[data-changes-hover-preview]`——而紧凑悬停卡片规则（94% 白色，故意做得很实，因为那种变体本身就是一张卡片）也匹配到了外层框架。现在框架变体不绘制任何东西：内层卡片才是表面。`:has([data-changes-hover-preview])` 按包含的内容选中它，不依赖哈希类名；暗色对应规则多带一层复合选择器，使暗色卡片规则无法重绘它。
+- 让输入框在窄窗口下收缩。`--dsh-chat-content-width` 是 `clamp(680px, <viewport> * .64, 880px)`——它的下限是固定的 680px，所以窗口窄于这个宽度时该 token 无法跟着变。输入框底板固定了 `width` 且设置 `max-width: none`，导致窗口无论多小它都保持 712px，溢出部分被外框裁掉。现在它沿用宿主自己的写法——`width: 100%` 加 `max-width: min(<content width> + 32px, 100% - 24px)`——宽窗口时上限和原来一样，窄窗口时两侧各保留其他面板使用的 12px 边距。同时加上 `border-box`，否则在 `100%` 宽度上再加 1px 边框会使它比父容器宽 2px。
+- 把工单助手的会话卡片放到与该面板其余部分相同的玻璃材质上。补丁方案和变更请求由插件自己的样式表绘制（`.tk-cards` / `.tk-change` / `.tk-rows` / `.tk-row`），而卡片只有 `background: var(--dsw-alias-bg-module-platform)` 和 8px 圆角——背后板面变成玻璃后，它读起来像一个扁平的浅色矩形，没有边缘、没有高光、没有阴影。现在它采用面板 14px 尺度下的二级玻璃配方，细边线用内阴影绘制，避免挤占 36px 的头部行。
+
+  这些 class 每一个都必须经过 `:global()`。`tk-*` 没有哈希——它是插件源码里的字面字符串——但它也不属于我们，而 lightningcss 会把这份样式表里每个裸 class 选择器改写成 `.<hash>_<name>`。被改写后的 `.tk-change` 完全匹配不到任何元素。
+
+- 把这些卡片的悬停效果找回来。行着色原来是 26% 的白色，在本来就是白色玻璃的卡片上等于没变化——肉眼看不到任何区别。宿主自己的悬停是墨色着色（`--dsw-alias-interactive-bg-hover` = `rgba(63, 118, 216, .08)`），该面板里其他每一行都在用它；现在这些行使用同样的墨色，浓度 14%，在更亮的底色上足以被察觉。头部行丢失悬停是另一个原因：卡片的新底色压在了宿主 (0,1,0) 权重的 `:where([data-session-panel-row]...)` 着色之上，所以头部拿到了一条按卡片圆角设置的独立规则。
+- 让工单卡片不再在无操作的行上响应悬停。`CardRow` 在没有 `onOpen` 时渲染 `div.tk-row`，有 `onOpen` 时渲染 `button.tk-row`，而着色规则两者都匹配——于是分支和组件这些只是展示信息的行在指针下也会亮起来。宿主自己的变更请求卡片只在能打开内容的行上响应指针，现在这张卡片也保持一致。
+- 给工单助手的 diff 查看器加上玻璃材质。它使用插件自己的标记，其样式表直接用 `--dsw-alias-bg-base`（浮层模式下是不透明的 #FFFFFF）绘制页面和每张文件卡片，所以那个面板是唯一还停留在纸面上的表面。页面改为透明（其背后的玻璃卡片就是板面），每张文件卡片采用相邻 forge 面板卡片所用的配方，diff 着色也降到同样的四分之一浓度，让变更行看起来是一层淡染，不至于像一条厚涂。
+- 给两棵文件树的过滤输入框加上玻璃材质。forge 面板和工单面板都用宿主的 `Input` 原语绘制它，其外层容器是 `background: var(--dsw-alias-bg-layer-1)`——浮层模式下为不透明的 #FFFFFF——所以每棵树里唯一的控件是玻璃上的一块白色板，而「全部 N 个文件」下拉菜单还会在菜单内再挂载一个这样的输入框。每个调用方传入的 class 都落在这个外层容器上，所以 `searchInput` 和 `tk-dv-tree-input` 就是切入点；现在这个输入框是凹陷的槽位，聚焦时显示品牌色描边。
+- 给设置里的外观行加上玻璃材质，并阻止侧边栏卡片裁掉悬停提示。三个主题方块通过 `--dsw-alias-appearance-selected-fill` / `-border` 响应指针，这两个变量声明在 `body` 上，分别引用一个层 token 和一个固定的 `#61666b`；引用在声明处就被替换，所以两者都没有跟随样式表里的重新指向。「浅色」在深灰色圆环下显示成了错误的填充色。现在两者都在样式表内用字面量重新声明。更新指示器的提示是内联绘制的，落在侧边栏列内部，卡片的裁剪在边界处切掉了「目标版本」；裁剪保留用于收起动画，只在提示显示期间释放。
+- 声明仓库 topics 和包 keywords。商店页面和 npm 都会读取它们，而此前只设置了 `theme`。
+- 把包元数据指向这个 fork。manifest 的 `repository`、lockfile 的根条目和两处安装片段仍写着 `realhenrylan/DSH-Transparent-UI-Plugin`，所以从这个仓库执行 `dsh plugin add` 时会指向上游源码，拿不到包含这些改动的树。manifest 旁边还声明了一个 `screenshots.json`，本仓库自己的商店页面会读取它。
 
 ## v1.6.4
-- Bring the task dock onto the glass. The section carrying `data-testid=todo-panel` sits on the same seat as the queued-message dock, directly above the composer, and the host paints its root with `var(--dsw-specific-menu)` - the menu family's 70% white, tuned to sit over arbitrary page content - plus `var(--dsw-menu-backdrop-filter)`. Over the composer's own glass that read as another pale slab stacked on the card. It takes the card material, the same lift and the same shoulders as the fused slab under it, keyed on the host's `data-testid` because the module class is build-hashed.
-- Press a pane by rotation only. The press used to grow a pane by 1% on top of the rotation, and that scale is the one term that expands it in all four directions at once: independent of where the pointer is, and unclampable by the room a pane has. Growing past the pane's own box is what made an `overflow: auto` ancestor grow a scrollbar beside the card, so the growth is gone and `TILT_LIFT_BUDGET` still holds the rotation inside the frame. Custom scrollbar parts are also drawn WITH the up and down arrow buttons, which the native overlay bar never shows, so those are suppressed.
-- Give the inverted labels their ink back. `--dsw-alias-bg-layer-3` is a surface token by name but five host rules read it as INK; with every layer token translucent here, the in-use tag and the broken-plugin badge read as near-black chips. Those carriers take `--dsw-alias-label-primary-inverted`, and the `body` in that selector is load-bearing against the host's own rule at (0,2,0).
 
-- Skin the cost plugin's own buttons and fields. They read three host tokens this skin never touched — `--dsw-alias-button-elevated-fill` on every `.cm-btn` (which resolves to `#fff`), `--dsw-alias-bg-base` on `.cm-input` and the active pricing nav row — so once the sheet's layer family was clear, those were the only plates left. The trigger is the interesting one: it mounts in the conversation header's action slot, outside every dialog, so a dialog-scoped rule could not reach it; it carries the plugin's own `data-cm-display` marker. `--dsw-alias-bg-base` deliberately stays opaque in these scopes, because the plugin paints the platform's select dropdown from it through `rgb(from … / 1)` and a translucent value renders that list on black — the two rows that read it are named instead.
-- Clear the statistics wrapper inside the cost sheet. Every section of that sheet was already glass and the sheet still read as white, because the plate is one level up: `.cm-stat` is the root the dialog body renders, it fills the whole interior — 945×963 in the reported screenshot — and it paints from the same alpha-flattened `rgb(from … / 1)` pair as the sections. It is cleared rather than given the card material, since the dialog already carries the glass and a second card inside it would rebuild the slab. `--cm-surface` chips are re-pointed one step down; `--cm-bg` is left alone, because the treemap draws its label fills and strokes from it.
-- Bring the market's task popover onto the glass. `.nUhMVa_opPanel` is a 460px `position: absolute` card over the tab strip, filled from layer-1 with a flat 12px radius. Layer-1 is 48% white inside the market scope — which is why it read as translucent but not as glass, with the plugin cards underneath still legible as text: a wash needs a blur behind it to turn what it covers into tone. It hangs over the page, so it takes the sticky recipe at twice the blur, and the running aggregate inside stays one step denser than the panel. `opPanelTitle` shares the class stem and is excluded, or the head's span would grow a second frame.
-- Bring a context injection's expanded body onto the glass. It is not a fenced code block: `ContextInjectionRow.module.css` gives its own `.body` a `background: var(--dsw-alias-markdown-code-block)`, so every `.md-code-block` rule walked past it and the plate stayed the code-block colour. The row stamps `data-context-injection-body` on exactly that div, which survives the build hash; the token is cleared inside it and the body takes the fenced block's recipe one step down, because it sits inside a disclosure and caps at 141px rather than being a card.
-- Release the sheet the moment a picker opens inside it. The press guard only runs on `pointermove`, and opening a dropdown is a click — no pointer moves — so a sheet kept the transform written a moment earlier and its `position: fixed` list re-anchored to the sheet: the proxy page's mode picker landed offset from its trigger, outside the panel, after shoving the layout. The overlay keeper watches the DOM, so the transform is dropped on the insertion that mounts the list.
-- Out-rank the session cost sheet's own plate. `.cm-stat-dialog` declares its fill twice, the second time as `background: rgb(from var(--dsw-alias-bg-layer-2, ...) r g b / 1)` — a relative colour whose alpha is resolved to a literal `1`, so the token re-point underneath it changed nothing and the sheet stayed a white slab. The dialog rule now carries `!important` and its own selector instead of sharing the grouped cost rule; it is portalled into the top layer, so anything of equal weight loses.
-- Answer the market portal and the card alias. The market moves its dialogs and lightbox into `div[data-dsh-market-portal]`, appended to `<body>` — outside `data-dsh-market-root`, so the token re-point never reached them. Both scopes are covered now, and the card fill is declared as a literal `color-mix` instead of inheriting `--dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-2)`, which expands to an opaque pixel where it is declared.
-- Give a popover the sticky recipe wherever it hangs. The archive manager's date picker was gated behind `[role='dialog']`, and its panel is not one, so the list kept the near-solid layer-1 plate it starts with — still too opaque to read as glass, and still letting the text behind it through. The recipe is keyed to the popover class stem alone.
-- Bring a page that mounts in the MAIN slot onto the glass, and the modal it opens from there. `dsh-github-flow` registers the `main` slot and renders `.dsh-github-panel`, a div painting `background: var(--dsw-alias-bg-base, #fff)` over the full column; only the plugin manager and the scheduled-tasks page render `section[data-plugin-panel]`, so the floating-card rule never matched it and the tab stayed an opaque plate —in the main area and in the right-hand pane alike. The hook is the host's `data-global-panel` on `[class*='mainPanel']`, which the layout sets only while a plugin page replaces the conversation. Clearing the canvas colour there and re-pointing the layer family turns 30-odd of that plugin's surfaces into glass at once, and the page root takes the same card box the plugin manager gets. Its own `role='dialog'` modal renders inside the page rather than portalled to `body`, so none of the sheet rules reached it either; the dialog now takes the sheet material and the theme's elevation, while the scrim keeps its dim and gives up its 2px blur —a filtered ancestor re-anchors that plugin's `position: fixed` dropdowns.
-- Write the popup token family on `body`, where the theme writes it, instead of on `<html>`. The theme declares `--dsw-menu-surface-fill: #fcfdfeb3`, `--dsw-menu-backdrop-filter: blur(40px) saturate(150%)`, `--dsw-specific-menu` and `--dsw-elevation-*` inside a `body{...}` block, and an inherited value never beats a declaration on the element itself, so the copies added last round on `[data-dsh-aqua]` (which is `<html>`) were shadowed by the host's own numbers on every single element. The menus therefore kept a 70% white plate over a blur that its own fill hid, which is why four rounds of selector work changed nothing about them. `[data-dsh-aqua] body` is an attribute plus a type selector and out-ranks the bare `body`; the fill is re-pointed to 62% as well, one step denser than a card, because a menu hangs over content rather than over the page.
-- Re-declare the settings-card alias with a literal fill. `--dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-2)` is declared on `body`, and a `var()` in a custom property is substituted at the element that declares it —so the reference resolved against the body's own opaque layer-2 (`#fff`) and handed that flat white down to every card reading the alias, whatever the card's scope did with layer-2 afterwards. The plugin market's cards and installed rows ask for exactly this token. It now carries a literal `color-mix` on `body`.
-- Stop painting a menu twice. The `Menu` primitive puts `data-menu-material="translucent"` on its surface and fills a `z-index: -1` child from the tokens above, so a wash on the surface element stacked 62% over 62% and produced an opaque plate —the opposite of the material it was supposed to add. The generic menu rule now skips any surface carrying that attribute; lists that paint themselves still take it.
-- Take the blur off a card that is holding an open dropdown. `backdrop-filter` makes an element the containing block for its `position: fixed` descendants, and the proxy settings page renders `<div role='listbox' class='dshp-menu' style='position:fixed'>` inline in its own tree, placed from `getBoundingClientRect`. With the blur on the surrounding card, a viewport coordinate was resolved against the card: the list landed offset from its trigger and was then cut by the sheet's `overflow: hidden`. That is the "pushed the layout, then showed outside the window" report. `:has` is live, so the blur drops exactly while a list is open.
-- Guard the press against a hand-rolled picker as well as a kit menu. `PANEL_MENU` now covers `role='listbox'`, because third-party pages write their dropdowns by hand rather than through the primitive. The sheet kept its transform while such a list was open, so the list was re-anchored to the sheet and clipped —the same trap already recorded for the sidebar's fixed guests.
-- Out-rank the session cost sheet's alpha-flattened fills. Every plate in it declares its background twice, the second time as `background: rgb(from var(--dsw-alias-bg-layer-2, ...) r g b / 1)`; the `/ 1` pins the alpha inside the declaration, so re-pointing the token alone can never make those sections translucent. They are named by class stem inside `:global()` and given the card material with importance. The summary renders in both the settings sheet and a right-column pane, so both mounts are covered.
-- Give a popover that hangs over rows the sticky recipe. The archive manager's date picker is `position: absolute` and fills from layer-1; making that token translucent left the preset list readable through the plate, so the calendar looked folded into the text behind it. A popover covers content rather than the page, so it takes the denser fill and a doubled blur.
-
-- Stop blurring an inline code chip. The chip rule carried `backdrop-filter: blur(...)`, and a chip is an inline element that wraps: `code` spanning two lines is two fragments, and Chromium pulls its own painted text into the blurred region for the fragment after the break — half a line of the update notes came out smeared. The fill and the highline are the whole effect anyway, so the filter is gone rather than scoped.
-- Bring the queued-message dock onto the glass. While the agent is running, the stack above the composer reads as a separate paper card: the host paints `.panel::before` with `var(--dsw-specific-menu)` — the menu family 70% white, tuned to sit over arbitrary page content, which over the composer glass reads almost solid — and rounds it at `--dsw-radius-lg` (16px) because the stock card is 16px, so the shoulders did not line up with this skin 24px slab. It takes the card material, the slab radius, and the queued file and image chips (which painted the canvas colour) join it. The hook is `data-queue-dock`, the host attribute on the dock root.
-
-- Answer the two tokens the popup family asks for and the theme never defines. The host writes `backdrop-filter: var(--dsw-menu-backdrop-filter)` on every `Menu` material layer and on the session-stats sheet, and that token appears in neither design-platform.css nor either frontend bundle, so the declaration is invalid at computed-value time and falls back to `none`: each menu painted as a 70% white plate with no frosting at all. `--dsw-elevation-prominent` and `--dsw-elevation-panel` are missing the same way, which is why those plates had no shadow either. All three are answered once at the root, so the `Menu` primitive, the stats sheet, third-party dropdowns and anything added later inherit the fix.
-- Give the popups that are not `role=menu` the same plate. The session-stats sheet is a `role=dialog` with an inline `positionAnchor` (it is a portal to body, fixed, placed by CSS anchor positioning), and third-party pickers use `role=listbox` — the proxy page mode list is one. Neither matched the menu rule, so both kept the host fill. The `position-anchor` inline style is the hook: it only appears on an anchored popup, which is what keeps the settings sheet on the sheet recipe instead of the menu one.
-- Stop a sheet from being a containing block while it opens. The dialog entrance animated `translateY(8px) scale(0.985)`, and a transform makes its element a containing block for every `position: fixed` descendant for as long as it runs. The proxy page mode dropdown is fixed and lives inside the settings sheet, so opening it during those 240ms resolved its position against the sheet and rendered off the window edge. The entrance is opacity-only now, the rule the page transitions already followed, and the anchored popups are excluded from it entirely — they mount already placed, so fading them in showed a see-through frame first, which is the "transparent, then suddenly opaque" report.
-- Let a popup take the geometric press without the glow. A menu or a picker is its own glass and `position: fixed`, so the cursor-driven press measures it like a card; but the glow overlay cannot go inside one. It is an absolutely positioned child of a box that scrolls (`overflow-y: auto`), so it would grow a scrollbar — the trap already recorded for the session panel — and the pane rule keyed off the spot attribute sets `position: relative`, which would tear a fixed popup out of its anchor. They carry their own marker, get the same angle and the same width budget as the cards, pivot on their own centre, and the controller still refuses the press outright when a popup hosts its own `position: fixed` guest.
-
-- Bring the plugin market and the session cost sheet onto the glass. Both were reported as white, and neither one is hard-coded: the market paints from `--dsw-alias-bg-layer-1/2`, `--dsw-alias-bg-base` and its own `--dshm-sticky-bg`, and the cost meter fills a native `<dialog class="cm-stat-dialog">` from `--dsw-alias-bg-layer-2` with layer-1 cards inside. Those tokens resolve to flat `#fff` in float mode, so both read as paper stacked on the water while every official surface around them was glass. The fix is the workbench card one: re-point the three layer tokens in the scope each plugin mounts in, which is `data-dsh-market-root` (the market own marker on its outermost div) and `:global(dialog.cm-stat-dialog)` (a plain string class the cost meter hands to `createPortal`, not a module name). The market sticky band answers `--dshm-sticky-bg` and `--dshm-stuck-bg` too, because its first fallback is the canvas colour, and it gets a light blur so rows sliding under it stop being legible. The canvas colour itself stays untouched: `cm-input:is(select) :is(option, optgroup)` paints `rgb(from var(--dsw-alias-bg-base) r g b / 1)`, and a transparent value there turns that dropdown black.
+- 把任务停靠栏放到玻璃材质上。带 `data-testid=todo-panel` 的区块与排队消息停靠栏处于同一位置，在输入框正上方，宿主用 `var(--dsw-specific-menu)`（菜单族的 70% 白色，为适配任意页面内容而调）加上 `var(--dsw-menu-backdrop-filter)` 绘制它的根元素。在输入框自身的玻璃之上，它看起来像又一块浅色板叠在卡片上。现在它采用卡片材质，与下方融合板面相同的高度和圆肩，并以宿主的 `data-testid` 作为选择依据，因为模块 class 是构建哈希。
+- 面板按压只保留旋转。按压效果过去会在旋转之外把面板放大 1%，而这个缩放会在四个方向同时撑开面板：与指针位置无关，也无法被面板可用空间限制。放大超出面板自身盒子导致 `overflow: auto` 的祖先在卡片旁长出一条滚动条，所以缩放被去掉，`TILT_LIFT_BUDGET` 仍然把旋转限制在外框内。自定义滚动条部件还会连同上下箭头按钮一起绘制，而原生覆盖式滚动条从不显示这些按钮，因此这些部件也被抑制。
+- 把反色标签的墨色还原。`--dsw-alias-bg-layer-3` 名义上是表面 token，但宿主有五条规则把它当作墨色使用；这里每个层 token 都是半透明的，导致使用中标签和损坏插件徽标看起来像近黑色芯片。这些载体改用 `--dsw-alias-label-primary-inverted`，选择器里的 `body` 用来在优先级上压过宿主 (0,2,0) 的规则。
+- 给费用插件自己的按钮和输入控件套上皮肤。它们读取了本皮肤从未触及的三个宿主 token——每个 `.cm-btn` 上的 `--dsw-alias-button-elevated-fill`（解析为 `#fff`）、`.cm-input` 和激活的定价导航行上的 `--dsw-alias-bg-base`——所以样式表的层族清理干净后，剩下就只有这些板面。触发按钮最有意思：它挂载在会话头部的操作槽里，位于所有对话框之外，所以限定在对话框内的规则够不到它；它带有插件自己的 `data-cm-display` 标记。`--dsw-alias-bg-base` 在这些作用域里有意保持不透明，因为插件通过 `rgb(from … / 1)` 用它绘制平台的下拉选择列表，半透明值会让那个列表显示在黑色背景上——所以改为只对读取它的那两行单独命名。
+- 清除费用面板内部的统计包裹层。该面板的每个区块都已经是玻璃，面板整体却仍看起来是白色，因为底板在更上一层：`.cm-stat` 是对话框主体渲染的根元素，铺满整个内部区域——报告截图里是 945×963——并且用与各区块相同的 alpha 压平写法 `rgb(from … / 1)` 绘制。这里选择清空它的背景而不给它卡片材质，因为对话框本身已经带玻璃，里面再放一张卡片会重新堆出板子。`--cm-surface` 芯片向下重新指向一级；`--cm-bg` 保持不动，因为矩形树图用它绘制标签填充和描边。
+- 把插件市场的任务弹出面板放到玻璃材质上。`.nUhMVa_opPanel` 是悬在标签栏上方的 460px `position: absolute` 卡片，用 layer-1 填充，圆角固定 12px。layer-1 在插件市场作用域内是 48% 白色——所以它看起来是半透明，却不像玻璃，下面的插件卡片仍能作为文字辨认：一层泛白需要背后有模糊，才能把它遮住的内容变成色调。它悬在页面之上，所以采用两倍模糊度的吸顶配方，内部的运行汇总比面板再密一级。`opPanelTitle` 共享类名前缀，需要排除，否则头部的 span 会长出第二层边框。
+- 把上下文注入的展开正文放到玻璃材质上。它不是围栏代码块：`ContextInjectionRow.module.css` 给它自己的 `.body` 设置了 `background: var(--dsw-alias-markdown-code-block)`，所以所有 `.md-code-block` 规则都绕过了它，板面保持代码块颜色。该行正好在那个 div 上打上 `data-context-injection-body` 标记，这个属性在构建哈希之后仍然保留；在这个元素内清空该 token，正文采用围栏代码块的配方向下调一级，因为它位于折叠展开区域内，最高只到 141px，和卡片不同。
+- 面板内部打开选择器的那一刻就释放面板。按压保护只在 `pointermove` 时运行，而打开下拉菜单是一次点击——没有指针移动——所以面板保留了片刻前写入的 transform，它的 `position: fixed` 列表重新以面板为锚点：代理页面的模式选择器在顶动布局之后，错位落在触发器之外、面板之外。覆盖层管理器会监视 DOM，因此在挂载列表的插入动作发生时就会去掉 transform。
+- 在优先级上压过会话费用面板自己的底板。`.cm-stat-dialog` 声明了两次填充，第二次是 `background: rgb(from var(--dsw-alias-bg-layer-2, ...) r g b / 1)`——相对颜色的 alpha 被解析为字面量 `1`，所以下面重新指向的 token 不起作用，面板仍是一块白板。现在这条对话框规则带有 `!important` 和自己的选择器，不再共享合并的费用规则；它被 portal 到顶层，所以任何同等权重的规则都会输给它。
+- 覆盖插件市场的 portal 和卡片别名。插件市场把它的对话框和灯箱移入追加到 `<body>` 的 `div[data-dsh-market-portal]`——在 `data-dsh-market-root` 之外，所以重新指向的 token 从不到达它们。现在两个作用域都已覆盖，卡片填充改为字面量 `color-mix` 声明，不再继承 `--dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-2)`，后者在声明处就会展开成不透明像素。
+- 让弹出层无论挂在哪都使用吸顶配方。归档管理器的日期选择器被 `[role='dialog']` 限制，而它的面板并不是 dialog，所以列表保留了它原本接近实心的 layer-1 底板——仍然太不透明，看起来不像玻璃，同时又让后面的文字透出来。现在配方只根据弹出层的类名前缀来匹配。
+- 把挂载在 MAIN 槽位的页面加到玻璃材质上，也包括它从那里打开的模态框。`dsh-github-flow` 注册 `main` 槽位并渲染 `.dsh-github-panel`，这个 div 在整个列上绘制 `background: var(--dsw-alias-bg-base, #fff)`；只有插件管理器和计划任务页面渲染 `section[data-plugin-panel]`，所以悬浮卡片规则从未匹配到它，标签页一直是块不透明板——主区域和右侧面板都一样。切入点是宿主加在 `[class*='mainPanel']` 上的 `data-global-panel`，布局只在插件页面替换会话时才设置它。在那里清掉画布颜色并重新指向各层 token，会一次性让该插件 30 多个表面变成玻璃，页面根元素也采用插件管理器得到的同一个卡片盒。它自己的 `role='dialog'` 模态框渲染在页面内部，没有 portal 到 `body`，所以样式表规则也够不到它；现在对话框采用面板材质和主题的高度，遮罩保留暗度并去掉 2px 模糊——带 filter 的祖先会重新锚定该插件里 `position: fixed` 的下拉菜单。
+- 把弹窗 token 族写到 `body` 上，与主题写入的位置一致，不再写到 `<html>` 上。主题在 `body{...}` 块里声明 `--dsw-menu-surface-fill: #fcfdfeb3`、`--dsw-menu-backdrop-filter: blur(40px) saturate(150%)`、`--dsw-specific-menu` 和 `--dsw-elevation-*`，而继承来的值永远压不过元素自身的声明，所以上一轮加在 `[data-dsh-aqua]`（即 `<html>` 上）的副本在每一个元素上都被宿主自己的值遮蔽。菜单因此一直是在自身填充已经遮住的模糊之上盖一块 70% 白色的板，这就是四轮选择器改动都没能改变它们的原因。`[data-dsh-aqua] body` 是一个属性选择器加一个类型选择器，优先级高于单独的 `body`；填充也重新指向到 62%，比卡片再密一级，因为菜单悬在内容上方，并不贴着页面本身。
+- 用字面量填充重新声明设置卡片别名。`--dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-2)` 声明在 `body` 上，自定义属性里的 `var()` 会在声明它的元素上替换——所以这个引用按 body 自己的不透明 layer-2（`#fff`）解析，并把那块平白色传给每个读取该别名的卡片，无论卡片作用域之后对 layer-2 做了什么。插件市场的卡片和已安装列表项正是使用这个 token。现在它在 `body` 上带一个字面量 `color-mix`。
+- 别再重复绘制菜单。`Menu` 原语在它的表面上放了 `data-menu-material="translucent"`，并用上面的 token 填充一个 `z-index: -1` 的子元素，所以表面元素上再叠一层泛白就形成了 62% 叠 62%，产生不透明板——与它本应加上的材质正好相反。现在通用菜单规则会跳过任何带有该属性的表面；自己绘制的列表仍然套用这条规则。
+- 把正在承载展开下拉菜单的卡片的模糊去掉。`backdrop-filter` 会使元素成为其 `position: fixed` 后代的包含块，而代理设置页面会在自己的树里内联渲染 `<div role='listbox' class='dshp-menu' style='position:fixed'>`，位置由 `getBoundingClientRect` 计算。周围卡片带模糊时，视口坐标被按卡片解析：列表相对触发器错位，随后又被面板的 `overflow: hidden` 裁掉。这就是「先顶动布局，再显示到窗口外面」的报告。`:has` 是实时生效的，所以列表打开期间模糊会准确移除。
+- 按压保护同时覆盖手写选择器和套件菜单。`PANEL_MENU` 现在包含 `role='listbox'`，因为第三方页面会手写下拉菜单，不经过原语。这类列表打开期间面板保留着 transform，导致列表重新以面板为锚点并被裁剪——这与侧边栏固定定位弹出元素已经记录过的陷阱相同。
+- 在优先级上压过会话费用面板里被压平 alpha 的填充。里面的每块板都声明了两次背景，第二次是 `background: rgb(from var(--dsw-alias-bg-layer-2, ...) r g b / 1)`；`/ 1` 在声明内部就把 alpha 钉死，所以单独重新指向 token 永远无法让那些区块变半透明。这些选择器在 `:global()` 里按类名前缀命名，并加上 `!important` 应用卡片材质。汇总既渲染在设置面板里，也渲染在右侧列面板里，两个挂载点都已覆盖。
+- 给悬在行元素上方的弹出层应用吸顶配方。归档管理器的日期选择器是 `position: absolute`，用 layer-1 填充；把该 token 改成半透明后，预设列表透过板面清晰可见，日历看起来像是折进了后面的文字里。弹出层覆盖的是内容，页面本身不在它下面，所以它采用更密的填充和加倍的模糊。
+- 停止对行内代码芯片做模糊。芯片规则带有 `backdrop-filter: blur(...)`，而芯片是会换行的行内元素：跨两行的 `code` 是两个片段，Chromium 会把换行后那个片段自己已经绘制的文字拉进模糊区域——更新说明里有一行有一半被抹花了。这个效果本来就由填充和高光线完成，所以滤镜被直接去掉，没有改成限定作用域。
+- 把排队消息停靠栏放到玻璃材质上。代理运行期间，输入框上方的堆叠看起来像一张单独的纸卡片：宿主用 `var(--dsw-specific-menu)` 绘制 `.panel::before`——菜单族的 70% 白色，为适配任意页面内容而调，在输入框玻璃上几乎呈实心——并用 `--dsw-radius-lg`（16px）做圆角，因为原生卡片就是 16px，所以圆肩与本皮肤 24px 板面对不齐。现在它采用卡片材质和板面的圆角，排队的文件与图片芯片（原先绘制画布颜色）也一起改过来。切入点是停靠栏根元素上的宿主属性 `data-queue-dock`。
+- 补齐弹窗族需要而主题从未定义的两个 token。宿主在每个 `Menu` 材质层和会话统计面板上写入 `backdrop-filter: var(--dsw-menu-backdrop-filter)`，而这个 token 在 design-platform.css 和两个前端 bundle 里都不存在，所以该声明在计算值阶段无效并回退为 `none`：每个菜单都画成 70% 白色的板，完全没有磨砂。`--dsw-elevation-prominent` 和 `--dsw-elevation-panel` 同样缺失，所以那些板也没有阴影。三个 token 在根元素上统一补齐，于是 `Menu` 原语、统计面板、第三方下拉菜单以及之后新增的内容都会继承这个修复。
+- 给不是 `role=menu` 的弹窗同样的板面。会话统计面板是带内联 `positionAnchor` 的 `role=dialog`（它是 portal 到 body 的固定定位元素，由 CSS 锚点定位放置），第三方选择器则使用 `role=listbox`——代理页面的模式列表就是一个。两者都没有匹配菜单规则，所以都保留宿主填充。内联的 `position-anchor` 样式是切入点：它只出现在锚定的弹窗上，正是它让设置面板继续使用面板配方，不去套用菜单配方。
+- 面板打开期间不再让它成为包含块。对话框入场动画使用 `translateY(8px) scale(0.985)`，transform 会让元素在动画运行期间成为所有 `position: fixed` 后代的包含块。代理页面的模式下拉菜单是固定定位，藏在设置面板内部，所以在 240ms 的动画期间打开它，位置会按面板解析，渲染到窗口边缘之外。入场动画现在只改变 opacity，与页面过渡已有的规则一致；锚定弹窗则完全排除在动画之外——它们挂载时已经定位好，淡入会先显示一个透明边框，这就是「先透明，再突然不透明」的报告。
+- 让弹窗接受几何按压效果但不带光晕。菜单或选择器本身是玻璃且为 `position: fixed`，所以光标驱动的按压会像对待卡片一样测量它；但光晕遮罩不能放进弹窗内部。它是可滚动盒子（`overflow-y: auto`）里绝对定位的子元素，放进去会让盒子长出滚动条——这是会话面板已经记录过的陷阱——而按 spot 属性匹配的面板规则会设置 `position: relative`，那会把固定定位的弹窗从锚点上拽走。弹窗带有自己的标记，得到与卡片相同的角度和相同的宽度预算，绕自身中心旋转；当弹窗内部承载着自己的 `position: fixed` 访客时，控制器仍然直接拒绝按压。
+- 把插件市场和会话费用面板放到玻璃材质上。两者都被报告为白色，都不是硬编码：插件市场用 `--dsw-alias-bg-layer-1/2`、`--dsw-alias-bg-base` 和自己的 `--dshm-sticky-bg` 绘制，费用计量器用 `--dsw-alias-bg-layer-2` 填充原生 `<dialog class="cm-stat-dialog">`，内部还有 layer-1 卡片。这些 token 在浮层模式下解析为纯 `#fff`，所以两者看起来像叠在水面上的纸，而周围每个官方表面都已经是玻璃。修复沿用工作台卡片的做法：在每个插件挂载的作用域里重新指向三个层 token，即 `data-dsh-market-root`（插件市场最外层 div 上的自有标记）和 `:global(dialog.cm-stat-dialog)`（费用计量器传给 `createPortal` 的纯字符串 class，不是模块名）。插件市场的吸顶带也响应 `--dshm-sticky-bg` 和 `--dshm-stuck-bg`，因为它的第一个回退值是画布颜色，并且加上了轻微模糊，让滑到它下面的行不再清晰可读。画布颜色本身保持不动：`cm-input:is(select) :is(option, optgroup)` 绘制 `rgb(from var(--dsw-alias-bg-base) r g b / 1)`，那里变成透明会让该下拉菜单显示为黑色。
 
 ## v1.6.3
 
-- Answer `--dsh-surface` and `--dsh-accent` for third-party panes. DSH's theme defines neither, so a plugin writing `background: var(--dsh-surface, #1e1e24)` fell back to its own dark default — the Cursor pane came up as a near-black rectangle in light mode. The token layer now answers both: the card material for `--dsh-surface`, the brand ink for `--dsh-accent`. Nothing is forced transparent behind a plugin's back, so a pane that hard-codes a colour still looks the way its author drew it.
-- Let the press paint outside its column. The press lifts one edge toward the viewer and `perspective(800px)` magnifies that side by `800 / (800 - z)`; on a card as wide as the centre column the lifted half is ~800px from the pivot, so it grows ~14px, plus ~8px from `scale(1.01)` — about 6px past the card's 16px margin. `.frame` and `.centerCol` clipped that sliver with `overflow: hidden`, so pressing from the far right lifted the left edge and the left edge vanished. The whole chain now uses `overflow: clip` with `overflow-clip-margin: 32px`, which moves the paint boundary without creating a scroll container — no scrollbar appears or disappears, nothing reflows.
-- Lift the boundary one level further up. `#root` fills the window and clips at its own box, so a transformed pane that cleared the columns still met it and the same sliver was cut. It takes the margin too. `#root` is an id selector, and the build's CSS-module transform rewrites bare id selectors exactly like classes — `#root` compiled to `#_4y1oNG_root`, an id no document carries, so the rule matched nothing. It now goes through `:global()`, and a test walks every id selector in the file to keep it that way. `html`/`body` are deliberately left alone: a clip margin on the root viewport is ignored, so the margin there would be dead weight and the window edge stays the one boundary that cannot move.
-- Turn the history rail's preview card into glass. Hovering a tick in `TurnNavigator` opens a `role='tooltip'` card that the tooltip rule used to claim, so it kept its own `--dsw-alias-bg-layer-1` fill — flat `#FFFFFF` in float mode — and landed as a solid white plate over the transcript. It now carries the card material at 1.4× blur. The hook is the inline `--turn-preview-center` the component writes to place it; the class is a module hash that moves every release, and `role='tooltip'` alone would also catch the chrome chips the rule above protects.
-- Give the glow overlay its own box back. It is `position: absolute; inset: 0`, which should make it fill the pane — but main panels lay their children out with `.page > * { flex: none; width: 100%; max-width: 960px }`, and the overlay IS such a child. The pinned `width` beats the `right: 0` that `inset` writes, so the overlay stopped at 960px while the pane ran the full window: the radial ended on a straight line down the middle, and past that line the cursor's centre fell outside the element entirely, so the right half of a wide pane never lit at all. The overlay now takes `width: auto; max-width: none` and covers the pane. The radius stays 180px — enlarging it was the wrong lever and changed nothing past that edge.
-- Keep the press inside the room a pane has. `rotate ±1°` pushes the far half of a pane out by `halfWidth * sin(angle)` and `scale(1.01)` adds `halfWidth * 0.01`, so the travel grows with the pane's own width: a card moves a few pixels, and a pane as wide as the window throws its edge tens of pixels outward, past its margin and into the frame's clip, which cut it as a straight edge — pressing from the far right lifted the left edge, and that was the edge that vanished. The angle and the scale now share one budget, so a card keeps its full gesture and a wide pane gets the same one at the magnitude its own geometry can hold. `#root` also takes the clip margin; `html`/`body` are left alone because a margin on the root viewport is ignored.
-- Skin the inline code chip. Every `` `like this` `` in the transcript is `:not(pre) > code`, and the renderer paints it `--dsw-alias-markdown-inline-code` (`neutral-50`, an opaque warm grey) with a `.5px` hairline — a small grey ticket stuck to the glass. It keeps its shape and 5px rhythm and takes the frost family instead. The prefix carries both root attributes on purpose: the host's own `:not(pre) > code` lives under a class, so a single-attribute prefix would tie on specificity and lose, and the grey plate would stay.
-- Give the tool call's 查看 pill the frost. Every tool call that can be opened in the trace renders one small capsule at its foot, and the host draws it as a real surface: `border: .5px solid var(--dsw-alias-border-l3)` on `background: var(--dsw-alias-bg-base)` — the canvas colour, opaque `#F4F8FD`. Inside a 999px pill at 11px that read as a chip of paper on the glass. It takes the secondary-glass fill, a top highline and a hairline in the page's ink, and lifts under the pointer; the shape, the padding, the hover-reveal opacity and the focus ring stay the host's. The seam is the class stem (`*_inspectButton`, one hashed variant per package) — the two sibling `*_inspect` classes are a 24px borderless icon button and a link-styled label, so a fill on either would change their shape rather than their material.
-- Polish the Cursor child-agent panel past its own inline styles. Answering `--dsh-surface` stopped it being a black rectangle, but it still hard-coded a 12px radius, a grey hairline and a heavy black shadow, all inline, so only `!important` reaches them. It now takes the sheet's 20px corner, a top highline inside the frame, a hairline in the page's ink instead of grey, and a shadow in the page's ink instead of pure black. The hook is the inline `background: var(--dsh-surface, …)` that only this panel writes.
-- Give the history timeline the same glass as the other three panels. `@deepseek-ai/dsh-timeline` paints its board from `--dsw-alias-bg-base`, the canvas colour this theme resolves to an opaque `#F4F8FD`, so the fourth main panel stayed a paper sheet. Its stylesheet keeps plain class names (it is a package stylesheet, not a CSS module), so the root is reachable through `:global(.dsh-timeline)`; the scope re-points the canvas colour and the two surface layers, and the board's blocks keep a fill one step up from the card because they are drawn as a `color-mix` against that canvas colour and would otherwise vanish.
-- Size the glow overlay from the stylesheet when the pane is its own glass. The overlay's inline box was a second copy of a measurement the browser already holds; taken once at hover start it can go stale, and a stale box leaves the overlay too small so the radial fill ends on a straight edge partway across the pane. Panes whose glass is a union (the fused composer) or a child (a fullscreen workbench panel) still get the measured numbers; the rest let `inset: 0` follow every reflow.
-
-- Clock the fullscreen surface to the slide it rides on, close it when the panel closes, and follow the corner Windows rounds. A collapsed fullscreen panel stays mounted: the host hides its docked cells and slides them out, but the panel box itself stays at `100vw`. Every rule added for that presentation was keyed off the attribute that never goes away, so the glass kept painting after the panel was put away and left a full-viewport frosted sheet over the page. All of them now also require `data-sidebar-right-open`, and a test walks every `[data-sidebar-right-panel='fullscreen']` rule in this sheet to keep it that way. The same rule set takes the top-left corner from `--dsh-windows-content-radius`: on Windows the host keeps the page clear of the caption controls with `max-width: calc(100vw - var(--dsh-windows-sidebar-width))` and rounds only the first docked pane inside the panel, while the panel itself is a plain rectangle — so the glass squared that corner off and left a wedge outside the pane's curve.
-
-- Turn the block cards a tool call prints into glass. DiffBlock, ReadBlock and the terminal block share one card class that fills `--dsw-alias-markdown-code-block` (`#F0F5FB` light / `#0D141F` dark), and its header strip repeats that fill through `--dsl-code-block-background`; the diff rows add `#e6f4e7` / `#fce6e2`. A fenced code block had already been skinned, but that rule is keyed off `md-code-block`, which these cards never carry, so an expanded tool call stayed a pale slab. The markers are the primitive's own `data-diff`, `data-read` and `data-terminal` attributes on the card root. The fills are cleared in that scope and the two diff tints stay at a sixth of their density, because a green/red pair is what makes a comparison readable.
-- Let the workbench panel out of the card when it goes fullscreen. The host widens it to `calc(100vw + 1px)` and grows it leftward, relying on its own `.rightbarCol { overflow: visible }`; this card clips, insets and isolates, so the widened panel was cut back to the card and its dock layer was trapped in the card's stacking context — the tab's content had switched while the surface had not. The card now steps aside while a fullscreen panel is mounted, and the panel paints its own ground.
-- Sort the fullscreen page above the conversation, and give it the whole viewport to answer the pointer. The host ranks that presentation with `--dsh-dockkit-dock-layer: 40` on the docked cell inside the panel; the card has to keep `isolation: isolate` because its glow is a `z-index: -1` child, so the rank never reaches the frame and the card is what outranks the conversation — it takes `z-index: 41`, above the header and composer cards' 8. The panel keeps the glass: with the order right, the conversation is behind a blur rather than legible through it. The spotlight also measures the panel instead of the card while one is mounted: the card is only as wide as the column track, so the glow and the press reached the right-hand strip and stopped at the sidebar.
-- Turn the diff preview that opens over the transcript into glass. Hovering a file row in the "edited N files" card opens the host's `HoverCard` in its preview variant: a one-file comparison, `position: fixed`, sized from the card. It painted itself with `--dsw-alias-bg-layer-1` — flat `#FFFFFF` in float mode — over rows tinted `#e6f4e7` / `#fce6e2`, so it landed as a solid white plate with pastel stripes. The plate now carries the secondary-glass recipe and clears that token, and the row tints stay at a quarter of their density: a green/red pair is what makes a comparison readable, so a neutral row would remove the information rather than the slab. Keyed off `data-changes-hover-preview`, the deliverables component's own attribute.
-- Skin the generic hover card. The same primitive in its compact and media variants paints `--dsw-alias-hovercard-bg`, which the host points at a solid near-black in both schemes, so every timestamp, file-name and picture preview was an opaque dark plate. Its copy is written for that plate too — `--dsw-alias-hovercard-label-primary` is white — so the card re-points the three label tokens to the skin's ink, and the fill is dense enough that the row underneath stops reading through it. The hook is the inline `--dsh-hover-preview-fade` the primitive writes on every variant — its own class name is just `card`, which a substring would match half the page with. That rule is placed before the diff preview's, because both match the preview element at the same specificity.
-- Turn a code block in the transcript into a pane of the glass. The renderer stacks three opaque fills on it: the block itself paints `--dsw-alias-markdown-code-block` (`#F0F5FB` light / `#0D141F` dark), its `<pre>` repeats that fill, and the shiki `<code>` carries the same token again as an inline `background`; the banner wrap on top adds `--dsw-alias-bg-base`, the canvas colour. Together that was a solid pale slab in the middle of the conversation. The block now clears both tokens in its own scope and carries the secondary-glass recipe — translucent fill, a top highline, a hairline, a 16px corner and a light blur — while the shiki layer gives up its inline paint with `!important`, which is the only thing that reaches an inline style. The banner stays one notch brighter than the body so the copy row still separates.
-- Let a third-party pane inside the workbench card show the glass. `dsh-github-flow` paints its root with `background: var(--dsw-alias-bg-base)` — the canvas colour, which this skin resolves to an opaque `#F4F8FD` and `#0C121B` — so the whole tab landed as one plate filling the card, with its own white cards stacked on top of that. Nothing in that plugin is hard-coded; it consumes our tokens, and the token is simply opaque. The workbench pane scope now clears it and turns the four surface layers translucent, which fixes every pane mounted there and every future plugin that reaches for the canvas colour to mean "paint the page". Ink and hairlines keep their own tokens.
-- Turn the terminal pane into an inset screen instead of a sheet of paper. Its screen is painted `background: var(--dsw-alias-bg-base)` — the canvas colour, which this theme resolves to an opaque `#F4F8FD` in light and `#0C121B` in dark. Full-bleed, that was the one surface in the column that never showed the water. The screen now takes an opaque tint one step deeper than the card, with a 14px corner, a top highline and a hairline, so it reads as a display set into the glass. It has to stay opaque: the pane feeds xterm its theme background from the screen's computed colour, and the host builds xterm with the default `allowTransparency: false` — under that option a translucent colour composites onto black, so a `color-mix` fill turned the whole terminal into a black rectangle. xterm also writes the resolved value onto `.xterm-viewport` as an inline style, so that layer gives up its paint with `!important`. Both `xterm` class names arrive through `:global()`, because the CSS-module transform rewrites every bare class selector in this file into `<hash>_<local>` and a rewritten `.xterm` matches nothing.
-- Turn the guide tab — the start page inside the right column — into glass. Its capsules are painted `background: var(--dsw-alias-bg-layer-1)`, which in float mode is an opaque `#FFFFFF`, so six white cards were stacked on a glass pane; they now take the secondary-glass recipe (translucent fill, top highline, hairline, a lift under the pointer). Its compass reads `--dsw-specific-guide-hero`, which the host points at `--dsw-static-neutral-200` — a watermark tuned for a solid sheet, invisible on pale glass; it now draws on the pane's own ink at a watermark alpha.
-- Make the pinned header inside an expanded "think" row a pane of the glass. The host keeps the collapse toggle reachable while the reasoning body scrolls, so it pins the disclosure header and paints it with `background: var(--dsw-alias-bg-base)` — the canvas colour, which this skin resolves to an opaque `#F4F8FD`. Over a pane that landed as a paper strip with the card's rounded edge cut across it. The band now takes the card material at twice the blur, so reasoning text sliding underneath stops being legible.
+- 为第三方面板补齐 `--dsh-surface` 和 `--dsh-accent`。DSH 主题两者都没有定义，所以写了 `background: var(--dsh-surface, #1e1e24)` 的插件会回退到自己的深色默认值——Cursor 面板在浅色模式下显示成近黑色矩形。现在 token 层补齐两者：`--dsh-surface` 用卡片材质，`--dsh-accent` 用品牌墨色。不会在插件不知情的情况下悄悄把背景改成透明，所以硬编码颜色的面板仍保持作者绘制的外观。
+- 让按压效果可以画到列外。按压会把一条边朝观察者抬起，`perspective(800px)` 会按 `800 / (800 - z)` 放大那一侧；在宽度与中央列相同的卡片上，抬起的一半距枢轴约 800px，所以会放大 ~14px，再加上 `scale(1.01)` 带来的 ~8px——超出卡片 16px 边距约 6px。`.frame` 和 `.centerCol` 此前用 `overflow: hidden` 裁掉了这条细边，所以从最右侧按压时左边缘被抬起，左边缘却消失了。整条链现在改用 `overflow: clip` 并设置 `overflow-clip-margin: 32px`，它移动的是绘制边界，不会创建滚动容器——滚动条不会出现或消失，也不会触发重排。
+- 把边界再向上提升一层。`#root` 铺满窗口并在自己的盒子上裁剪，所以清除了列边缘的变换面板仍会撞上它，同样的细边被切掉。它也需要加上边距。`#root` 是 id 选择器，构建时的 CSS-module 转换会像处理 class 一样改写裸 id 选择器——`#root` 被编译成 `#_4y1oNG_root`，这个 id 在文档里不存在，所以规则什么也没匹配到。现在它走 `:global()`，并且有一条测试遍历文件里每个 id 选择器以维持这一点。`html`/`body` 有意保持原样：根视口上的裁剪边距会被忽略，所以加在那里只是无用负担，窗口边缘仍是不动的边界。
+- 把历史轨的预览卡片改成玻璃。在 `TurnNavigator` 中悬停一个刻度会打开一张 `role='tooltip'` 卡片，以前被 tooltip 规则接管，所以它保留了自己的 `--dsw-alias-bg-layer-1` 填充——浮层模式下是纯 `#FFFFFF`——作为一块实心白板叠在会话记录上。现在它采用 1.4× 模糊度的卡片材质。切入点是组件写入的内联 `--turn-preview-center`，用于定位；它的 class 是每次发布都会变化的模块哈希，而仅靠 `role='tooltip'` 也会抓到上一条规则保护的 chrome 小标签。
+- 把光晕覆盖层自己的盒子还给它。它是 `position: absolute; inset: 0`，本该铺满 pane——但主面板用 `.page > * { flex: none; width: 100%; max-width: 960px }` 排列子元素，而覆盖层正是这样的子元素。写死的 `width` 压过了 `inset` 写入的 `right: 0`，于是覆盖层停在 960px，而面板占满整个窗口：径向光在正中一条竖线上截断，越过这条线之后光标中心完全落在元素外，宽面板的右半边就完全不发光。覆盖层现在改用 `width: auto; max-width: none` 并覆盖整个面板。半径保持 180px——放大半径是错误的方向，越过那条边之后什么也改变不了。
+- 把按压动作收进 pane 实际拥有的范围内。`rotate ±1°` 会把 pane 远侧的那一半外推 `halfWidth * sin(angle)`，`scale(1.01)` 再增加 `halfWidth * 0.01`，所以位移随 pane 自身宽度增长：卡片只移动几个像素，而和窗口一样宽的 pane 会把边缘甩出几十像素，越过其 margin 进入外框的裁剪区，被切成笔直的边——从最右侧按压时左边缘抬起，而消失的正是这条边。角度和缩放现在共用一个预算，卡片保留完整手势，宽 pane 则以自身几何能承受的幅度获得同样的按压。`#root` 也加上裁剪 margin；`html`/`body` 不动，因为根视口的 margin 会被忽略。
+- 给行内代码 chip 换皮。对话记录里每个 `` `like this` `` 都是 `:not(pre) > code`，渲染器用 `--dsw-alias-markdown-inline-code`（`neutral-50`，一种不透明的暖灰色）加 `.5px` 细线来画它——像贴在玻璃上的一小张灰色标签。它保留原有形状和 5px 节奏，材质换成 frost 系列。前缀刻意同时带两个根属性：宿主自己的 `:not(pre) > code` 位于某个类下面，单属性前缀在特异性上打平后落败，灰色底板就会留下。
+- 给工具调用的「查看」胶囊加上 frost。trace 里每个可展开的工具调用底部都渲染一个小胶囊，宿主把它当作真实表面：`background: var(--dsw-alias-bg-base)`（画布色，不透明的 `#F4F8FD`）上加 `border: .5px solid var(--dsw-alias-border-l3)`。999px 的胶囊配 11px 字号，在玻璃上读起来像纸片。它现在取 secondary-glass 填充、顶部高光线和与页面 ink 同色的细线，指针悬停时抬起；形状、内边距、悬停显隐透明度和焦点环保持宿主原样。接缝是类名主干 `*_inspectButton`（每个包一个带 hash 的变体）——两个兄弟类 `*_inspect` 分别是 24px 无边框图标按钮和链接样式的标签，给它们上填充改变的是形状而非材质。
+- 绕过 Cursor 子代理面板自己的内联样式把它打磨好。应答 `--dsh-surface` 让它不再是黑矩形，但它仍内联写死了 12px 圆角、灰色细线和厚重的黑阴影，只有 `!important` 能碰到它们。它现在采用 sheet 的 20px 圆角、框内顶部高光线、与页面 ink 同色而非灰色的细线，以及与页面 ink 同色而非纯黑的阴影。钩子是只有这个面板会写的内联 `background: var(--dsh-surface, …)`。
+- 让历史时间线获得与其他三个面板相同的玻璃。`@deepseek-ai/dsh-timeline` 用它从 `--dsw-alias-bg-base`（本主题解析为不透明 `#F4F8FD` 的画布色）来画它的板面，所以第四个主面板仍是纸片。它的样式表使用普通类名（这是包样式表，不是 CSS module），因此可以通过 `:global(.dsh-timeline)` 触达根节点；作用域重指画布色和两个表面层，板面上的块保持比卡片高一档的填充，因为它们是用 `color-mix` 相对该画布色绘制的，否则会消失。
+- pane 本身就是玻璃时，光晕覆盖层的尺寸交给样式表。覆盖层的内联盒子是浏览器已经持有的一份测量的第二份拷贝；在悬停开始时取一次就会过期，过期的盒子让覆盖层偏小，径向填充在面板中途以一条直边结束。玻璃来源是组合（fusion 的 composer）或子元素的 pane（全屏工作台面板）仍取测量值；其余的让 `inset: 0` 跟随每次重排。
+- 让全屏表面跟随它所依附的滑出动作，面板关闭时就关闭它，并跟随 Windows 的圆角。折叠后的全屏面板仍保持挂载：宿主隐藏其停靠单元格并滑出，但面板盒子本身仍停在 `100vw`。为这种呈现添加的每条规则都以那个永不移除的属性为键，于是面板收起后玻璃仍在绘制，页面上留下一整屏的磨砂层。现在它们都额外要求 `data-sidebar-right-open`，并且有一个测试遍历本样式表中每一条 `[data-sidebar-right-panel='fullscreen']` 规则来维持这一点。同一组规则还从 `--dsh-windows-content-radius` 取得左上圆角：在 Windows 上宿主用 `max-width: calc(100vw - var(--dsh-windows-sidebar-width))` 让页面避开标题栏控制区，并且只给面板里的第一个停靠 pane 加圆角，而面板本身是普通矩形——于是玻璃把这个角削了，在 pane 的曲线外留下一个楔形空隙。
+- 把工具调用打印的块卡片变成玻璃。DiffBlock、ReadBlock 和终端块共用一个卡片类，填充 `--dsw-alias-markdown-code-block`（浅色 `#F0F5FB` / 深色 `#0D141F`），其头部条通过 `--dsl-code-block-background` 重复这个填充；diff 行额外加 `#e6f4e7` / `#fce6e2`。围栏代码块此前已经换了皮，但那条规则以 `md-code-block` 为键，这些卡片从不带这个标记，所以展开的工具调用仍是一块浅色板。标记是原语自己在卡片根上的 `data-diff`、`data-read` 和 `data-terminal` 属性。作用域里清掉填充，两种 diff 色调保留六分之一密度，因为正是绿/红对比让比较可读。
+- 工作台面板进入全屏时让它脱离卡片。宿主把它扩到 `calc(100vw + 1px)` 并向左生长，依赖自己的 `.rightbarCol { overflow: visible }`；这张卡片会裁剪、加 inset 并创建隔离，于是被加宽的面板被截回卡片范围，它的 dock 层也被困在卡片层叠上下文里——标签页内容已经切换而表面还没换。现在全屏面板挂载期间卡片让位，由面板自己画底色。
+- 让全屏页面排在对话之上，并把整个视口交给它来响应指针。宿主用面板内停靠单元格上的 `--dsh-dockkit-dock-layer: 40` 给这种呈现排层级；卡片必须保留 `isolation: isolate`，因为它的光晕是 `z-index: -1` 的子元素，层级传不到外框，于是压过对话的是卡片——它取 `z-index: 41`，高于头部和 composer 卡片的 8。面板保留玻璃：顺序对了之后，对话在模糊后面，而不是透过它可读。面板挂载时聚光灯也改为测量面板而非卡片：卡片只有列轨道那么宽，光晕和按压到达右侧条带后停在侧边栏。
+- 把在对话记录上方打开的 diff 预览变成玻璃。悬停在「已编辑 N 个文件」卡片里的文件行上，会打开宿主的 `HoverCard` 预览变体：单文件比较，`position: fixed`，尺寸取自卡片。它用 `--dsw-alias-bg-layer-1`（float 模式下是纯 `#FFFFFF`）填充自己，叠在被染成 `#e6f4e7` / `#fce6e2` 的行上，看起来就像一块带柔和条纹的纯白板。现在这块板改用 secondary-glass 配方并清掉该 token，行色调保留四分之一密度：正是绿/红对比让比较可读，中性的行会抹掉信息，而非保留板。以交付物组件自己的属性 `data-changes-hover-preview` 为键。
+- 给通用悬停卡片换皮。同一原语在 compact 和 media 变体中填充 `--dsw-alias-hovercard-bg`，宿主在两种配色下都把它指向接近纯黑的实色，于是每个时间戳、文件名和图片预览都是不透明的深色板。它的文字也是为这块板写的——`--dsw-alias-hovercard-label-primary` 是白色——所以卡片把三个 label token 重指到皮肤的 ink，并且填充足够浓，下面的行不会再透出来。钩子是原语在每个变体上写的内联 `--dsh-hover-preview-fade`——它自己的类名就是 `card`，用子串匹配会命中半个页面。这条规则放在 diff 预览规则之前，因为两者以相同特异性匹配同一个预览元素。
+- 把对话记录里的代码块变成一扇玻璃 pane。渲染器在上面叠了三层不透明填充：块本身填充 `--dsw-alias-markdown-code-block`（浅色 `#F0F5FB` / 深色 `#0D141F`），它的 `<pre>` 重复这个填充，shiki 的 `<code>` 再以行内 `background` 带着同一个 token；顶部的 banner 包装还加上 `--dsw-alias-bg-base`，即画布色。合起来就是对话中间一块实心浅色板。现在块在自身作用域里清掉两个 token 并采用 secondary-glass 配方——半透明填充、顶部高光线、细线、16px 圆角和轻度模糊——shiki 层则用 `!important` 交还其行内绘制，这是唯一能碰到行内样式的办法。banner 保持比正文亮一档，让复制行仍能区分。
+- 让工作台卡片内的第三方 pane 显示玻璃。`dsh-github-flow` 用 `background: var(--dsw-alias-bg-base)` 画它的根——画布色，本皮肤把它解析为不透明 `#F4F8FD` 和 `#0C121B`——整个标签页就成了一块填满卡片的板，上面再堆它自己的白色卡片。这个插件里没有硬编码；它消费我们的 token，而 token 本身就是不透明的。工作台 pane 作用域现在清掉它并把四个表面层变半透明，覆盖所有挂载在那里的 pane，以及未来任何用画布色表示「绘制页面」的插件。ink 和细线保留各自的 token。
+- 把终端 pane 变成嵌入的屏幕而非一张纸。它的屏幕用 `background: var(--dsw-alias-bg-base)` 绘制——画布色，本主题在浅色下解析为不透明 `#F4F8FD`，深色下为 `#0C121B`。满幅铺开时，它是这一列里唯一从不显示水的那块表面。屏幕现在采用比卡片深一档的不透明色调，配 14px 圆角、顶部高光线和细线，读起来像嵌在玻璃里的显示屏。它必须保持不透明：pane 从屏幕的计算色取出主题背景喂给 xterm，而宿主以默认的 `allowTransparency: false` 构建 xterm——在这个选项下半透明颜色会与黑色合成，一个 `color-mix` 填充就会把整个终端变成黑矩形。xterm 还会把解析结果以行内样式写到 `.xterm-viewport`，所以那一层用 `!important` 交还绘制。两个 `xterm` 类名都通过 `:global()` 传入，因为 CSS module 转换会把本文件里每个裸类选择器改写为 `<hash>_<local>`，改写后的 `.xterm` 匹配不到任何东西。
+- 把 guide 标签页——右列里的起始页——变成玻璃。它的胶囊用 `background: var(--dsw-alias-bg-layer-1)` 绘制，在 float 模式下是不透明 `#FFFFFF`，于是六张白卡片堆在玻璃 pane 上；它们现在采用 secondary-glass 配方（半透明填充、顶部高光线、细线、指针悬停抬起）。它的指南针读取 `--dsw-specific-guide-hero`，宿主把它指向 `--dsw-static-neutral-200`——一个为实心 sheet 调校的水印，在浅色玻璃上不可见；它现在用 pane 自身的 ink 以水印 alpha 绘制。
+- 让展开的 "think" 行内固定表头成为一扇玻璃 pane。宿主在推理正文滚动时保持折叠开关可达，所以固定 disclosure 表头并用 `background: var(--dsw-alias-bg-base)` 绘制——画布色，本皮肤解析为不透明 `#F4F8FD`。在 pane 上，它表现为一条纸带，横切过卡片的圆角边缘。现在这条带采用卡片材质，模糊加倍，滑到底下的推理文字不再可读。
 
 ## v1.6.1
 
-- Let the environment card's glass reach its own right edge. The host reserves a lane for its scrollbar with `border-right: 2px solid transparent` and `padding-right: calc(8px - 2px - scrollbar-width)` under `scrollbar-gutter: stable`; an `inset` ring is painted against the padding box, so that transparent border left a bare column down the right side. The border is gone and the same 2px sits in the padding now, so the ring lands where the eye expects and the scrollbar keeps its lane.
-- Make the glow overlay fill the pane it belongs to. It is `position: absolute; inset: 0`, so it resolves against the padding box, but it was sized from `clientWidth`/`clientHeight` — which exclude both the border and a reserved scrollbar gutter. On the environment card that left the glow short down the right side. The overlay now measures the padding box (border box minus border widths), so it covers the lane as well.
-- Keep a hover tooltip readable. The tooltip's own class is `hxWHXa_bubble`, so the chat-bubble rule matched it and gave the tip a 42% white fill, while its label keeps the host's `--dsw-alias-tooltip-label` — white in both schemes. White on white left every tooltip blank. The bubble recipe now excludes `[role='tooltip']`, and the tip keeps its own dark surface with the frost family's shadow.
-- Give a checked switch a track its thumb can be seen against. The host paints the track with the brand colour, which this skin sets to the brand ink, so a white thumb on a near-white track vanished in dark mode. The track now uses the button fill.
-- Release the pressed pane and its lifted titlebar buttons in the same frame, and key those buttons per pane rather than per session. The settle timer used to drop the inline transform while the transition was still running, which left a computed transform on the card for another 300ms; a button restored inside that window was re-anchored to the card's corner and flashed. A fast in-and-out could also leave a button behind a transform it never left.
-- Stop the pane rule from re-positioning a dialog. The stats popover is `role='dialog'` with `position: fixed` and CSS anchor positioning, so the generic pane rule's `position: relative` dropped it out of its anchor and it laid out at the end of the document instead of under its pill.
+- 让环境卡片的玻璃延伸到它自己的右边缘。宿主用 `border-right: 2px solid transparent` 和 `padding-right: calc(8px - 2px - scrollbar-width)` 在 `scrollbar-gutter: stable` 下为滚动条留出通道；`inset` 环是按 padding box 绘制的，所以那条透明边框在右侧留下一条裸露的列。现在边框去掉了，同样的 2px 放进 padding，环落在预期位置，滚动条也保留自己的通道。
+- 让光晕覆盖层填满它所属的 pane。它是 `position: absolute; inset: 0`，因此相对 padding box 解析，但此前按 `clientWidth`/`clientHeight` 设定尺寸——这两个值不含边框和预留的滚动条槽。在环境卡片上这让光晕在右侧短了一截。覆盖层现在测量 padding box（边框盒减去边框宽度），因此也覆盖那条通道。
+- 保持悬停提示可读。提示自己的类是 `hxWHXa_bubble`，于是聊天气泡规则匹配到它，给提示加 42% 白色填充，而它的标签保留宿主的 `--dsw-alias-tooltip-label`——两种配色下都是白色。白底白字让每个提示都空白。气泡配方现在排除 `[role='tooltip']`，提示保留自己的深色表面加 frost 系列的阴影。
+- 给选中的开关一条能看清滑块的轨道。宿主用品牌色画轨道，本皮肤把品牌色设为品牌 ink，于是深色模式下白色滑块在近白轨道上消失。轨道现在使用按钮填充。
+- 在同一帧里释放被按下的 pane 和它抬起的标题栏按钮，并按 pane 而非按会话索引这些按钮。settle 定时器过去会在过渡仍在运行时撤掉行内 transform，导致卡片上还保留计算出的 transform 达 300ms；在这个窗口内恢复的按钮会重新锚定到卡片角落并闪一下。快速进出也可能让某个按钮遗留在一个它从未离开过的 transform 后面。
+- 阻止 pane 规则重新定位对话框。统计弹层是带 `position: fixed` 和 CSS anchor positioning 的 `role='dialog'`，通用 pane 规则的 `position: relative` 把它丢出锚点，结果排在文档末尾而不是胶囊下方。
 
 ## v1.6.0
 
-- Let the sidebar card tilt with the others. Its two `position: fixed` titlebar buttons are lifted to `<body>` for the duration of a press, so they keep resolving against the viewport while the card rotates, and are put back at their original slot afterwards.
-- Skin the shared segmented tabs. Both host implementations are covered — the plugin manager's installed / marketplace pair and the model page's provider switch — with one neutral track, a hairline and a light blur, plus a sliding indicator that reads as a raised pane. A plain `role='tablist'` row of buttons is excluded by requiring the sliding child.
-- Soften the second-level surface in one place. `--dsw-alias-bg-module-platform` is the host's second-level glass across 85 rules in 46 files; it is translucent now, and `--dsw-specific-menu` follows, so popovers, the queue dock, the todo panel, the goal bar and the forge change rows stop being white slabs.
-- Bring the edited-files card into the glass, including its header band and icon tile, both re-pointed in the card's own scope.
-- Give a main-area panel the glow and the press instead of the toolbar inside it. The header seam no longer matches a panel's own `<header>`, and the panel page root is stamped in its own right.
-- Make the scrollbars a pane of the glass: neutral ink instead of the brand blue, a specular sweep down the thumb, and a groove that only appears under the pointer. The lane width stays the host's 5px because other surfaces derive their padding from it.
-- Give the panels inside a sheet their own layer of glass. Re-pointing the tokens made them translucent, but a translucent wash is not glass: they now carry a blur, a top highline and a hairline, and a card that answers the pointer lifts on hover.
-- Cut the settings sheet's contents from its own material. The rows inside it paint solid surface tokens — a selected nav row uses `--dsw-alias-bg-layer-1`, a segmented control sits on `--dsw-alias-bg-module-platform`, an input on `--dsw-alias-bg-layer-3` — and in float mode those resolve to flat hex values, so every row landed as an opaque plate on top of the glass. The sheet now re-points those five tokens to `color-mix` values scaled by the frost knob in its own scope. Ink and hairlines keep their own tokens.
-- Turn the workbench's active tab chip into glass. The tab strip sits inside the frosted card, but the active chip was a flat opaque slab — the kit paints it with `background: var(--dsw-alias-markdown-tag)`, which resolves to `rgb(241, 243, 245)` in light mode and the bluish-850 neutral in dark, so it read as a grey sticker on top of the glass. The chip now takes the card's own recipe through `color-mix` and the frost knob, draws its own hairline, and frosts what is behind it. Keyed off `role='tab'`, `aria-selected` and the stable `data-dockkit-strip` attribute, so a module rename cannot strand it.
-- Give the settings sheet and the image viewer the same glow and press as the cards. Both are `role='dialog'` portals on `<body>` and were already glass, but neither was stamped as a spotlight pane, so the effects stopped at their edge. The dialog's glass moves onto `::before` so the z-index -1 glow can show through it. The viewer's backdrop is excluded from every fill and blur rule: it is the full-viewport dim, and painting the sheet fill on it washed the whole window. The picture inside it is stamped instead, and a replaced element is skipped by the glow overlay because an `<img>` renders no children.
-- Two dialog shapes stay still: one that covers the viewport, and one that opens its own `position: fixed` menu (a live transform would re-anchor that menu).
-- Skin native `<select>` dropdowns. The popup is drawn by the browser outside the page's own layers, so no rule could reach it and opening a route picker dropped a solid white sheet with square corners onto the glass. `appearance: base-select` now renders the picker in the page, which exposes `::picker(select)`, `option` and `::checkmark` to the same frosted recipe as the other floating surfaces. Guarded by `@supports`, so a browser without customizable selects keeps the stock control.
-- Give the picker and every other plugin's popup the same press as the panes. The picker rises from 0.96 on open and its highlighted row sinks a hair; `role='menu'` command lists, `role='listbox'` model pickers and popper cards tighten their shadow under the pointer. All of it rides the panes' 300ms clock and the one press switch.
+- 让侧边栏卡片和其他卡片一起倾斜。它那两个 `position: fixed` 的标题栏按钮在按压期间被抬升到 `<body>`，这样卡片旋转时它们仍相对视口解析，结束后放回原位置。
+- 给共用的分段标签换皮。两套宿主实现都覆盖到了——插件管理器的已安装/市场这一对，以及模型页的 provider 切换——统一用的中性轨道、细线和轻度模糊，再加一个看起来像抬起 pane 的滑动指示块。普通的 `role='tablist'` 按钮行被排除，因为规则要求带滑动子元素。
+- 在一个地方柔和化二级表面。`--dsw-alias-bg-module-platform` 是宿主在 46 个文件、85 条规则里使用的二级玻璃；它现在变半透明，`--dsw-specific-menu` 跟着一起改，于是弹出层、队列 dock、待办面板、目标栏和 forge 变更行都不再是白色板块。
+- 把已编辑文件卡片纳入玻璃，包括它的表头带和图标块，两者都在卡片自己的作用域重指。
+- 让主区域面板获得光晕和按压，而不是它内部的工具栏。表头接缝不再匹配面板自己的 `<header>`，面板页面的根元素单独打上标记。
+- 把滚动条变成一扇玻璃 pane：中性 ink 取代品牌蓝，滑块上有一道高光扫过，槽只在指针下出现。通道宽度保持宿主的 5px，因为其他表面根据它推导 padding。
+- 给 sheet 内的面板各自一层玻璃。重指 token 让它们变半透明，但半透明的罩层不是玻璃：它们现在带模糊、顶部高光线和细线，响应指针的卡片在悬停时抬起。
+- 从设置 sheet 自己的材质上裁出内容。它内部的行填充实色表面 token——选中的导航行用 `--dsw-alias-bg-layer-1`，分段控件位于 `--dsw-alias-bg-module-platform`，输入框位于 `--dsw-alias-bg-layer-3`——在 float 模式下这些解析为平铺的十六进制值，于是每一行都成了压在玻璃上的不透明板。sheet 现在把五个 token 重指为在自身作用域内按 frost 旋钮缩放的 `color-mix` 值。ink 和细线保留各自的 token。
+- 把工作台的激活标签 chip 变成玻璃。标签条位于磨砂卡片内部，但激活 chip 曾是平的不透明块——工具包用 `background: var(--dsw-alias-markdown-tag)` 画它，浅色模式解析为 `rgb(241, 243, 245)`，深色为偏蓝的 850 中性色，看起来像玻璃上贴了一张灰色贴纸。chip 现在通过 `color-mix` 和 frost 旋钮采用卡片自己的配方，画自己的细线，并磨砂它后面的内容。以 `role='tab'`、`aria-selected` 和稳定的 `data-dockkit-strip` 属性为键，模块改名不会让它失效。
+- 给设置 sheet 和图片查看器与卡片相同的光晕和按压。两者都是挂在 `<body>` 上的 `role='dialog'` portal，已经是玻璃，但都没被打上聚光灯 pane 的标记，效果到边缘就停了。对话框的玻璃移到 `::before` 上，让 z-index -1 的光晕能透过它显示。查看器的背景遮罩被排除在所有填充和模糊规则之外：它是铺满视口的变暗层，把 sheet 填充画上去会洗白整个窗口。它里面的图片反而被打上标记，而替换元素会被光晕覆盖层跳过，因为 `<img>` 不渲染子元素。
+- 两种对话框保持静止：覆盖视口的那种，以及会打开自己 `position: fixed` 菜单的那种（实时 transform 会重新锚定那个菜单）。
+- 给原生 `<select>` 下拉换皮。弹层由浏览器画在页面自身层之外，任何规则都到不了，打开路由选择器会在玻璃上丢下一张直角纯白 sheet。`appearance: base-select` 现在把选择器渲染在页面内，让 `::picker(select)`、`option` 和 `::checkmark` 也套用与其他浮动表面相同的磨砂配方。用 `@supports` 包住，不支持可定制 select 的浏览器保留原生控件。
+- 给选择器和其他插件的弹出层与 pane 相同的按压。选择器打开时从 0.96 升起，高亮行微微下沉；`role='menu'` 命令列表、`role='listbox'` 模型选择器和 popper 卡片在指针下收紧阴影。全部沿用 pane 的 300ms 时钟和同一个按压开关。
 
 ## v1.5.1
 
-- Add the right workbench card to the spotlight panes: the cursor glow and the hover press now reach it, matching the sidebar, the header and the composer. The card had a glass surface but was never stamped with the `data-dsh-aqua-spot` seam the two effects key off, so it stayed inert while every other pane answered the pointer.
-- The card stands still while a dockkit pane is torn out of it: that pane is `position: fixed` and lives inside the card, so a live transform would re-anchor it, the same reason the sidebar never tilts.
-- Move the workbench glass onto `::before`, like the sidebar and the composer. A `backdrop-filter` on the card made it the backdrop root of its own contents and the containing block of the floated pane.
-- Inset the workbench card 12px on all four sides (it had 8px top and no left margin), and inset the docked pane 10/12px inside it. The pane is an absolutely positioned canvas pinned to the column track with an inline pixel width, so its tab strip and scroll body sat flush against the glass edge while the sidebar and header kept their padding.
-- Drop the kit's `border-left` on the first docked column. It separates columns in the stock layout; inside the inset card there is nothing to its left but the card border, so the hairline landed inside the glass and read as an extra column.
-- Stop the composer hover press from shoving the transcript column upward. The press scales its pane by 1.01, and the composer slab is as wide as the content column, so its right edge painted ~5px past the transcript scrollport. A transform counts toward the scrollable overflow region, so the stock `overflow-y: auto` grew a horizontal scrollbar; the bar took ~5px off `clientHeight`, and since the slab is laid against the container's bottom edge the whole column jumped up 5px in a single frame. That is a layout change, which no CSS transition can interpolate. The scrollport now sets `overflow-x: clip`, so the axis cannot scroll and the height never changes. The press itself is untouched: scale, rotation, glow and the recess all stay.
-- Soften the hover press: the transform transition runs 300ms on a symmetric `cubic-bezier(0.4, 0, 0.2, 1)` instead of 100ms `ease-out`, so the press-in and the eased return both settle. `SETTLE_MS` moves to 360ms so the inline transform is not dropped mid-flight.
+- 把右侧工作台卡片加入聚光灯 pane：光标光晕和悬停按压现在能到达它，与侧边栏、头部和 composer 一致。卡片有玻璃表面，却从未打上两个效果所依赖的 `data-dsh-aqua-spot` 接缝，所以其他 pane 都在响应指针时它保持静止。
+- dockkit pane 被从卡片里撕出时卡片保持静止：那个 pane 是 `position: fixed` 且位于卡片内，实时 transform 会重新锚定它，与侧边栏从不倾斜是同一原因。
+- 把工作台玻璃移到 `::before` 上，和侧边栏、composer 一样。卡片上的 `backdrop-filter` 让它变成自身内容的背景根，也变成浮动 pane 的包含块。
+- 工作台卡片四边内缩 12px（原先是顶部 8px、左侧无边距），内部停靠 pane 再内缩 10/12px。pane 是绝对定位的画布，以行内像素宽度钉在列轨道上，所以它的标签条和滚动体紧贴玻璃边缘，而侧边栏和头部保留了各自的 padding。
+- 去掉工具包在第一个停靠列上的 `border-left`。它在原版布局里分隔列；在内缩的卡片里，它左边只有卡片边框，细线落在玻璃内部，看起来像多出一列。
+- 阻止 composer 悬停按压把对话记录列向上顶。按压把 pane 缩放到 1.01，composer 板块和内容列一样宽，所以它的右边缘画到对话记录滚动视口外约 5px。transform 计入可滚动溢出区域，原版 `overflow-y: auto` 因此长出水平滚动条；滚动条从 `clientHeight` 拿走约 5px，而板块贴着容器底边排版，整列在一帧里向上跳了 5px。这是布局变化，CSS 过渡无法插值。滚动视口现在设置 `overflow-x: clip`，该轴不能滚动，高度也不再变化。按压本身未动：缩放、旋转、光晕和凹陷都保留。
+- 柔化悬停按压：transform 过渡改为 300ms 的对称 `cubic-bezier(0.4, 0, 0.2, 1)`，取代 100ms 的 `ease-out`，按压进入和缓动返回都能落定。`SETTLE_MS` 改为 360ms，使行内 transform 不会在过渡中途被撤掉。
 
 ## v1.5.0
 
-- Adapt to DSH 0.2.2-rc.1: require `>=0.2.2-rc.1 <0.3.0-0`, move Cordis to 4.1.0, and build against the 0.2.2-rc.1 client packages.
-- Register the Glass theme row at order 11.5 so the redesigned General section shows it directly under Font size and above the transcript-view rows; match the host's 16px row rhythm, 0.5px hairline, and right-aligned master switch.
-- Give DSH 0.2.2's new right workbench (`[data-rightbar-col]`) the same floating glass card as the sidebar; the old `detailsCol` seam never matched stock DSH.
-- Fix the scheme delete button color: `--dsw-alias-label-error` does not exist in the host themes, so use `--dsw-alias-state-error-primary`.
-- Rename the project and package to Driftglass (`dsh-driftglass`); the loader id, activation patch id, invariant strings, tests, installer, and READMEs follow, while the internal Aqua storage keys, document attributes, and CSS module names stay for compatibility with existing settings.
-- Widen `engines.dsh` from a single tested release to a SemVer range per the packaging guide, so later 0.2.x releases and 0.3.0 stay installable; the manifest test now probes the range anchor-by-anchor and rejects 0.3.0 prereleases under naive SemVer implementations too.
-- Track `main` in the GitHub install reference so the renamed package installs from the repository; the READMEs explain how to pin a tag or commit when a frozen build is preferred.
-- Lock the client bundle's externalized-module surface with a manifest test: the built factory may ask the page loader only for `react`, `react/jsx-runtime`, and `@deepseek-ai/dsh-client-store` (the exact set official entries rely on); a guard also freezes the four reviewed inject edges so a non-entry package can never join the graph.
-- Set the whole UI in a serif CJK face: body copy, headings, the conversation tree, settings and markdown code blocks now share one CJK serif stack (Noto Serif SC, then Songti SC/STSong, SimSun); Latin/digits keep Space Grotesk and code blocks keep the host monospace.
-- Improve checked switch contrast: use the theme's blue action color for the track so the white thumb stays visible in dark and light appearances.
-- Match the plugin manager page to the scheduled tasks page: the plugins panel now floats as the same frosted card (20px corners, hairline border, soft shadow, backdrop blur) while keeping its own scroll container and a stable scrollbar gutter. Its title rows also sit directly on that card instead of picking up the session-header card as a second, detached bar — the flatten rule now matches the real markup (`pageBody > sticky pageBar > header`, not a header directly under the section), and DSH's sticky title band stays clear at the top instead of painting an opaque canvas-colored strip inside the card; once rows slide underneath, the band frosts with the card material at twice the card blur.
-- Keep the Windows titlebar chrome on screen: the sidebar's glass moved onto a pseudo-element — a `backdrop-filter` on the column made it the containing block of the titlebar's fixed controls, so the collapse/expand toggle rendered inside the card and then vanished, clipped away once the column collapsed to a 0px track.
-- Stop the hover tilt on the sidebar column so its fixed guests (the titlebar controls and the settings overlay) always anchor to the window; the cursor glow still applies.
-- Separate light and dark wallpapers: each scheme keeps its own wallpaper (image or video) with its own blur/frost/brightness knobs, and switching Appearance swaps the backdrop live; a scheme without a wallpaper falls back to the fluid board, and the existing wallpaper is seeded into both schemes once, so nothing changes visually until you set them apart.
-- Cursor glow: white specular highlight instead of the hue-tinted cyan; the 色调/hue slider now recolors the fluid water only.
-- Rewrite the README in English and Chinese around the current fork: custom diagrams for the two modes, the three floating panels, and the per-scheme wallpaper studio, plus fresh WebP screenshots.
+- 适配 DSH 0.2.2-rc.1：要求 `>=0.2.2-rc.1 <0.3.0-0`，Cordis 升到 4.1.0，并针对 0.2.2-rc.1 客户端包构建。
+- 把 Glass 主题行注册在序号 11.5，让重新设计的 General 分区直接把它显示在 Font size 之下、对话视图相关行之上；匹配宿主的 16px 行节奏、0.5px 细线和右对齐的总开关。
+- 给 DSH 0.2.2 新的右侧工作台（`[data-rightbar-col]`）与侧边栏相同的浮动玻璃卡片；旧的 `detailsCol` 接缝从未匹配到原版 DSH。
+- 修正配色删除按钮颜色：宿主主题里不存在 `--dsw-alias-label-error`，改用 `--dsw-alias-state-error-primary`。
+- 把项目和包重命名为 Driftglass（`dsh-driftglass`）；loader id、激活补丁 id、不变量字符串、测试、安装脚本和 README 一并跟随，而内部 Aqua 存储键、文档属性和 CSS module 名称保持不变，以兼容已有设置。
+- 按打包指南把 `engines.dsh` 从单个已测试版本放宽为 SemVer 范围，让后续 0.2.x 版本和 0.3.0 保持可安装；manifest 测试现在逐个锚点探测范围，在朴素 SemVer 实现下也会拒绝 0.3.0 预发布版本。
+- GitHub 安装引用跟踪 `main`，让改名后的包能从仓库安装；README 说明在偏好冻结构建时如何固定 tag 或 commit。
+- 用 manifest 测试锁定客户端 bundle 的外部模块面：构建出的 factory 只能向页面 loader 请求 `react`、`react/jsx-runtime` 和 `@deepseek-ai/dsh-client-store`（官方入口依赖的精确集合）；另一道守卫冻结四条已审阅的注入边，非入口包永远无法加入依赖图。
+- 整套 UI 使用衬线 CJK 字体：正文、标题、对话树、设置和 markdown 代码块现在共用一套 CJK 衬线字体栈（Noto Serif SC，然后 Songti SC/STSong、SimSun）；拉丁字母和数字保留 Space Grotesk，代码块保留宿主的等宽字体。
+- 提升选中开关的对比度：轨道使用主题的蓝色操作色，让白色滑块在深色和浅色外观下都清晰可见。
+- 让插件管理器页面与定时任务页面一致：插件面板现在以同样的磨砂卡片浮动（20px 圆角、细线边框、柔和阴影、backdrop blur），同时保留自己的滚动容器和稳定的滚动条槽。它的标题行也直接落在这张卡片上，不再沾染会话头部卡片成为第二条分离的栏——扁平化规则现在匹配真实标记（`pageBody > sticky pageBar > header`，而不是直接位于 section 下的 header），DSH 的 sticky 标题带在顶部保持通透，不在卡片里画一条不透明的画布色条带；一旦行滑到下面，该带就以卡片材质的双倍模糊度磨砂。
+- 让 Windows 标题栏控件留在屏幕上：侧边栏的玻璃移到伪元素上——列上的 `backdrop-filter` 让它成为标题栏固定控件的包含块，于是折叠/展开按钮渲染在卡片内部，然后随着列折叠成 0px 轨道而被裁掉消失。
+- 停止侧边栏列的悬停倾斜，让它的固定访客（标题栏控件和设置浮层）始终锚定到窗口；光标光晕照常生效。
+- 分离浅色和深色壁纸：每种配色保留自己的壁纸（图片或视频）及各自的 blur/frost/brightness 旋钮，切换 Appearance 时实时更换背景；没有壁纸的配色回落到流体板，现有壁纸一次性种子写入两种配色，所以在分别设置之前视觉上没有变化。
+- 光标光晕：白色高光镜面，取代带色调的青色；色调/hue 滑块现在只给流体水重新着色。
+- 按当前 fork 重写中英文 README：为两种模式、三个浮动面板和按配色独立的壁纸工作室绘制自定义示意图，并配新的 WebP 截图。
 
 ## v1.4.2
 
-- Clamp restored color-depth values to the supported range.
-- Keep Windows transcript text below the floating header and title bar.
-- Synchronize controls, numeric settings, and mesh effects between windows.
-- Allow choosing a different video when the previous file is already authorized.
-- Ignore video wallpaper loads that finish after the theme or background has changed.
-- Restore video wallpaper playback after switching to the fluid background and back.
-- Preserve the video format when wallpaper storage falls back to a data URL.
-- Fall back to the standard video file picker if the native picker is unavailable, while respecting cancellation.
-- Restore the fluid background after the selected wallpaper is deleted.
+- 将恢复的 color-depth 值限制在受支持范围内。
+- 让 Windows 下的对话记录文本保持在浮动头部和标题栏下方。
+- 在窗口之间同步控件、数值设置和网格效果。
+- 上一个文件已授权时，允许选择不同的视频。
+- 忽略在主题或背景已变化之后才完成的视频壁纸加载。
+- 切到流体背景再切回后，恢复视频壁纸播放。
+- 壁纸存储回落为 data URL 时保留视频格式。
+- 原生选择器不可用时回落到标准视频文件选择器，同时尊重取消操作。
+- 选中的壁纸被删除后恢复流体背景。
 
 ## v1.4.1
 
-- Fix the opaque desktop center column hiding the fluid or wallpaper backdrop on DSH 0.2.1-rc.5; add regression coverage for Windows and macOS layouts.
+- 修复 DSH 0.2.1-rc.5 上不透明的桌面中列遮挡流体或壁纸背景的问题；补充 Windows 和 macOS 布局的回归覆盖。
 
 ## v1.4.0
 
-- Adapt the theme and its settings controls to DSH 0.2.1-rc.5; keep the master switch in General settings after the old plugin-card slot was removed.
-- Give the GitHub installation its own package identity and include its activation patch.
-- Replace the obsolete machine-specific build and install scripts; retire the publisher that targeted the original npm package.
-- Make the standalone client build reproducible across clean checkouts.
-- Add regression coverage for DSH 0.2.1-rc.5 installation and the theme switch.
+- 让主题及其设置控件适配 DSH 0.2.1-rc.5；旧的插件卡片槽位移除后，总开关继续留在 General 设置里。
+- 给 GitHub 安装独立的包标识，并包含其激活补丁。
+- 替换过时的机器相关构建和安装脚本；退役面向原 npm 包的发布器。
+- 让独立客户端构建在干净检出中可复现。
+- 为 DSH 0.2.1-rc.5 安装和主题切换补充回归覆盖。
 
 ## v1.3.0
 
