@@ -269,6 +269,34 @@ select optgroup {
   background-color: var(--dsh-aqua-inspector-raised, rgb(34 38 47)) !important;
   color: var(--sys-color-on-surface) !important;
 }`,
+    /* DevTools' own SoftDropDown list (the Console context picker, the
+       performance drop-downs): a shadow-root `.item-list` of `div.item` rows.
+       Its fill reads `--sys-color-cdt-base-container`, which the surface table
+       turns transparent so the board shows through — but a floating list over
+       the console then lets the log text shine through it and overlap the
+       rows. Give the list the raised plate and the rows the board ink. */
+    `.item-list {
+  color-scheme: ${dark ? 'dark' : 'light'};
+  background-color: var(--dsh-aqua-inspector-raised, rgb(34 38 47)) !important;
+  color: var(--sys-color-on-surface) !important;
+  backdrop-filter: blur(var(--dsh-aqua-inspector-blur, 16px));
+}
+.item-list .item {
+  color: var(--sys-color-on-surface) !important;
+}
+.item-list .item.highlighted {
+  background-color: var(--sys-color-state-hover-on-subtle) !important;
+  outline-color: var(--sys-color-primary) !important;
+}
+.item-list .item.disabled {
+  color: var(--sys-color-state-disabled) !important;
+}
+.item-list .console-context-selector-element .subtitle {
+  color: var(--sys-color-on-surface-subtle) !important;
+}
+.item-list .item.highlighted .console-context-selector-element .subtitle {
+  color: inherit !important;
+}`,
     /* DevTools paints a few foregrounds from the surface tokens (an icon on a
        coloured chip, the selected suggestion row, the search-result dash). Those
        tokens are transparent now, so the text vanished. Put ink back on them:

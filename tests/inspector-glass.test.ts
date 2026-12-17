@@ -171,6 +171,24 @@ describe('the DevTools palette', () => {
     expect(rules).toContain('color: var(--sys-color-on-surface) !important;')
   })
 
+  it('gives the DevTools drop-down list its own plate so console text cannot show through it', () => {
+    // The Console context picker is a shadow-root `.item-list` of `div.item`
+    // rows. Its fill reads `--sys-color-cdt-base-container`, which the surface
+    // table turns transparent; the list then floats over the console and the
+    // log text shows through it, overlapping the rows.
+    for (const dark of [false, true]) {
+      const rules = inspectorFrameRules(dark)
+      expect(rules).toContain('.item-list {')
+      expect(rules).toContain('background-color: var(--dsh-aqua-inspector-raised, rgb(34 38 47)) !important;')
+      expect(rules).toContain('backdrop-filter: blur(var(--dsh-aqua-inspector-blur, 16px));')
+      expect(rules).toContain('.item-list .item {')
+      expect(rules).toContain('color: var(--sys-color-on-surface) !important;')
+      expect(rules).toContain('.item-list .item.highlighted {')
+      expect(rules).toContain('background-color: var(--sys-color-state-hover-on-subtle) !important;')
+      expect(rules).toContain('.item-list .item.disabled {')
+    }
+  })
+
   it('paints the frame scrollbar from the theme thumb colour', () => {
     const rules = inspectorFrameRules(true)
     expect(rules).toContain('::-webkit-scrollbar-thumb')
