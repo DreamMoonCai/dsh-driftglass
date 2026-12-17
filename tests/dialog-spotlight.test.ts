@@ -179,7 +179,42 @@ describe('a dialog keeps its own positioning', () => {
     const keeper = /startOverlayKeeper\(\(\) => \{([\s\S]*?)\n  \}\)/.exec(controller)
     expect(keeper).not.toBeNull()
     expect(keeper![1]).toMatch(/const picker = spot\.matches\(DIALOG\) && spot\.querySelector\(PANEL_MENU\) !== null/)
-    expect(keeper![1]).toMatch(/if \(!dialog && !floated && !picker\) continue/)
+    expect(keeper![1]).toMatch(/const anchored = portalsMenuOutside\(spot\)/)
+    expect(keeper![1]).toMatch(/if \(!dialog && !floated && !picker && !anchored\) continue/)
+  })
+
+  it('stops tilting a pane whose portaled menu is anchored to a trigger inside it', () => {
+    // The host Menu portals its list to <body> and pins it to the trigger with
+    // CSS anchor positioning. A live transform on the pane moves the anchor, so
+    // the list re-resolves every frame and chases the pointer.
+    expect(controller).toMatch(/export function portalsMenuOutside\(spot: HTMLElement\): boolean/)
+    expect(controller).toContain('if (portalsMenuOutside(spot)) return false')
+    expect(controller).toMatch(/const ANCHOR_PUBLISHER = '\[style\*="anchor-name"\]'/)
+    expect(controller).toMatch(/const ANCHOR_CONSUMER = '\[role="menu"\]\[style\*="position-anchor"\]/)
+  })
+})
+
+describe('portalsMenuOutside matches live DOM', () => {
+  it('reports true when a menu on <body> uses the name a pane publishes', async () => {
+    const { portalsMenuOutside } = await import('../src/client/spotlight.ts')
+    document.body.innerHTML = `
+      <div role="dialog" id="sheet">
+        <span style="anchor-name: --dsh-menu-trigger-m1"></span>
+      </div>
+      <div role="menu" style="position-anchor: --dsh-menu-trigger-m1"></div>`
+    expect(portalsMenuOutside(document.getElementById('sheet')!)).toBe(true)
+  })
+
+  it('reports false when the menu consumes another name, or none is open', async () => {
+    const { portalsMenuOutside } = await import('../src/client/spotlight.ts')
+    document.body.innerHTML = `
+      <div role="dialog" id="sheet">
+        <span style="anchor-name: --dsh-menu-trigger-m1"></span>
+      </div>
+      <div role="menu" style="position-anchor: --dsh-menu-trigger-other"></div>`
+    expect(portalsMenuOutside(document.getElementById('sheet')!)).toBe(false)
+    document.querySelector('[role="menu"]')!.remove()
+    expect(portalsMenuOutside(document.getElementById('sheet')!)).toBe(false)
   })
 })
 

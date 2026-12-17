@@ -38,7 +38,7 @@ import {
   closestPressable, closestSpot, ensureGlow, findGlow, glassIsOwnBox, glassLocalRect, inside, ON_ATTR,
   replacedElement, spotElements, startOverlayKeeper, visualRect,
 } from './spot-core.ts'
-import { PRESS_STILL_MS_VAR, PRESS_STILL_VAR } from './press-still.ts'
+import { PRESS_REST_JITTER_PX, PRESS_STILL_MS_VAR, PRESS_STILL_VAR } from './press-still.ts'
 
 /** html attribute the layer uses to switch the glow effect (its toggle). */
 export const SPOTLIGHT_ATTRIBUTE = 'data-dsh-aqua-spotlight'
@@ -233,6 +233,35 @@ const PLUGIN_PANEL = 'section[data-plugin-panel]'
 /** The plugin manager's "add plugin" dropdown; `position: fixed` from its trigger. */
 const PLUGIN_MENU = '[data-plugin-bar] [role="menu"], [data-plugin-panel] [role="menu"], [data-plugin-panel] [role="listbox"]'
 
+/** Inline style markers for a CSS anchor publisher and a consumer. */
+const ANCHOR_PUBLISHER = '[style*="anchor-name"]'
+const ANCHOR_CONSUMER = '[role="menu"][style*="position-anchor"], [role="listbox"][style*="position-anchor"], [data-menu-popup][style*="position-anchor"]'
+
+/**
+ * Does this pane publish the anchor of a menu that is portaled to <body>?
+ *
+ * The host's Menu primitive portals its list to <body> and pins it to the
+ * trigger through CSS anchor positioning: the wrapper inside the pane carries
+ * `anchor-name`, the portaled list carries `position-anchor`. A live transform
+ * on the pane moves that anchor, so the list re-resolves against the rotating
+ * trigger every frame and chases the pointer. The list is outside the pane,
+ * so the in-place `PANEL_MENU` check cannot see it; the published name is the
+ * link back.
+ */
+export function portalsMenuOutside(spot: HTMLElement): boolean {
+  const names = new Set<string>()
+  for (const node of spot.querySelectorAll<HTMLElement>(ANCHOR_PUBLISHER)) {
+    const name = node.style.getPropertyValue('anchor-name').trim()
+    if (name !== '') names.add(name)
+  }
+  if (names.size === 0) return false
+  for (const guest of document.querySelectorAll<HTMLElement>(ANCHOR_CONSUMER)) {
+    if (spot.contains(guest)) continue
+    if (names.has(guest.style.getPropertyValue('position-anchor').trim())) return true
+  }
+  return false
+}
+
 /** The glow is live only while its gate attribute is on <html>. */
 function glowGated(): boolean {
   return document.documentElement.hasAttribute(SPOTLIGHT_ATTRIBUTE)
@@ -284,6 +313,9 @@ function tiltable(spot: HTMLElement): boolean {
   // card — the same trap as the sidebar. The menu only exists while it is open,
   // so the card stands still exactly then.
   if (spot.matches(PLUGIN_PANEL) && spot.querySelector(PLUGIN_MENU) !== null) return false
+  // A menu portaled to <body> but anchored to a trigger inside this pane moves
+  // with the pane's transform.
+  if (portalsMenuOutside(spot)) return false
   return true
 }
 
@@ -398,6 +430,17 @@ const glowFade = new WeakMap<HTMLElement, number>()
    * on the pane for the configured time, and comes back on the next move.
    */
   let stillTimer = 0
+  /**
+   * Where the pointer rested when the still timer was armed, and whether the
+   * press is currently in that rest state. Moves shorter than
+   * PRESS_REST_JITTER_PX count as jitter: the timer keeps running and a press
+   * that already rested does not come back until the pointer really travels.
+   */
+  let restX = 0
+  let restY = 0
+  let resting = false
+  let pointerX = 0
+  let pointerY = 0
 
   /** Drop a pending still-cancel timer. */
   const cancelStill = (): void => {
@@ -414,6 +457,9 @@ const glowFade = new WeakMap<HTMLElement, number>()
     cancelStill()
     const { on, ms } = stillTuning()
     if (!on) return
+    resting = true
+    restX = pointerX
+    restY = pointerY
     stillTimer = window.setTimeout(() => {
       stillTimer = 0
       release()
@@ -472,6 +518,7 @@ const GLOW_FADE_MS = 320
 
   /** Drop every effect this controller wrote onto a pane. */
   const clearSpot = (spot: HTMLElement): void => {
+    resting = false
     spot.removeAttribute(ON_ATTR)
     cancelStill()
     if (current === spot) {
@@ -694,6 +741,7 @@ const GLOW_FADE_MS = 320
   }
 
   const startPress = (event: PointerEvent, popup: HTMLElement): void => {
+    resting = false
     if (currentPopup !== null && currentPopup !== popup) endPress(currentPopup)
     // A popup opened from a pane keeps that pane's session alive: the pointer
     // never "left" it as far as the document is concerned, so the card would stay
@@ -740,6 +788,12 @@ const GLOW_FADE_MS = 320
 
   const onMove = (event: PointerEvent): void => {
     if (!hoverGated()) return
+    pointerX = event.clientX
+    pointerY = event.clientY
+    // A rest ignores small jitter: the pointer must travel past the threshold
+    // before the still timer is cancelled or a rested press comes back.
+    if (resting && Math.hypot(pointerX - restX, pointerY - restY) < PRESS_REST_JITTER_PX) return
+    resting = false
     // A real move is what brings a still-cancelled press back.
     cancelStill()
     const popup = closestPressable(event.target)
@@ -828,6 +882,12 @@ const GLOW_FADE_MS = 320
 
   const onOver = (event: PointerEvent): void => {
     if (!hoverGated()) return
+    pointerX = event.clientX
+    pointerY = event.clientY
+    // Crossing children raises pointerover without real travel; a resting
+    // press ignores those entries the same way it ignores their pointermoves.
+    if (resting && Math.hypot(pointerX - restX, pointerY - restY) < PRESS_REST_JITTER_PX) return
+    resting = false
     const popup = closestPressable(event.target)
     if (popup !== null) {
       startPress(event, popup)
@@ -883,7 +943,10 @@ const GLOW_FADE_MS = 320
       // offset from its trigger, outside the panel. The keeper watches the DOM,
       // so the release happens on the insertion that opened the list.
       const picker = spot.matches(DIALOG) && spot.querySelector(PANEL_MENU) !== null
-      if (!dialog && !floated && !picker) continue
+      // A portaled menu's anchor lives in the pane while the list sits on <body>;
+      // opening it is a click, so the pane stops tilting on that insertion too.
+      const anchored = portalsMenuOutside(spot)
+      if (!dialog && !floated && !picker && !anchored) continue
       spot.removeAttribute(ON_ATTR)
       const id = settle.get(spot)
       if (id !== undefined) {

@@ -6247,3 +6247,213 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
       0 8px 30px rgba(2, 6, 14, 0.32);
   }
 }
+
+/* ---------- Native edit context menu: the desktop shell's WebContents menu,
+   rebuilt in the page by src/client/context-menu.ts. Geometry and row metrics
+   are the host Menu primitive's (list padding 4px, row min-height 34px,
+   13px/20px label, 8px row radius, 0.5px separator); the plate, blur and edge
+   come from the shared [role='menu'] glass rules above. ---------- */
+[data-dsh-float] [data-dsh-context-menu] {
+  position: fixed;
+  z-index: 1100;
+  box-sizing: border-box;
+  min-width: 144px;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid rgba(19, 45, 83, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    var(--dsw-elevation-prominent);
+  outline: none;
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-dsh-context-menu] {
+  border-color: rgba(148, 180, 220, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    var(--dsw-elevation-prominent);
+}
+
+[data-dsh-float] [data-dsh-context-menu] [data-dsh-context-menu-item] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-dsh-float] [data-dsh-context-menu] [data-dsh-context-menu-item]:hover:not(:disabled),
+[data-dsh-float] [data-dsh-context-menu] [data-dsh-context-menu-item][data-dsh-context-menu-active]:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+[data-dsh-float] [data-dsh-context-menu] [data-dsh-context-menu-item]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+[data-dsh-float] [data-dsh-context-menu] [data-dsh-context-menu-label] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-dsh-float] [data-dsh-context-menu] [data-dsh-context-menu-shortcut] {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+[data-dsh-float] [data-dsh-context-menu] [role='separator'] {
+  height: 0.5px;
+  margin: 3px 8px;
+  background: var(--dsw-alias-border-l2);
+}
+
+/* ---------- Computer Use (dsh-cua) surfaces and accents.
+   The first-use notice is a host card filled with --dsw-specific-input-major and
+   the app-cast preview panel paints --dsw-alias-bg-layer-2 (both opaque); the
+   pointer tip, the ripple and the focus rings are pinned to the brand blue.
+   Every selector below uses a stable attribute or a module class stem (the hash
+   prefix moves between releases). ---------- */
+[data-dsh-float] [data-cua-first-use] > section {
+  border: 1px solid rgba(19, 45, 83, 0.26);
+  background: var(--dsh-aqua-glass-card-light);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 34px rgba(19, 45, 83, 0.16);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-cua-first-use] > section {
+  border-color: rgba(148, 180, 220, 0.32);
+  background: var(--dsh-aqua-glass-card-dark);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 8px 30px rgba(2, 6, 14, 0.32);
+}
+
+/* The CUA permission settings: the caution plate fills the opaque amber warning
+   token, so it takes the same washed tint as the approval strip. */
+[data-dsh-float] [data-cua-settings] [class$='_caution'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-cua-settings] [class$='_caution'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent);
+}
+
+/* The app-cast floating preview: a framed glass panel with a frosted caption
+   strip and the round close button sharing the floating pills' recipe. The
+   panel carries the ring because the screen surface fills its inner box. The
+   layer class is shared by every panel, so `> _panel` keeps the hash-matched
+   stems from reaching other floating boxes. */
+[data-dsh-float] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) {
+  box-sizing: border-box;
+  border: 1px solid rgba(19, 45, 83, 0.26);
+  border-radius: var(--dsw-radius-panel, 16px);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) {
+  border-color: rgba(148, 180, 220, 0.32);
+}
+
+[data-dsh-float] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) > [class$='_surface'] {
+  background: var(--dsh-aqua-glass-card-light);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) > [class$='_surface'] {
+  background: var(--dsh-aqua-glass-card-dark);
+}
+
+[data-dsh-float] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) [class$='_caption'] {
+  background: var(--dsh-aqua-glass-sticky-light);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) [class$='_caption'] {
+  background: var(--dsh-aqua-glass-sticky-dark);
+}
+
+[data-dsh-float] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) > [class$='_close'] {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    0 6px 18px rgba(19, 45, 83, 0.16);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+}
+
+[data-dsh-float] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) > [class$='_close']:hover {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(76% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) > [class$='_close'] {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+  border-color: rgba(148, 180, 220, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 18px rgba(2, 6, 14, 0.46);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) > [class$='_close']:hover {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(17% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+[data-dsh-float] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) [class$='_actions'] button {
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(58% * var(--dsh-aqua-frost, 1)), transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [class$='_layer'] > [class$='_panel']:has(> [class$='_corner']) [class$='_actions'] button {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(11% * var(--dsh-aqua-frost, 1)), transparent);
+}
+
+/* The controlled pointer: the bundled arrow is a fixed blue SVG gradient. Repaint
+   its silhouette with a mask so the fill follows the theme accent. Only the
+   tip inside the pointer motion carries the stem. */
+[data-dsh-float] [class$='_motion'] > [class$='_travel'] > div > [class$='_tip'] {
+  background: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(63 118 216)) 62%, black) 0%,
+    var(--dsh-aqua-choice-accent, rgb(63 118 216)) 60%,
+    color-mix(in srgb, var(--dsh-aqua-choice-accent, rgb(63 118 216)) 70%, white) 100%
+  ) center / contain no-repeat;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 -3 40 40'%3E%3Cpath fill='black' stroke='black' stroke-width='2.8' paint-order='stroke' d='M1.833 4.652Q0 0 4.652 1.833L27.883 10.984Q33 13 27.945 15.167L21.941 17.739Q19 19 17.739 21.941L15.167 27.945Q13 33 10.984 27.883Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 -3 40 40'%3E%3Cpath fill='black' stroke='black' stroke-width='2.8' paint-order='stroke' d='M1.833 4.652Q0 0 4.652 1.833L27.883 10.984Q33 13 27.945 15.167L21.941 17.739Q19 19 17.739 21.941L15.167 27.945Q13 33 10.984 27.883Z'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+/* The ring and the trajectory ink the CUA pointer, its ripple, its drag trace
+   and every focus ring read: the theme accent when the theme drives it, the
+   host brand ink otherwise. */
+[data-dsh-aqua] body,
+[data-dsh-aqua] body[data-ds-dark-theme] {
+  --dsw-alias-trajectory-accent: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
+  --dsw-focus-ring-color: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
+}
+

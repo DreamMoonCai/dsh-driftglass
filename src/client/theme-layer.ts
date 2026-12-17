@@ -107,6 +107,7 @@ import {
 } from './ink-tree.ts'
 import { startSpotlight, SPOTLIGHT_ATTRIBUTE, PRESS_ATTRIBUTE } from './spotlight.ts'
 import { startTitleTips } from './title-tips.ts'
+import { startNativeContextMenu } from './context-menu.ts'
 
 /**
  * The palette's ink for a role, as a CSS value that resolves where it is used.
@@ -1372,6 +1373,7 @@ export class AquaLayer {
   private seamDisposer: (() => void) | undefined
   private spotlightDisposer: (() => void) | undefined
   private titleTipDisposer: (() => void) | undefined
+  private contextMenuDisposer: (() => void) | undefined
   private inspectorGlass: InspectorGlassHandle | undefined
   private whaleHandle: WhaleHandle | undefined
   private meshHandle: MeshHandle | undefined
@@ -2954,6 +2956,7 @@ export class AquaLayer {
     this.startRoleStamper()
     this.startSpotlightFeed()
     this.startTitleTips()
+    this.startContextMenu()
     this.startInspectorGlass()
     this.syncFonts()
     this.syncWhale()
@@ -3250,6 +3253,8 @@ export class AquaLayer {
     }
     this.titleTipDisposer?.()
     this.titleTipDisposer = undefined
+    this.contextMenuDisposer?.()
+    this.contextMenuDisposer = undefined
     this.inspectorGlass?.dispose()
     this.inspectorGlass = undefined
   }
@@ -3340,6 +3345,12 @@ export class AquaLayer {
   private startTitleTips(): void {
     if (this.titleTipDisposer !== undefined) return
     this.titleTipDisposer = startTitleTips()
+  }
+
+  /** Attach the glass edit context menu (idempotent per mount). */
+  private startContextMenu(): void {
+    if (this.contextMenuDisposer !== undefined) return
+    this.contextMenuDisposer = startNativeContextMenu()
   }
 
   /** Attach the cursor-spotlight pointer feeds (idempotent per mount). */

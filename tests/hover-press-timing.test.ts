@@ -175,3 +175,34 @@ describe('the press cannot summon a horizontal scrollbar', () => {
     expect(aquaCss).toContain("[class$='_scroll']")
   })
 })
+
+describe('a resting pointer ignores small jitter', () => {
+  it('defines the jitter threshold once, in px', () => {
+    const still = readFileSync(resolve(process.cwd(), 'src/client/press-still.ts'), 'utf8')
+    expect(still).toContain('export const PRESS_REST_JITTER_PX = 4')
+    expect(controller).toContain("import { PRESS_REST_JITTER_PX, PRESS_STILL_MS_VAR, PRESS_STILL_VAR } from './press-still.ts'")
+  })
+
+  it('holds the rest state and anchors it when the still timer is armed', () => {
+    const arm = controller.slice(controller.indexOf('const armStill = (release: () => void): void => {'))
+    const body = arm.slice(0, arm.indexOf('const easeBack'))
+    expect(body).toContain('resting = true')
+    expect(body).toContain('restX = pointerX')
+    expect(body).toContain('restY = pointerY')
+  })
+
+  it('ignores a pointermove shorter than the threshold before cancelling anything', () => {
+    const move = controller.slice(controller.indexOf('const onMove = (event: PointerEvent): void => {'))
+    const body = move.slice(0, move.indexOf('const popup = closestPressable'))
+    const guard = body.indexOf('if (resting && Math.hypot(pointerX - restX, pointerY - restY) < PRESS_REST_JITTER_PX) return')
+    expect(guard).toBeGreaterThan(-1)
+    expect(body.indexOf('cancelStill()')).toBeGreaterThan(guard)
+  })
+
+  it('keeps the same guard on pointerover so crossing children does not restore the press', () => {
+    const over = controller.slice(controller.indexOf('const onOver = (event: PointerEvent): void => {'))
+    const body = over.slice(0, over.indexOf('const onOut = (event: PointerEvent): void => {'))
+    expect(body).toContain('if (resting && Math.hypot(pointerX - restX, pointerY - restY) < PRESS_REST_JITTER_PX) return')
+  })
+})
+
