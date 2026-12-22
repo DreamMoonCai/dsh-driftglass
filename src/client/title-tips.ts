@@ -36,6 +36,7 @@
  */
 
 /** Attribute holding the tip text while the element is under this module. */
+import { subscribeDomMutations } from './dom-feed.ts'
 export const TIP_LABEL_ATTR = 'data-dsh-tip-label'
 /** Marker on the single chip element this module owns. */
 export const TIP_HOST_ATTR = 'data-dsh-tip'
@@ -159,13 +160,7 @@ export function startTitleTips(): () => void
   // attribute on a node it already owns. Our own removals land here too and cost
   // one no-op pass, which is cheaper than a tip that stops working after a
   // re-render.
-  const observer = new MutationObserver(() => { if (!disposed) scan() })
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['title'],
-  })
+  const unsubscribe = subscribeDomMutations(() => { if (!disposed) scan() }, { attributes: ['title'] })
 
   // A press or a scroll invalidates the anchor; a fixed chip left behind would
   // float over unrelated content.
@@ -180,7 +175,7 @@ export function startTitleTips(): () => void
 
   return () => {
     disposed = true
-    observer.disconnect()
+    unsubscribe()
     document.removeEventListener('pointerover', onEnter, true)
     document.removeEventListener('pointerout', onLeave, true)
     document.removeEventListener('focusin', onEnter, true)

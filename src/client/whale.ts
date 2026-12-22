@@ -318,6 +318,10 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
     let last = performance.now()
     const step = (now: number): void => {
       if (disposed) return
+      if (document.hidden) {
+        raf = 0
+        return
+      }
       if (now - last < 1000 / FPS) {
         raf = requestAnimationFrame(step)
         return
@@ -344,6 +348,25 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
     }
     raf = requestAnimationFrame(step)
   }
+
+  /** Cancel the frame loop; the last painted frame stays on the canvas. */
+  const pause = (): void => {
+    if (raf !== 0) {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+  }
+
+  /** Resume the loop when the document becomes visible again. */
+  const onVisibility = (): void => {
+    if (disposed) return
+    if (document.hidden) {
+      pause()
+    } else if (!reduced && raf === 0 && particles.length > 0) {
+      start()
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibility)
 
   resize()
   window.addEventListener('resize', resize)
@@ -399,6 +422,7 @@ export function mountWhale(host: HTMLElement, dark: boolean, preview = false): W
     dispose: (): void => {
       disposed = true
       cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('resize', resize)
       boxObserver?.disconnect()

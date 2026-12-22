@@ -7,6 +7,14 @@ import { EFFECT_DEFAULTS } from './effect-tuning.ts'
 import type { EffectId, EffectTuning } from './effect-tuning.ts'
 import { REGION_DEFAULTS } from './region-tuning.ts'
 import type { PressRegion, RegionTuning } from './region-tuning.ts'
+import {
+  BLUR_DEFAULTS,
+  BLUR_LAYER_DEFAULTS,
+  type BlurLayer,
+  type BlurLayerTuning,
+  type BlurRegion,
+  type BlurTuning,
+} from './blur-tuning.ts'
 import type { FontRole, TypographyTuning } from './typography.ts'
 import { TYPOGRAPHY_DEFAULTS } from './typography.ts'
 import { TEXT_DEFAULTS, type TextSettings } from './text-tuning.ts'
@@ -30,6 +38,10 @@ export interface AquaRowState {
   blur: number
   /** Glass frost amount, 0-100. */
   frost: number
+  /** Glass brightness, -100..100, one value per scheme; 0 = shipped look. */
+  glassBrightness: Record<AquaScheme, number>
+  /** Popup / submenu surface opacity, 0-100, default 60. */
+  menuOpacity: number
   /** Fluid hue, degrees (0-360), one value per scheme. */
   fluidHue: Record<AquaScheme, number>
   /** Fluid depth, 0-100, one value per scheme. */
@@ -66,10 +78,16 @@ export interface AquaRowState {
   pressStillMs: number
   /** Page edge fade: the 13px frosted strips at the top and bottom. */
   edgeFade: boolean
+  /** Soft white rim around the fish on a wallpaper; off keeps the filter off. */
+  fishGlow: boolean
   /** Per-effect colour / size / density, one set per scheme. */
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
   regions: Record<PressRegion, RegionTuning>
+  /** Per-layer glass blur / frost. */
+  blurLayers: Record<BlurLayer, BlurLayerTuning>
+  /** Per-region glass blur / frost. */
+  blurRegions: Record<BlurRegion, BlurTuning>
   /** Font family pick per role. */
   fonts: Record<FontRole, string>
   /** Weights and the explanatory-text channel. */
@@ -91,6 +109,8 @@ export interface AquaSettingsPayload {
   enabled: boolean
   blur: number
   frost: number
+  glassBrightness: Record<AquaScheme, number>
+  menuOpacity: number
   fluidHue: Record<AquaScheme, number>
   fluidDepth: Record<AquaScheme, number>
   bgBrightness: Record<AquaScheme, number>
@@ -109,9 +129,14 @@ export interface AquaSettingsPayload {
   pressStill: boolean
   pressStillMs: number
   edgeFade: boolean
+  fishGlow: boolean
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
   regions: Record<PressRegion, RegionTuning>
+  /** Per-layer glass blur / frost. */
+  blurLayers: Record<BlurLayer, BlurLayerTuning>
+  /** Per-region glass blur / frost. */
+  blurRegions: Record<BlurRegion, BlurTuning>
   /** Font family pick per role. */
   fonts: Record<FontRole, string>
   /** Weights and the explanatory-text channel. */
@@ -141,6 +166,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       enabled: true,
       blur: 20,
       frost: 7,
+      glassBrightness: { light: 0, dark: 0 },
+      menuOpacity: 60,
       fluidHue: { light: 320, dark: 320 },
       fluidDepth: { light: 25, dark: 25 },
       bgBrightness: { light: 50, dark: 50 },
@@ -159,6 +186,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       spotlight: true,
       press: true,
           edgeFade: true,
+      fishGlow: false,
       fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
       fontSizes: { text: 14, code: 11, terminal: 13 },
       text: TEXT_DEFAULTS,
@@ -181,6 +209,20 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         dialog: REGION_DEFAULTS.dialog,
         viewer: REGION_DEFAULTS.viewer,
       },
+      blurLayers: {
+        session: BLUR_LAYER_DEFAULTS.session,
+        sidebar: BLUR_LAYER_DEFAULTS.sidebar,
+        rightbar: BLUR_LAYER_DEFAULTS.rightbar,
+      },
+      blurRegions: {
+        sidebar: BLUR_DEFAULTS.sidebar,
+        rightbar: BLUR_DEFAULTS.rightbar,
+        composer: BLUR_DEFAULTS.composer,
+        header: BLUR_DEFAULTS.header,
+        env: BLUR_DEFAULTS.env,
+        dialog: BLUR_DEFAULTS.dialog,
+        viewer: BLUR_DEFAULTS.viewer,
+      },
       tuning: {
         critters: EFFECT_DEFAULTS.critters,
         mesh: EFFECT_DEFAULTS.mesh,
@@ -195,6 +237,8 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.enabled = next.enabled
         d.blur = next.blur
         d.frost = next.frost
+        d.glassBrightness = next.glassBrightness
+        d.menuOpacity = next.menuOpacity
         d.fluidHue = next.fluidHue
         d.fluidDepth = next.fluidDepth
         d.bgBrightness = next.bgBrightness
@@ -213,11 +257,14 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.pressStill = next.pressStill
         d.pressStillMs = next.pressStillMs
               d.edgeFade = next.edgeFade
+        d.fishGlow = next.fishGlow
         // Without this line the effect still CHANGED — the layer writes the CSS
         // properties itself — but the page never saw the new value, so the pane
         // buttons stopped responding and the colour row froze.
         d.tuning = next.tuning
         d.regions = next.regions
+        d.blurLayers = next.blurLayers
+        d.blurRegions = next.blurRegions
         d.fonts = next.fonts
         d.typography = next.typography
         d.fontSizes = next.fontSizes

@@ -78,9 +78,11 @@ describe('the takeover does not race the platform', () => {
 
   it('watches `title` as an attribute, not just new nodes', () => {
     // React rewrites `title` on every render of the owning component; a
-    // childList-only watch would let the platform rectangle return.
-    expect(code).toContain('attributeFilter')
-    expect(code).toContain("'title'")
+    // childList-only watch would let the platform rectangle return. The watch
+    // is shared through the DOM feed, so the attribute filter lives there.
+    expect(code).toMatch(/subscribeDomMutations\([\s\S]{0,200}attributes:\s*\['title'\]/)
+    const feed = readFileSync(resolve(__dirname, '../src/client/dom-feed.ts'), 'utf8')
+    expect(feed).toContain('attributeFilter')
   })
 
   it('shows the chip only from a real hover or focus', () => {

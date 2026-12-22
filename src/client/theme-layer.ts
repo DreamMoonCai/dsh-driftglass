@@ -39,6 +39,21 @@ import { mountMesh, type MeshHandle } from './mesh.ts'
 import { EFFECT_DEFAULTS, EFFECT_IDS, clampTuning, glowInk, normaliseColour } from './effect-tuning.ts'
 import type { ColourMode, EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts'
 import {
+  BLUR_DEFAULTS,
+  BLUR_LAYER_DEFAULTS,
+  BLUR_LAYER_IDS,
+  BLUR_REGION_IDS,
+  normaliseBlurLayer,
+  normaliseBlurRegion,
+  resolveBlur,
+  type BlurLayer,
+  type BlurLayerMode,
+  type BlurLayerTuning,
+  type BlurMode,
+  type BlurRegion,
+  type BlurTuning,
+} from './blur-tuning.ts'
+import {
   REGION_DEFAULTS,
   REGION_IDS,
   normaliseRegion,
@@ -421,6 +436,21 @@ export interface AquaSettings {
   /** Glass fill opacity, 0-100 (50 = the shipped look; drives the frost multiplier). */
   frost: number
   /**
+   * Glass brightness, -100..100, 0 = the shipped look; right brightens, left dims.
+   *
+   * One value per scheme: light and dark are tuned against different boards. Drives
+   * `--dsh-aqua-glass-lift` (raises the fill opacity) and `--dsh-aqua-glass-dim`
+   * (mixes the fill toward ink).
+   */
+  glassBrightness: Record<AquaScheme, number>
+  /**
+   * Popup / submenu surface opacity, 0-100, 60 = the shipped look; lower is clearer.
+   *
+   * Independent of the card frost: popups float over dense content and need their
+   * own fill strength, so one knob drives `--dsh-aqua-menu-opacity`.
+   */
+  menuOpacity: number
+  /**
    * Fluid hue, degrees (0-360), one value per scheme.
    *
    * The light and dark boards are not the same photograph: a hue that reads as
@@ -493,6 +523,13 @@ export interface AquaSettings {
   /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
   edgeFade: boolean
   /**
+   * Soft white rim around the fish on a photo / film wallpaper.
+   *
+   * A `drop-shadow` filter is a per-frame paint cost on every fish, so it is off
+   * by default and only switched on when the page carries it.
+   */
+  fishGlow: boolean
+  /**
    * Per-effect colour, size and density, one set per scheme.
    *
    * Every decoration answers the same three questions and every one is tuned
@@ -508,6 +545,14 @@ export interface AquaSettings {
    * global pair, falls back to the shipped preset, or carries its own numbers.
    */
   regions: Record<PressRegion, RegionTuning>
+  /**
+   * Per-layer and per-region glass blur / frost.
+   *
+   * The material page's blur and frost are the global pair; a layer or a pane can
+   * carry its own pair instead, or follow the layer above it.
+   */
+  blurLayers: Record<BlurLayer, BlurLayerTuning>
+  blurRegions: Record<BlurRegion, BlurTuning>
   /**
    * Font family choice per role: a preset id, or `imported:<fontId>`.
    *
@@ -538,6 +583,8 @@ const WALLPAPER_DEFAULTS: AquaWallpaperSettings = {
 const SETTINGS_DEFAULTS: AquaSettings = {
   blur: 20,
   frost: 7,
+  glassBrightness: { light: 0, dark: 0 },
+  menuOpacity: 60,
   bgBrightness: { fluid: { light: 50, dark: 50 }, image: { light: 50, dark: 50 }, video: { light: 50, dark: 50 } },
   background: 'fluid',
   wallpapers: { light: { ...WALLPAPER_DEFAULTS }, dark: { ...WALLPAPER_DEFAULTS } },
@@ -552,6 +599,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   pressStill: false,
   pressStillMs: PRESS_STILL_DEFAULT,
   edgeFade: true,
+  fishGlow: false,
   tuning: {
     critters: EFFECT_DEFAULTS.critters,
     mesh: EFFECT_DEFAULTS.mesh,
@@ -567,6 +615,20 @@ const SETTINGS_DEFAULTS: AquaSettings = {
     dialog: REGION_DEFAULTS.dialog,
     viewer: REGION_DEFAULTS.viewer,
   },
+  blurLayers: {
+    session: BLUR_LAYER_DEFAULTS.session,
+    sidebar: BLUR_LAYER_DEFAULTS.sidebar,
+    rightbar: BLUR_LAYER_DEFAULTS.rightbar,
+  },
+  blurRegions: {
+    sidebar: BLUR_DEFAULTS.sidebar,
+    rightbar: BLUR_DEFAULTS.rightbar,
+    composer: BLUR_DEFAULTS.composer,
+    header: BLUR_DEFAULTS.header,
+    env: BLUR_DEFAULTS.env,
+    dialog: BLUR_DEFAULTS.dialog,
+    viewer: BLUR_DEFAULTS.viewer,
+  },
   fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
   typography: TYPOGRAPHY_DEFAULTS,
   text: TEXT_DEFAULTS,
@@ -579,8 +641,15 @@ const SETTINGS_DEFAULTS: AquaSettings = {
 const NUMERIC_KEYS = {
   blur: 'dsh.ui-aqua.blur',
   frost: 'dsh.ui-aqua.frost',
+  menuOpacity: 'dsh.ui-aqua.menuOpacity',
 } as const
 type NumericKey = keyof typeof NUMERIC_KEYS
+
+/** Per-scheme glass brightness keys, -100..100, 0 = shipped. */
+const GLASS_BRIGHTNESS_KEYS: Record<AquaScheme, string> = {
+  light: 'dsh.ui-aqua.glassBrightnessLight',
+  dark: 'dsh.ui-aqua.glassBrightnessDark',
+}
 
 /** Wallpaper knob names: the numeric keys owned by one scheme's slot. */
 type WallpaperKnob = 'blur' | 'frost' | 'videoBlur' | 'videoBrightness'
@@ -640,6 +709,7 @@ const PRESS_KEY = 'dsh.ui-aqua.press'
 const PRESS_STILL_KEY = 'dsh.ui-aqua.pressStill'
 const PRESS_STILL_MS_KEY = 'dsh.ui-aqua.pressStillMs'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
+const FISH_GLOW_KEY = 'dsh.ui-aqua.fishGlow'
 
 /**
  * Per-effect tuning, one JSON blob per effect.
@@ -654,6 +724,14 @@ function tuningKey(id: EffectId): string {
 
 function regionKey(id: PressRegion): string {
   return `dsh.ui-aqua.region.${id}`
+}
+
+function blurLayerKey(layer: BlurLayer): string {
+  return `dsh.ui-aqua.blurLayer.${layer}`
+}
+
+function blurRegionKey(id: BlurRegion): string {
+  return `dsh.ui-aqua.blurRegion.${id}`
 }
 
 const FONTS_KEY = 'dsh.ui-aqua.fonts'
@@ -879,6 +957,44 @@ function writeRegion(id: PressRegion, value: RegionTuning): void {
   }
 }
 
+/** Read one layer's glass blur / frost. */
+function readBlurLayer(layer: BlurLayer): BlurLayerTuning {
+  try {
+    const raw = localStorage.getItem(blurLayerKey(layer))
+    return normaliseBlurLayer(layer, raw === null ? null : JSON.parse(raw))
+  } catch {
+    return BLUR_LAYER_DEFAULTS[layer]
+  }
+}
+
+/** Store one layer's glass blur / frost. */
+function writeBlurLayer(layer: BlurLayer, value: BlurLayerTuning): void {
+  try {
+    localStorage.setItem(blurLayerKey(layer), JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
+/** Read one region's glass blur / frost. */
+function readBlurRegion(id: BlurRegion): BlurTuning {
+  try {
+    const raw = localStorage.getItem(blurRegionKey(id))
+    return normaliseBlurRegion(id, raw === null ? null : JSON.parse(raw))
+  } catch {
+    return BLUR_DEFAULTS[id]
+  }
+}
+
+/** Store one region's glass blur / frost. */
+function writeBlurRegion(id: BlurRegion, value: BlurTuning): void {
+  try {
+    localStorage.setItem(blurRegionKey(id), JSON.stringify(value))
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
 /** Read one effect's tuning, filling anything missing from the defaults. */
 function readTuning(id: EffectId): EffectTuning {
   const base = EFFECT_DEFAULTS[id]
@@ -922,8 +1038,33 @@ function writeTuning(id: EffectId, value: EffectTuning): void {
 
 /** Clamp a numeric knob into its sane range. */
 function clampSetting(key: NumericKey, value: number): number {
+  if (key === 'menuOpacity') return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : SETTINGS_DEFAULTS.menuOpacity
   const max = key === 'blur' ? 40 : 100
   return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : SETTINGS_DEFAULTS[key]
+}
+
+/** Clamp one scheme's glass brightness (-100..100). */
+function clampGlassBrightness(value: number): number {
+  return Number.isFinite(value) ? Math.min(100, Math.max(-100, Math.round(value))) : 0
+}
+
+/** Read one scheme's glass brightness. */
+function readGlassBrightness(scheme: AquaScheme): number {
+  try {
+    const raw = localStorage.getItem(GLASS_BRIGHTNESS_KEYS[scheme])
+    return raw === null ? 0 : clampGlassBrightness(Number(raw))
+  } catch {
+    return 0
+  }
+}
+
+/** Persist one scheme's glass brightness. */
+function writeGlassBrightness(scheme: AquaScheme, value: number): void {
+  try {
+    localStorage.setItem(GLASS_BRIGHTNESS_KEYS[scheme], String(value))
+  } catch {
+    /* in-memory state still applies */
+  }
 }
 
 /** Clamp the background brightness (0-100). */
@@ -1334,6 +1475,24 @@ function writeEdgeFade(value: boolean): void {
     /* in-memory state still applies for this tab */
   }
 }
+
+/** Read the fish rim-glow flag (absent means off). */
+function readFishGlow(): boolean {
+  try {
+    return localStorage.getItem(FISH_GLOW_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+/** Persist the fish rim-glow flag. */
+function writeFishGlow(value: boolean): void {
+  try {
+    localStorage.setItem(FISH_GLOW_KEY, String(value))
+  } catch {
+    /* in-memory state still applies for this tab */
+  }
+}
 function readPress(): boolean {
   try {
     // One-shot migration: the entrance-rise key from the earlier iteration
@@ -1425,10 +1584,12 @@ export class AquaLayer {
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
           || key === PRESS_STILL_KEY || key === PRESS_STILL_MS_KEY
-          || key === EDGE_FADE_KEY || key === TEXT_KEY || key === THEME_KEY
+          || key === EDGE_FADE_KEY || key === FISH_GLOW_KEY || key === TEXT_KEY || key === THEME_KEY
+          || key === GLASS_BRIGHTNESS_KEYS.light || key === GLASS_BRIGHTNESS_KEYS.dark
+          || key === NUMERIC_KEYS.menuOpacity
         if (settingsChanged) {
           this.reloadSettings()
-          if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.syncWhale(); this.syncMesh() }
+          if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.applyBlurTuning(); this.syncWhale(); this.syncMesh() }
         }
         if (settingsChanged || key === AQUA_ENABLED_KEY) this.listeners.forEach(listener => { listener() })
       }
@@ -1579,6 +1740,8 @@ export class AquaLayer {
       whaleInkDark: readInkColour(WHALE_INK_DARK_KEY, SETTINGS_DEFAULTS.whaleInkDark),
       blur: readSetting('blur'),
       frost: readSetting('frost'),
+      glassBrightness: { light: readGlassBrightness('light'), dark: readGlassBrightness('dark') },
+      menuOpacity: readSetting('menuOpacity'),
       fluidHue: { light: readSchemeSetting('fluidHue', 'light'), dark: readSchemeSetting('fluidHue', 'dark') },
       fluidDepth: { light: readSchemeSetting('fluidDepth', 'light'), dark: readSchemeSetting('fluidDepth', 'dark') },
       bgBrightness: {
@@ -1596,6 +1759,7 @@ export class AquaLayer {
     pressStill: readPressStill(),
     pressStillMs: readPressStillMs(),
     edgeFade: readEdgeFade(),
+    fishGlow: readFishGlow(),
       tuning: {
         critters: readTuning('critters'),
         mesh: readTuning('mesh'),
@@ -1610,6 +1774,20 @@ export class AquaLayer {
         env: readRegion('env'),
         dialog: readRegion('dialog'),
         viewer: readRegion('viewer'),
+      },
+      blurLayers: {
+        session: readBlurLayer('session'),
+        sidebar: readBlurLayer('sidebar'),
+        rightbar: readBlurLayer('rightbar'),
+      },
+      blurRegions: {
+        sidebar: readBlurRegion('sidebar'),
+        rightbar: readBlurRegion('rightbar'),
+        composer: readBlurRegion('composer'),
+        header: readBlurRegion('header'),
+        env: readBlurRegion('env'),
+        dialog: readBlurRegion('dialog'),
+        viewer: readBlurRegion('viewer'),
       },
       fonts: readFonts(),
       typography: readTypography(),
@@ -1641,6 +1819,24 @@ export class AquaLayer {
     if (next === this.settings.frost) return
     this.settings.frost = next
     writeSetting('frost', next)
+    if (this.enabled) this.applySettings()
+  }
+
+  /** Set one scheme's glass brightness (-100..100, 0 = shipped look). */
+  setGlassBrightness(value: number, scheme: AquaScheme = this.scheme()): void {
+    const next = clampGlassBrightness(value)
+    if (next === this.settings.glassBrightness[scheme]) return
+    this.settings = { ...this.settings, glassBrightness: { ...this.settings.glassBrightness, [scheme]: next } }
+    writeGlassBrightness(scheme, next)
+    if (this.enabled) this.applySettings()
+  }
+
+  /** Set the popup / submenu surface opacity (0-100, default 60). */
+  setMenuOpacity(value: number): void {
+    const next = clampSetting('menuOpacity', value)
+    if (next === this.settings.menuOpacity) return
+    this.settings.menuOpacity = next
+    writeSetting('menuOpacity', next)
     if (this.enabled) this.applySettings()
   }
 
@@ -1854,6 +2050,52 @@ export class AquaLayer {
     const next = clampTuning(value, 0, 1.5, current.strength[scheme])
     if (current.strength[scheme] === next) return
     this.commitRegion(id, { ...current, strength: { ...current.strength, [scheme]: next } })
+  }
+
+  /** Change where one pane's blur and frost come from. */
+  setBlurRegionMode(id: BlurRegion, mode: BlurMode): void {
+    const current = this.settings.blurRegions[id]
+    if (current.mode === mode) return
+    this.commitBlurRegion(id, { ...current, mode })
+  }
+
+  /** Set one pane's own blur radius, per scheme, px. */
+  setBlurRegionBlur(id: BlurRegion, value: number, scheme: EffectScheme): void {
+    const current = this.settings.blurRegions[id]
+    const next = clampTuning(value, 0, 40, current.blur[scheme])
+    if (current.blur[scheme] === next) return
+    this.commitBlurRegion(id, { ...current, blur: { ...current.blur, [scheme]: next } })
+  }
+
+  /** Set one pane's own frost percent, per scheme. */
+  setBlurRegionFrost(id: BlurRegion, value: number, scheme: EffectScheme): void {
+    const current = this.settings.blurRegions[id]
+    const next = clampTuning(value, 0, 100, current.frost[scheme])
+    if (current.frost[scheme] === next) return
+    this.commitBlurRegion(id, { ...current, frost: { ...current.frost, [scheme]: next } })
+  }
+
+  /** Change where one layer's blur and frost come from. */
+  setBlurLayerMode(layer: BlurLayer, mode: BlurLayerMode): void {
+    const current = this.settings.blurLayers[layer]
+    if (current.mode === mode) return
+    this.commitBlurLayer(layer, { ...current, mode })
+  }
+
+  /** Set one layer's own blur radius, per scheme, px. */
+  setBlurLayerBlur(layer: BlurLayer, value: number, scheme: EffectScheme): void {
+    const current = this.settings.blurLayers[layer]
+    const next = clampTuning(value, 0, 40, current.blur[scheme])
+    if (current.blur[scheme] === next) return
+    this.commitBlurLayer(layer, { ...current, blur: { ...current.blur, [scheme]: next } })
+  }
+
+  /** Set one layer's own frost percent, per scheme. */
+  setBlurLayerFrost(layer: BlurLayer, value: number, scheme: EffectScheme): void {
+    const current = this.settings.blurLayers[layer]
+    const next = clampTuning(value, 0, 100, current.frost[scheme])
+    if (current.frost[scheme] === next) return
+    this.commitBlurLayer(layer, { ...current, frost: { ...current.frost, [scheme]: next } })
   }
 
   /**
@@ -2407,6 +2649,41 @@ export class AquaLayer {
     if (this.enabled) this.applyEffectTuning()
   }
 
+  /** Store one layer's blur / frost and re-resolve the per-region properties. */
+  private commitBlurLayer(layer: BlurLayer, value: BlurLayerTuning): void {
+    this.settings = { ...this.settings, blurLayers: { ...this.settings.blurLayers, [layer]: value } }
+    writeBlurLayer(layer, value)
+    if (this.enabled) this.applyBlurTuning()
+  }
+
+  /** Store one region's blur / frost and re-resolve the per-region properties. */
+  private commitBlurRegion(id: BlurRegion, value: BlurTuning): void {
+    this.settings = { ...this.settings, blurRegions: { ...this.settings.blurRegions, [id]: value } }
+    writeBlurRegion(id, value)
+    if (this.enabled) this.applyBlurTuning()
+  }
+
+  /**
+   * Resolve every region's blur and frost for the active scheme and write them as
+   * custom properties. The stylesheet reads these per region through
+   * `--dsh-aqua-blur-<id>` / `--dsh-aqua-frost-<id>`.
+   */
+  private applyBlurTuning(): void {
+    const scheme = this.scheme()
+    const style = document.documentElement.style
+    const resolved = resolveBlur(
+      { blur: this.settings.blur, frost: this.settings.frost },
+      this.settings.blurLayers,
+      this.settings.blurRegions,
+      scheme,
+    )
+    for (const id of BLUR_REGION_IDS) {
+      const pair = resolved[id]
+      style.setProperty(`--dsh-aqua-blur-${id}`, `${pair.blur}px`)
+      style.setProperty(`--dsh-aqua-frost-${id}`, String(Math.min(pair.frost / 50, 1.4)))
+    }
+  }
+
   /**
    * Store one effect's tuning and push it onto the page.
    * @param id - which effect.
@@ -2475,6 +2752,14 @@ export class AquaLayer {
     if (this.enabled) this.applySettings()
   }
 
+  /** Set the fish rim-glow flag (off keeps the drop-shadow filter off). */
+  setFishGlow(value: boolean): void {
+    if (value === this.settings.fishGlow) return
+    this.settings.fishGlow = value
+    writeFishGlow(value)
+    if (this.enabled) this.applySettings()
+  }
+
   /** Set a scheme's wallpaper blur radius (px). */
   setWallpaperBlur(value: number, scheme: AquaScheme = this.scheme()): void {
     this.patchWallpaperKnob(scheme, 'blur', value)
@@ -2514,6 +2799,14 @@ export class AquaLayer {
     // opaque slab (the dark card would otherwise hit 100% and read as solid
     // navy).
     style.setProperty('--dsh-aqua-frost', String(Math.min(this.settings.frost / 50, 1.4)))
+    this.applyBlurTuning()
+    // Glass brightness: 0 = shipped look; one direction everywhere (right brightens,
+    // left dims), one signed value per scheme. CSS reads the two magnitudes.
+    const glassBright = this.settings.glassBrightness[this.dark ? 'dark' : 'light']
+    style.setProperty('--dsh-aqua-glass-dim', `${(Math.max(0, -glassBright) / 100) * 45}%`)
+    style.setProperty('--dsh-aqua-glass-lift', `${(Math.max(0, glassBright) / 100) * 30}%`)
+    // Popup / submenu fill strength, independent of the card frost.
+    style.setProperty('--dsh-aqua-menu-opacity', String(this.settings.menuOpacity))
     // The new-session button's frost rides the same knob, +20 points.
     style.setProperty('--dsh-aqua-surface-frost', String(Math.min((this.settings.frost + 20) / 50, 1.4)))
     // The cursor glow is a neutral white specular highlight: it no longer
@@ -2552,6 +2845,10 @@ export class AquaLayer {
     // Cursor spotlight and hover press ride the floating glass.
     document.documentElement.toggleAttribute(SPOTLIGHT_ATTRIBUTE, this.settings.spotlight)
     document.documentElement.toggleAttribute(PRESS_ATTRIBUTE, this.settings.press)
+    // Fish rim-glow is a document attribute so the stylesheet can gate the
+    // drop-shadow filter without a second CSS variable.
+    if (this.settings.fishGlow) document.documentElement.setAttribute('data-dsh-aqua-fish-glow', 'on')
+    else document.documentElement.removeAttribute('data-dsh-aqua-fish-glow')
     // The crisp-press flag is a document attribute, not a property: the sheet drops
     // the transcript's halo from it, and the attribute is what a CSS rule can read.
     // The edge bands are DOM nodes rather than CSS, so a live flip has to
@@ -2564,6 +2861,9 @@ export class AquaLayer {
     const ambient = document.querySelector<HTMLElement>('[data-dsh-aqua-ambient]')
     if (ambient !== null) ambient.dataset.background = backdrop
     if (ambient !== null) ambient.dataset.critters = this.settings.critters ? 'on' : 'off'
+    // The fluid board is only visible over the fluid backdrop; on a wallpaper the
+    // shader parks instead of burning a 30fps loop behind an opaque picture.
+    this.syncFluidPower()
     // The wallpaper may be an image or a video: images and small videos are
     // data URLs; large videos are `idb:<id>` markers (blob in IndexedDB);
     // File System Access videos are `fsa:<name>` markers (the handle lives
@@ -3285,11 +3585,25 @@ export class AquaLayer {
           mainCanvas,
         })
       }
+      // `applySettings` ran before the shader existed, so its power sync was a
+      // no-op; repeat it now that there is a loop to park when a wallpaper covers it.
+      this.syncFluidPower()
     } catch {
       // A GPU / driver failure must never take the glass theme down with it:
       // the ambient CSS wash still paints, only the WebGL water is skipped.
       this.mainFluid = undefined
     }
+  }
+
+  /**
+   * Power the fluid loop only while it is actually on screen.
+   *
+   * The board is only drawn over `background === 'fluid'`; on a wallpaper it is
+   * covered, so the shader is told to stop (visible false) instead of burning a
+   * 30fps loop behind an opaque picture.
+   */
+  private syncFluidPower(): void {
+    this.mainFluid?.setVisible(this.backdrop() === 'fluid')
   }
 
   private teardownFluid(): void {

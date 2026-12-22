@@ -121,7 +121,7 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
 
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   const coarse = typeof matchMedia !== 'undefined' && matchMedia('(hover: none), (pointer: coarse)').matches
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
   let dots: Dot[] = []
   let cols = 0
   let rows = 0
@@ -373,12 +373,26 @@ export function mountMesh(host: HTMLElement, dark: boolean): MeshHandle {
       if (visible) wake()
     }, { threshold: 0 })
     observer.observe(canvas)
+    // A hidden document gets no rAF ticks; parking the loop explicitly also lets
+    // the idle path settle so the wake on return paints one clean frame.
+    const onVisibility = (): void => {
+      if (document.hidden) {
+        visible = false
+        cancelAnimationFrame(raf)
+        raf = 0
+      } else {
+        visible = true
+        wake()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
     return {
       dispose: () => {
         disposed = true
         cancelAnimationFrame(raf)
         window.clearTimeout(resizeTimer)
         observer.disconnect()
+        document.removeEventListener('visibilitychange', onVisibility)
         window.removeEventListener('pointermove', onMove)
         boxObserver?.disconnect()
         canvas.remove()

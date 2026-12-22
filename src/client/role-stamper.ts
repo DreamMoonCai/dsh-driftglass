@@ -31,6 +31,7 @@
  */
 
 import { ROLE_PALETTE, type InkRole } from './ink-tree.ts'
+import { subscribeDomMutations } from './dom-feed.ts'
 
 /** The role attribute. An element carries one value, or none (which means body). */
 export const ROLE_ATTRIBUTE = 'data-aqua-role'
@@ -407,20 +408,11 @@ function clearAll(): void {
  */
 export function startRoleStamper(): () => void {
   stampAll()
-  let queued = false
-  const observer = new MutationObserver(() => {
-    // React commits in bursts; one stamp per frame is enough and keeps a long list
-    // from turning every inserted row into a full pass.
-    if (queued) return
-    queued = true
-    requestAnimationFrame(() => {
-      queued = false
-      stampAll()
-    })
-  })
-  observer.observe(document.body, { childList: true, subtree: true })
+  // The shared DOM feed already coalesces a burst into one pass per frame, so
+  // this only has to name the pass.
+  const unsubscribe = subscribeDomMutations(stampAll)
   return () => {
-    observer.disconnect()
+    unsubscribe()
     if (document.body !== null) clearAll()
   }
 }

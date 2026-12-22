@@ -22,22 +22,59 @@ interface CritterSpec {
   width: number
 }
 
-/** The shipped scene: three fish, five bubbles, four motes. */
+/** The shipped scene: fish schools, bubbles and plankton. */
 const TEMPLATE: readonly CritterSpec[] = [
   { kind: 'fish', style: 'top:22%;left:58%;animation-duration:9s', width: 30 },
   { kind: 'fish-left', style: 'top:36%;left:10%;animation-duration:14s;animation-delay:-4s', width: 20 },
   // No inline `opacity` on any critter: an inline value beats every rule in the
   // sheet, so the scheme ink and the wallpaper gain above could never reach it.
   { kind: 'fish', style: 'top:64%;left:76%;animation-duration:19s;animation-delay:-9s', width: 14 },
+  // A few more swimmers in the far lanes so the scene reads as a school without
+  // crowding the panes a card sits over.
+  { kind: 'fish', style: 'top:16%;left:14%;animation-duration:16s;animation-delay:-6s', width: 18 },
+  { kind: 'fish-left', style: 'top:48%;left:82%;animation-duration:21s;animation-delay:-13s', width: 16 },
+  { kind: 'fish', style: 'top:74%;left:34%;animation-duration:17s;animation-delay:-2s', width: 12 },
+  { kind: 'fish-left', style: 'top:9%;left:70%;animation-duration:23s;animation-delay:-8s', width: 15 },
+  { kind: 'fish', style: 'top:42%;left:44%;animation-duration:18s;animation-delay:-11s', width: 25 },
+  { kind: 'fish-left', style: 'top:60%;left:22%;animation-duration:15s;animation-delay:-5s', width: 13 },
+  { kind: 'fish', style: 'top:28%;left:88%;animation-duration:20s;animation-delay:-15s', width: 19 },
+  { kind: 'fish-left', style: 'top:82%;left:56%;animation-duration:24s;animation-delay:-7s', width: 11 },
+  { kind: 'fish', style: 'top:52%;left:6%;animation-duration:13s;animation-delay:-3s', width: 17 },
   { kind: 'bubble', style: 'bottom:8%;left:9%;animation-duration:8s', width: 7 },
   { kind: 'bubble', style: 'bottom:5%;left:13%;animation-duration:10s;animation-delay:2.5s', width: 5 },
   { kind: 'bubble', style: 'bottom:10%;left:17%;animation-duration:9s;animation-delay:5s', width: 6 },
   { kind: 'bubble', style: 'bottom:9%;left:82%;animation-duration:11s;animation-delay:1.5s', width: 8 },
   { kind: 'bubble', style: 'bottom:6%;left:87%;animation-duration:8s;animation-delay:4s', width: 5 },
+  { kind: 'bubble', style: 'bottom:12%;left:24%;animation-duration:10s;animation-delay:1s', width: 6 },
+  { kind: 'bubble', style: 'bottom:14%;left:38%;animation-duration:9s;animation-delay:6s', width: 4 },
+  { kind: 'bubble', style: 'bottom:7%;left:48%;animation-duration:12s;animation-delay:3s', width: 7 },
+  { kind: 'bubble', style: 'bottom:11%;left:62%;animation-duration:8s;animation-delay:7s', width: 5 },
+  { kind: 'bubble', style: 'bottom:13%;left:72%;animation-duration:11s;animation-delay:2s', width: 6 },
+  { kind: 'bubble', style: 'bottom:4%;left:94%;animation-duration:9s;animation-delay:5s', width: 4 },
+  { kind: 'bubble', style: 'bottom:15%;left:3%;animation-duration:10s;animation-delay:1.5s', width: 5 },
+  { kind: 'bubble', style: 'bottom:3%;left:52%;animation-duration:12s;animation-delay:8s', width: 4 },
+  { kind: 'bubble', style: 'bottom:10%;left:30%;animation-duration:7s;animation-delay:3.5s', width: 6 },
   { kind: 'plankton', style: 'top:14%;left:42%;animation-delay:-1s', width: 3 },
   { kind: 'plankton', style: 'top:32%;left:70%;animation-delay:-3s', width: 3 },
   { kind: 'plankton', style: 'top:72%;left:18%;animation-delay:-2s', width: 3 },
   { kind: 'plankton', style: 'top:56%;left:86%;animation-delay:-4s', width: 3 },
+  { kind: 'plankton', style: 'top:8%;left:26%;animation-delay:-1.5s', width: 3 },
+  { kind: 'plankton', style: 'top:20%;left:8%;animation-delay:-2.5s', width: 3 },
+  { kind: 'plankton', style: 'top:26%;left:52%;animation-delay:-3.5s', width: 3 },
+  { kind: 'plankton', style: 'top:38%;left:30%;animation-delay:-4.5s', width: 3 },
+  { kind: 'plankton', style: 'top:46%;left:62%;animation-delay:-0.5s', width: 3 },
+  { kind: 'plankton', style: 'top:50%;left:96%;animation-delay:-2s', width: 3 },
+  { kind: 'plankton', style: 'top:64%;left:38%;animation-delay:-3s', width: 3 },
+  { kind: 'plankton', style: 'top:66%;left:60%;animation-delay:-4s', width: 3 },
+  { kind: 'plankton', style: 'top:78%;left:8%;animation-delay:-1s', width: 3 },
+  { kind: 'plankton', style: 'top:80%;left:46%;animation-delay:-2.5s', width: 3 },
+  { kind: 'plankton', style: 'top:86%;left:70%;animation-delay:-3.5s', width: 3 },
+  { kind: 'plankton', style: 'top:44%;left:14%;animation-delay:-0.5s', width: 3 },
+  { kind: 'plankton', style: 'top:12%;left:90%;animation-delay:-1.5s', width: 3 },
+  { kind: 'plankton', style: 'top:24%;left:36%;animation-delay:-2.5s', width: 3 },
+  { kind: 'plankton', style: 'top:40%;left:78%;animation-delay:-3.5s', width: 3 },
+  { kind: 'plankton', style: 'top:58%;left:50%;animation-delay:-4.5s', width: 3 },
+  { kind: 'plankton', style: 'top:90%;left:26%;animation-delay:-1s', width: 3 },
 ]
 
 /** The widest the scene may get: 2x the template, which is already busy. */
@@ -133,6 +170,16 @@ export function ambientScene(density = 1): string {
       kind: base.kind,
       width: Math.max(3, Math.round(base.width * (round % 2 === 0 ? 0.8 : 1.1))),
       style: `top:${top}%;left:${left}%;animation-duration:${9 + (index % 7)}s;animation-delay:-${index % 11}s`,
+    })
+  }
+  // Guarantee a 48-piece school at density 1: pad with plankton if the template
+  // was trimmed, so density reads as a school size rather than a multiplier.
+  while (picks.length < 48) {
+    const n = picks.length
+    picks.push({
+      kind: 'plankton',
+      width: 3,
+      style: `top:${5 + ((n * 29) % 90)}%;left:${3 + ((n * 41) % 94)}%;animation-delay:-${n % 9}s`,
     })
   }
   return '<canvas data-dsh-aqua-fluid-canvas></canvas>' + picks.map(critter).join('')

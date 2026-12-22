@@ -199,13 +199,26 @@ function hexToRgb(value: string): [number, number, number] {
   ]
 }
 
+/**
+ * Render-pixel budget for the full-screen canvas.
+ *
+ * A 1920×1080 backing store is ~2.1M px; beyond that the internal resolution
+ * shrinks so 4K / HiDPI viewports do not allocate a 30-60MB framebuffer and
+ * leave the display shader fill-rate bound on integrated GPUs.
+ */
+const FLUID_PIXEL_BUDGET = 2_400_000
+
 /** Handle returned by {@link attachFluidShader}. */
 export interface FluidShaderHandle {
   /** Update simulation parameters (e.g. a palette switch) without re-mounting. */
   setParams: (params: FluidParams) => void
   /** Stir the fluid at normalized coordinates with a velocity burst (wakes). */
   stir: (x: number, y: number, vx: number, vy: number) => void
-  /** Stop the loop and release listeners. */
+  /** Run the simulation; false parks the loop after one static frame. */
+  setAnimated: (animated: boolean) => void
+  /** Keep rendering; false stops all GPU work while a wallpaper covers the board. */
+  setVisible: (visible: boolean) => void
+  /** Stop the loop and release GL resources. */
   dispose: () => void
 }
 
@@ -225,6 +238,8 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
     return {
       setParams: () => {},
       stir: () => {},
+      setAnimated: () => {},
+      setVisible: () => {},
       dispose: () => {},
     }
   }
@@ -263,6 +278,8 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
     return {
       setParams: () => {},
       stir: () => {},
+      setAnimated: () => {},
+      setVisible: () => {},
       dispose: () => {},
     }
   }
@@ -311,14 +328,14 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
   }
 
   interface FlowTarget { fbo: WebGLFramebuffer; tex: WebGLTexture }
-  const makeTarget = (width: number, height: number, initial?: Uint8Array): FlowTarget => {
+  const makeTarget = (w: number, h: number, initial?: Uint8Array): FlowTarget => {
     const tex = gl.createTexture()
     if (tex === null) throw new Error('ui-aqua fluid: texture allocation failed')
     gl.bindTexture(gl.TEXTURE_2D, tex)
     if (initial !== undefined) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, initial)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, initial)
     } else {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
     }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
@@ -330,6 +347,11 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     return { fbo, tex }
   }
+  const deleteTarget = (target: FlowTarget | null): void => {
+    if (target === null) return
+    gl.deleteFramebuffer(target.fbo)
+    gl.deleteTexture(target.tex)
+  }
 
   let width = 0
   let height = 0
@@ -338,23 +360,57 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
   let flip = false
   let current: FluidParams = { ...params }
   const pointer = { x: 0.5, y: 0.5, smoothX: 0.5, smoothY: 0.5, vx: 0, vy: 0, svx: 0, svy: 0 }
-  const dprCap = Math.min(window.devicePixelRatio || 1, 1.5)
-  width = Math.round(canvas.clientWidth * dprCap)
-  height = Math.round(canvas.clientHeight * dprCap)
-  canvas.width = width
-  canvas.height = height
-  flowWidth = Math.round(width / 4)
-  flowHeight = Math.round(height / 4)
+  let targetA: FlowTarget | null = null
+  let targetB: FlowTarget | null = null
 
-  const initial = new Uint8Array(flowWidth * flowHeight * 4)
-  for (let i = 0; i < flowWidth * flowHeight; i += 1) {
-    initial[4 * i] = 0
-    initial[4 * i + 1] = 128
-    initial[4 * i + 2] = 128
-    initial[4 * i + 3] = 255
+  /**
+   * Effective device-pixel ratio after the pixel budget (floor 0.5).
+   *
+   * A 4K or HiDPI viewport shrinks its internal resolution instead of allocating
+   * a full-size framebuffer and leaving the display shader fill-rate bound.
+   * @returns the ratio to multiply CSS pixels by.
+   */
+  const effectiveRatio = (): number => {
+    const cssW = Math.max(1, canvas.clientWidth)
+    const cssH = Math.max(1, canvas.clientHeight)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    const full = cssW * cssH * dpr * dpr
+    const scale = full > FLUID_PIXEL_BUDGET ? Math.sqrt(FLUID_PIXEL_BUDGET / full) : 1
+    return Math.max(0.5, dpr * scale)
   }
-  let targetA = makeTarget(flowWidth, flowHeight, initial)
-  let targetB = makeTarget(flowWidth, flowHeight, initial)
+
+  /** Allocate the backing store and flow targets for the current box. */
+  const allocate = (): void => {
+    const ratio = effectiveRatio()
+    width = Math.max(1, Math.round(canvas.clientWidth * ratio))
+    height = Math.max(1, Math.round(canvas.clientHeight * ratio))
+    canvas.width = width
+    canvas.height = height
+    flowWidth = Math.max(1, Math.round(width / 4))
+    flowHeight = Math.max(1, Math.round(height / 4))
+    const initial = new Uint8Array(flowWidth * flowHeight * 4)
+    for (let i = 0; i < flowWidth * flowHeight; i += 1) {
+      initial[4 * i] = 0
+      initial[4 * i + 1] = 128
+      initial[4 * i + 2] = 128
+      initial[4 * i + 3] = 255
+    }
+    deleteTarget(targetA)
+    deleteTarget(targetB)
+    targetA = makeTarget(flowWidth, flowHeight, initial)
+    targetB = makeTarget(flowWidth, flowHeight, initial)
+    flip = false
+  }
+
+  /** Reallocate when the canvas box (in device pixels) changed. */
+  const resize = (): void => {
+    const ratio = effectiveRatio()
+    const nextWidth = Math.max(1, Math.round(canvas.clientWidth * ratio))
+    const nextHeight = Math.max(1, Math.round(canvas.clientHeight * ratio))
+    if (nextWidth !== width || nextHeight !== height) allocate()
+  }
+
+  allocate()
 
   // Site policy: touch devices and Windows skip the mouse feed entirely.
   const coarse = window.matchMedia('(hover: none), (pointer: coarse)').matches
@@ -373,21 +429,17 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
   let raf = 0
   let previous = 0
   const step = 1000 / 30
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  let animated = !reduced
+  let visible = true
+  let disposed = false
+  /** Whether the rAF loop is currently scheduled. */
+  let running = false
 
-  const frame = (now: number): void => {
-    raf = requestAnimationFrame(frame)
-    if (now - previous < step) return
-    previous = now - ((now - previous) % step)
-
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
-    const nextWidth = Math.round(canvas.clientWidth * ratio)
-    const nextHeight = Math.round(canvas.clientHeight * ratio)
-    if (nextWidth !== width || nextHeight !== height) {
-      width = nextWidth
-      height = nextHeight
-      canvas.width = width
-      canvas.height = height
-    }
+  /** Draw one simulation + display pass at the given frame timestamp. */
+  const drawFrame = (now: number): void => {
+    if (targetA === null || targetB === null) return
+    resize()
 
     const p = current
     const s = pointer
@@ -425,7 +477,7 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, write.tex)
     gl.uniform1i(display.flowmap, 0)
-    const time = (performance.now() - start) * 0.001 * (p.speed / 100)
+    const time = (now - start) * 0.001 * (p.speed / 100)
     gl.uniform1f(display.time, time)
     gl.uniform1f(display.pixelRatio, window.devicePixelRatio || 1)
     gl.uniform2f(display.resolution, width, height)
@@ -452,9 +504,51 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
+  const frame = (now: number): void => {
+    raf = 0
+    if (disposed || !animated || !visible || document.hidden) { running = false; return }
+    raf = requestAnimationFrame(frame)
+    if (now - previous < step) return
+    previous = now - ((now - previous) % step)
+    running = true
+    drawFrame(now)
+  }
+
+  /** Start the loop when it is allowed to run. */
+  const wake = (): void => {
+    if (disposed || running || raf !== 0 || !animated || !visible || document.hidden) return
+    running = true
+    raf = requestAnimationFrame(frame)
+  }
+
+  /** Stop the loop; its last frame stays on screen. */
+  const park = (): void => {
+    if (raf !== 0) {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+    running = false
+  }
+
+  /** Draw one static frame, when something is on screen to show it. */
+  const paintStatic = (): void => {
+    if (disposed || !visible) return
+    drawFrame(performance.now())
+  }
+
+  // A hidden document gets no rAF ticks anyway; parking the loop explicitly
+  // releases the GPU state instead of relying on the browser's throttle.
+  const onVisibility = (): void => {
+    if (document.hidden) park()
+    else if (animated) wake()
+    else paintStatic()
+  }
+  document.addEventListener('visibilitychange', onVisibility)
+
   const handle: FluidShaderHandle = {
     setParams: (next: FluidParams) => {
       current = { ...next }
+      if (!running) paintStatic()
     },
     stir: (x: number, y: number, vx: number, vy: number) => {
       // Damped stir: the brush glides toward the event point and the
@@ -464,19 +558,46 @@ export function attachFluidShader(canvas: HTMLCanvasElement, params: FluidParams
       pointer.y += (y - pointer.y) * 0.35
       pointer.svx += (vx - pointer.svx) * 0.3
       pointer.svy += (vy - pointer.svy) * 0.3
+      wake()
+    },
+    setAnimated: (next: boolean) => {
+      if (animated === next) return
+      animated = next
+      if (animated) wake()
+      else { park(); paintStatic() }
+    },
+    setVisible: (next: boolean) => {
+      if (visible === next) return
+      visible = next
+      if (visible) {
+        if (animated) wake()
+        else paintStatic()
+      } else {
+        park()
+      }
     },
     dispose: () => {
-      cancelAnimationFrame(raf)
+      disposed = true
+      park()
       window.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('visibilitychange', onVisibility)
+      deleteTarget(targetA)
+      deleteTarget(targetB)
+      targetA = null
+      targetB = null
+      gl.deleteBuffer(quadBuffer)
+      gl.deleteProgram(flowProgram)
+      gl.deleteProgram(displayProgram)
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
     },
   }
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    frame(performance.now())
-    cancelAnimationFrame(raf)
+  if (reduced) {
+    // Reduced motion: one static frame, no loop.
+    drawFrame(performance.now())
     return handle
   }
 
-  raf = requestAnimationFrame(frame)
+  wake()
   return handle
 }

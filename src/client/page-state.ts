@@ -14,6 +14,8 @@
 
 /** Tabs the page can show; kept in step with `panel-page.tsx`'s PAGES table. */
 import { INK_REGIONS, SCOPE_IDS, type InkRegion, type ScopeId } from './text-tuning.ts'
+import type { PressRegion } from './region-tuning.ts'
+import type { BlurLayer } from './blur-tuning.ts'
 import { INK_LAYER_IDS, type InkLayer } from './ink-tree.ts'
 
 export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'theme' | 'text'
@@ -110,6 +112,9 @@ export type PaneId =
   | `ink:${InkRegion}`
   // The code and terminal scopes, outside the window tree.
   | `scope:${ScopeId}`
+  // Per-region blur panes and the three blur layers (material page's map).
+  | `blur:${PressRegion}`
+  | `blurLayer:${BlurLayer}`
 
 /**
  * The pane that was open when the page was last visited.
@@ -128,6 +133,8 @@ export function loadPaneOpen(): PaneId | null {
     'window',
     ...INK_REGIONS.map(id => `ink:${id}`),
     ...SCOPE_IDS.map(id => `scope:${id}`),
+    ...['sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer'].map(id => `blur:${id}`),
+    ...['session', 'sidebar', 'rightbar'].map(id => `blurLayer:${id}`),
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null
 }

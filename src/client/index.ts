@@ -48,6 +48,8 @@ export function apply(ctx: ClientContext): void {
       enabled: layer.getEnabled(),
       blur: s.blur,
       frost: s.frost,
+      glassBrightness: s.glassBrightness,
+      menuOpacity: s.menuOpacity,
       fluidHue: s.fluidHue,
       fluidDepth: s.fluidDepth,
       // The page shows one source at a time, so the mirror carries that source's
@@ -72,8 +74,11 @@ export function apply(ctx: ClientContext): void {
       pressStill: s.pressStill,
       pressStillMs: s.pressStillMs,
       edgeFade: s.edgeFade,
+      fishGlow: s.fishGlow,
       tuning: s.tuning,
       regions: s.regions,
+      blurLayers: s.blurLayers,
+      blurRegions: s.blurRegions,
       fonts: s.fonts,
       fontSizes: layer.getFontSizes(),
       typography: s.typography,
@@ -106,6 +111,38 @@ export function apply(ctx: ClientContext): void {
       },
       setFrost: (frost) => {
         layer.setFrost(frost)
+        sync()
+      },
+      setGlassBrightness: (value, scheme) => {
+        layer.setGlassBrightness(value, scheme)
+        sync()
+      },
+      setMenuOpacity: (value) => {
+        layer.setMenuOpacity(value)
+        sync()
+      },
+      setBlurRegionMode: (id, mode) => {
+        layer.setBlurRegionMode(id, mode)
+        sync()
+      },
+      setBlurRegionBlur: (id, value, scheme) => {
+        layer.setBlurRegionBlur(id, value, scheme)
+        sync()
+      },
+      setBlurRegionFrost: (id, value, scheme) => {
+        layer.setBlurRegionFrost(id, value, scheme)
+        sync()
+      },
+      setBlurLayerMode: (layerId, mode) => {
+        layer.setBlurLayerMode(layerId, mode)
+        sync()
+      },
+      setBlurLayerBlur: (layerId, value, scheme) => {
+        layer.setBlurLayerBlur(layerId, value, scheme)
+        sync()
+      },
+      setBlurLayerFrost: (layerId, value, scheme) => {
+        layer.setBlurLayerFrost(layerId, value, scheme)
         sync()
       },
       setFluidHue: (fluidHue, scheme) => {
@@ -162,6 +199,10 @@ export function apply(ctx: ClientContext): void {
       },
       setEdgeFade: (edgeFade) => {
         layer.setEdgeFade(edgeFade)
+        sync()
+      },
+      setFishGlow: (fishGlow) => {
+        layer.setFishGlow(fishGlow)
         sync()
       },
       setWallpaperBlur: (wallpaperBlur, scheme) => {

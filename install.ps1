@@ -126,6 +126,36 @@ if ($bundles -contains $package) {
     Write-Host "      added '$package' to dsh.profile.bundles"
 }
 
+# ---------- 4b. make the bundle row addressable ----------
+# DSH resolves an enabled/disabled toggle by looking for a patch row with the
+# SAME id in the PROFILE's own cordis.patch.yml. The bundle's insert list lives
+# in the package, so without this row the plugin loads but its switch on the
+# Plugins page is unaddressable (the host writes nothing and keeps retrying).
+# Idempotent: a top-level row that already exists is left untouched.
+$patchFile = Join-Path $profileDir 'cordis.patch.yml'
+$row = @"
+# driftglass: id-targeted row so the Plugins page can enable/disable the plugin.
+- id: ui-driftglass
+  name: '$package'
+  disabled: false
+"@
+if (-not (Test-Path $patchFile)) {
+    [System.IO.File]::WriteAllText($patchFile, $row + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "      created cordis.patch.yml with the ui-driftglass row"
+} else {
+    $content =  [System.IO.File]::ReadAllText($patchFile, (New-Object System.Text.UTF8Encoding($false)))
+    $pattern = '(?m)^-[ \t]+id:[ \t]+ui-driftglass[ \t]*$'
+    if ($content -match $pattern) {
+        Write-Host '      cordis.patch.yml already carries the ui-driftglass row, skip.' -ForegroundColor DarkGray
+    } else {
+        $base = ($content -replace '(?s)\[\s*\]\s*$', '').TrimEnd()
+        if ($base -eq '') { $next = $row + "`n" }
+        else { $next = $base + "`n`n" + $row + "`n" }
+        [System.IO.File]::WriteAllText($patchFile, $next, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host '      added the ui-driftglass row to cordis.patch.yml'
+    }
+}
+
 Write-Host ''
 Write-Host "Done: $package $tag in profile '$Profile'." -ForegroundColor Green
 Write-Host 'Now FULLY exit DSH and start it again - a page reload does not re-fetch the client module.' -ForegroundColor Yellow

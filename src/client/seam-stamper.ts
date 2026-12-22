@@ -14,6 +14,7 @@
  * (the whole stylesheet is gated on it), so they are simply left in place when
  * the layer flips off — "off" still renders the exact stock UI.
  */
+import { subscribeDomMutations } from './dom-feed.ts'
 
 interface Seam {
   /** Attribute to stamp (bare name; value is always '' unless `value` says otherwise). */
@@ -195,7 +196,6 @@ function stampAll(): void {
  */
 export function startSeamStamper(): () => void {
   stampAll()
-  const observer = new MutationObserver(() => { stampAll() })
-  observer.observe(document.documentElement, { childList: true, subtree: true })
-  return () => { observer.disconnect() }
+  const unsubscribe = subscribeDomMutations(stampAll)
+  return () => { unsubscribe() }
 }

@@ -26,6 +26,7 @@
 
 /** Marker on the single menu element this module owns. */
 export const CONTEXT_MENU_ATTR = 'data-dsh-context-menu'
+import { subscribeDomMutations } from './dom-feed.ts'
 /** Command id on each row: `data-dsh-context-menu-item="undo"`. */
 export const CONTEXT_MENU_ITEM_ATTR = 'data-dsh-context-menu-item'
 /** Marker on the keyboard-active row. */
@@ -522,13 +523,11 @@ export function startNativeContextMenu(): () => void {
     for (const child of node.querySelectorAll('[data-lexical-editor]')) watchRoot(child)
   }
   scanRoots(document.body)
-  const rootObserver = new MutationObserver((records) => {
-    for (const record of records) {
-      if (record.type === 'attributes') { if (record.target instanceof Element) watchRoot(record.target) }
-      else for (const node of record.addedNodes) scanRoots(node)
-    }
-  })
-  rootObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-lexical-editor'] })
+  // The shared DOM feed coalesces bursts into one pass per frame, so this scan
+  // only has to walk added nodes.
+  const unsubscribeRoots = subscribeDomMutations(() => {
+    for (const node of document.querySelectorAll('[data-lexical-editor]')) watchRoot(node)
+  }, { attributes: ['data-lexical-editor'] })
 
   const open = (x: number, y: number, entries: ContextMenuEntry[], root: HTMLElement | null, focusRoot = true): void => {
     close()
@@ -679,7 +678,7 @@ export function startNativeContextMenu(): () => void {
 
   return () => {
     disposed = true
-    rootObserver.disconnect()
+    unsubscribeRoots()
     close()
     document.removeEventListener('click', onTitlebarClick, true)
     document.removeEventListener('contextmenu', onContextMenu)

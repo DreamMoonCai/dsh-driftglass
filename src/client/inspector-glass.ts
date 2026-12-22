@@ -12,6 +12,7 @@
  */
 
 /** The DevTools iframe the inspector plugin mounts inside the bottom panel. */
+import { subscribeDomMutations } from './dom-feed.ts'
 export const INSPECTOR_FRAME = 'iframe[data-inspector-devtools]'
 
 /** Marker on the injected stylesheet inside the iframe. */
@@ -491,12 +492,11 @@ export function startInspectorGlass(scheme: () => 'light' | 'dark'): InspectorGl
   }
 
   scan()
-  const observer = new MutationObserver(() => { scan() })
-  observer.observe(document.documentElement, { childList: true, subtree: true })
+  const unsubscribe = subscribeDomMutations(scan)
   return {
     refresh: () => { scan() },
     dispose: () => {
-      observer.disconnect()
+      unsubscribe()
       for (const each of classObservers.splice(0)) each.disconnect()
       for (const state of states.values()) {
         if (state.timer !== undefined) window.clearInterval(state.timer)

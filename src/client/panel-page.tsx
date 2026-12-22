@@ -26,6 +26,8 @@ import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
 import { INK_REGIONS, SCOPE_IDS, type InkRegion, type ScopeId } from './text-tuning.ts'
 import { REGION_IDS } from './region-tuning.ts'
+import { BLUR_LAYER_IDS } from './blur-tuning.ts'
+import { BlurLayerPane, BlurRegionPane } from './blur-pane.tsx'
 import { RegionPane } from './region-pane.tsx'
 import { MediaLibraryPane } from './media-pane.tsx'
 import { TextPage } from './text-page.tsx'
@@ -59,6 +61,12 @@ export interface AquaPageActions {
   openPressPane: () => void
   /** Open one pane of the window, chosen on the map. */
   openRegionPane: (id: PressRegion) => void
+  /** Open one pane's blur / frost settings (material page's blur map). */
+  openBlurPane: (id: PressRegion) => void
+  /** Open a blur layer pane (material page's layer row). */
+  openBlurLayerPane: (layer: 'session' | 'sidebar' | 'rightbar') => void
+  /** Open the session blur layer pane from the map. */
+  openBlurLayerSession: () => void
   /** Open the backdrop library drawer. */
   openLibrary: () => void
   /** Open one pane's text settings. */
@@ -91,7 +99,7 @@ interface PageDef {
 
 /** The four pages, in the order the brief listed them. */
 const PAGES: readonly PageDef[] = [
-  { id: 'material', label: 'aqua.tabMaterial', subtitle: 'aqua.subMaterial', render: props => <MaterialPage {...props} /> },
+  { id: 'material', label: 'aqua.tabMaterial', subtitle: 'aqua.subMaterial', render: (props, pageActions) => <MaterialPage {...props} pageActions={pageActions} /> },
   { id: 'background', label: 'aqua.tabBackground', subtitle: 'aqua.subBackground', render: (props, pageActions) => <BackgroundPage {...props} pageActions={pageActions} /> },
   { id: 'ambient', label: 'aqua.tabAmbient', subtitle: 'aqua.subAmbient', render: (props, pageActions) => <AmbientPage {...props} pageActions={pageActions} /> },
   { id: 'hover', label: 'aqua.tabHover', subtitle: 'aqua.subHover', render: (props, pageActions) => <HoverPage {...props} pageActions={pageActions} /> },
@@ -228,6 +236,9 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openSpotlightPane: () => { openPane('spotlight') },
     openPressPane: () => { openPane('press') },
     openRegionPane: (id) => { openPane(id) },
+    openBlurPane: (id) => { openPane(`blur:${id}`) },
+    openBlurLayerPane: (layer) => { openPane(`blurLayer:${layer}`) },
+    openBlurLayerSession: () => { openPane('blurLayer:session') },
     openLibrary: () => { openPane('library') },
     openInkPane: (id) => { openPane(`ink:${id}`) },
     openSessionPane: () => { openPane('session') },
@@ -360,6 +371,29 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
               onClose={closePane}
               title={t(regionLabelKey(id) as AquaLocaleKey)}
               hint={t(regionHintKey(id) as AquaLocaleKey)}
+            />
+          ))}
+          {/* The material page's blur map: one pane per window region, plus the
+              three layers a region can follow. */}
+          {REGION_IDS.map(id => (
+            <BlurRegionPane
+              key={`blur:${id}`}
+              {...props}
+              id={id}
+              open={pane === `blur:${id}`}
+              onClose={closePane}
+              title={t(regionLabelKey(id) as AquaLocaleKey)}
+              hint={t('aqua.blurRegionInheritDesc')}
+            />
+          ))}
+          {BLUR_LAYER_IDS.map(layer => (
+            <BlurLayerPane
+              key={`blurLayer:${layer}`}
+              {...props}
+              layer={layer}
+              open={pane === `blurLayer:${layer}`}
+              onClose={closePane}
+              title={t(layer === 'session' ? 'aqua.blurLayerSession' : layer === 'sidebar' ? 'aqua.blurLayerSidebar' : 'aqua.blurLayerRightbar')}
             />
           ))}
           {/* One ink pane per window region: the text page's map opens these, the

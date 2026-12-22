@@ -11,6 +11,7 @@
  */
 
 /** Pill recipe from the official site (`bg-black/25 text-white/95 …`). */
+import { subscribeDomMutations } from './dom-feed.ts'
 const PILL_BG = 'rgba(0, 0, 0, 0.25)'
 const PILL_INK = 'rgba(255, 255, 255, 0.95)'
 /** Same Latin face as the rest of the layer; the pill is English-only, so the
@@ -143,8 +144,7 @@ export function startWordmarkBadge(dark: boolean): BadgeHandle {
   }
 
   apply()
-  const observer = new MutationObserver(() => { apply() })
-  observer.observe(document.documentElement, { childList: true, subtree: true })
+  const unsubscribe = subscribeDomMutations(apply)
   window.addEventListener('resize', apply)
   // Any finished CSS transition/animation re-runs one final placement, so
   // the pill never settles at a mid-flight geometry.
@@ -157,7 +157,7 @@ export function startWordmarkBadge(dark: boolean): BadgeHandle {
       apply()
     },
     dispose: (): void => {
-      observer.disconnect()
+      unsubscribe()
       window.removeEventListener('resize', apply)
       document.removeEventListener('transitionend', apply, true)
       document.removeEventListener('animationend', apply, true)

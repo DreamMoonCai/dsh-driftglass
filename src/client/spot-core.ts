@@ -6,8 +6,9 @@
  * seam-stamper. One injected overlay lives inside a spot:
  * `data-dsh-aqua-glow` — the cursor glow surface (geometry set by the hover
  * controller; the radial fill lives in the stylesheet). It is re-attached
- * after React re-renders wipe it (one shared MutationObserver).
+ * after React re-renders wipe it (the shared DOM mutation feed).
  */
+import { subscribeDomMutations } from './dom-feed.ts'
 
 /** Seam attribute marking a floating-glass pane as a spotlight target. */
 export const SPOT_ATTR = 'data-dsh-aqua-spot'
@@ -291,11 +292,10 @@ export function startOverlayKeeper(onChange: () => void): () => void {
     onChange()
   }
   tick()
-  const observer = new MutationObserver(tick)
-  observer.observe(document.documentElement, { childList: true, subtree: true })
+  const unsubscribe = subscribeDomMutations(tick)
   window.addEventListener('resize', tick, { passive: true })
   return () => {
-    observer.disconnect()
+    unsubscribe()
     window.removeEventListener('resize', tick)
     for (const glow of document.querySelectorAll(`[${GLOW_ATTR}]`)) glow.remove()
   }

@@ -12,6 +12,7 @@ import type { createAquaRowStore } from './settings-store.ts'
 import type { AquaScheme, BackdropSource } from './theme-layer.ts'
 import type { EffectId, EffectScheme } from './effect-tuning.ts'
 import type { PressRegion, RegionMode } from './region-tuning.ts'
+import type { BlurLayer, BlurLayerMode, BlurMode, BlurRegion } from './blur-tuning.ts'
 import type { FontRole, ImportedFont, WeightRole } from './typography.ts'
 import type { InkRegion, RegionWeight, ScopeId, ScopeInk, TextSettings } from './text-tuning.ts'
 import type { InkLayer, InkMode, InkRole } from './ink-tree.ts'
@@ -26,6 +27,22 @@ export interface AquaPageInjected {
   setBlur: (value: number) => void
   /** Set the glass frost amount, 0-100. */
   setFrost: (value: number) => void
+  /** Set one scheme's glass brightness, -100..100 (0 = shipped look). */
+  setGlassBrightness: (value: number, scheme?: AquaScheme) => void
+  /** Set popup / submenu surface opacity, 0-100 (default 60). */
+  setMenuOpacity: (value: number) => void
+  /** Choose where one pane's blur and frost come from. */
+  setBlurRegionMode: (id: BlurRegion, mode: BlurMode) => void
+  /** Set one pane's own blur radius, per scheme, px. */
+  setBlurRegionBlur: (id: BlurRegion, value: number, scheme: EffectScheme) => void
+  /** Set one pane's own frost percent, per scheme. */
+  setBlurRegionFrost: (id: BlurRegion, value: number, scheme: EffectScheme) => void
+  /** Choose whether one layer carries its own blur / frost or follows the global pair. */
+  setBlurLayerMode: (layer: BlurLayer, mode: BlurLayerMode) => void
+  /** Set one layer's own blur radius, per scheme, px. */
+  setBlurLayerBlur: (layer: BlurLayer, value: number, scheme: EffectScheme) => void
+  /** Set one layer's own frost percent, per scheme. */
+  setBlurLayerFrost: (layer: BlurLayer, value: number, scheme: EffectScheme) => void
   /** Set one scheme's fluid hue, degrees (0-360). */
   setFluidHue: (value: number, scheme?: AquaScheme) => void
   /** Set one scheme's fluid depth, 0-100. */
@@ -58,6 +75,8 @@ export interface AquaPageInjected {
   setPressStillMs: (value: number) => void
   /** Set the page edge-fade flag. */
   setEdgeFade: (value: boolean) => void
+  /** Set the fish rim-glow flag (off keeps the drop-shadow filter off). */
+  setFishGlow: (value: boolean) => void
   /** Set a scheme's wallpaper blur radius, px. */
   setWallpaperBlur: (value: number, scheme?: AquaScheme) => void
   /** Set a scheme's wallpaper frost veil, 0-100. */

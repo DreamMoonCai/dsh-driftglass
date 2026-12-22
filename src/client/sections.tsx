@@ -7,7 +7,7 @@
  * the head card and the tab strip.
  */
 import { useRef } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { FollowButton, Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
@@ -103,25 +103,93 @@ function sampleStage(hue: number | null): string {
  * @param props - the page's injected setters and store.
  * @returns the material page.
  */
-export function MaterialPage(props: AquaPageComponentProps) {
-  const { t, setBlur, setFrost, useStore } = props
+export function MaterialPage(props: AquaPageComponentProps & { pageActions?: AquaPageActions }) {
+  const { t, setBlur, setFrost, setGlassBrightness, setMenuOpacity, useStore, pageActions } = props
   const blur = useStore(s => s.blur)
   const frost = useStore(s => s.frost)
+  const dark = useStore(s => s.dark)
+  const glassBrightness = useStore(s => s.glassBrightness) ?? { light: 0, dark: 0 }
+  const menuOpacity = useStore(s => s.menuOpacity) ?? 60
   const theme = useStore(s => s.theme)
   const stage = sampleStage(hueOf(theme))
+  const scheme = dark ? 'dark' : 'light'
+  const [mapOpen, toggleMap] = useMapOpen()
 
   return (
-    <section className={css.section} data-dsh-theme-card>
-      <div className={css.sectionTitle}>{t('aqua.materialCard')}</div>
-      <div className={css.sampleStage} style={{ backgroundImage: stage }}>
-        <div className={css.samplePane}>
-          <div className={css.sampleTitle}>{t('aqua.materialSample')}</div>
-          <div className={css.sampleBody}>{t('aqua.materialSampleText')}</div>
+    <>
+      <section className={css.section} data-dsh-theme-card>
+        <div className={css.sectionTitle}>{t('aqua.materialCard')}</div>
+        <div className={css.sampleStage} style={{ backgroundImage: stage }}>
+          <div className={css.samplePane}>
+            <div className={css.sampleTitle}>{t('aqua.materialSample')}</div>
+            <div className={css.sampleBody}>{t('aqua.materialSampleText')}</div>
+          </div>
         </div>
-      </div>
-      <Knob label={t('aqua.blur')} value={blur} min={0} max={40} step={0.5} unit="px" onChange={setBlur} />
-      <Knob label={t('aqua.frost')} value={frost} min={0} max={100} step={1} unit="%" onChange={setFrost} />
-    </section>
+        <Knob label={t('aqua.blur')} value={blur} min={0} max={40} step={0.5} unit="px" onChange={setBlur} />
+        <Knob label={t('aqua.frost')} value={frost} min={0} max={100} step={1} unit="%" onChange={setFrost} />
+        <Knob
+          label={t('aqua.glassBrightness')}
+          value={glassBrightness[scheme]}
+          min={-100}
+          max={100}
+          step={1}
+          unit="%"
+          onChange={(value) => { setGlassBrightness(value, scheme) }}
+        />
+        <div className={css.sectionHint}>{t('aqua.glassBrightnessHint')}</div>
+        <Knob
+          label={t('aqua.menuOpacity')}
+          value={menuOpacity}
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          onChange={setMenuOpacity}
+        />
+        <div className={css.sectionHint}>{t('aqua.menuOpacityHint')}</div>
+      </section>
+      {pageActions !== undefined && (
+        <section className={css.section} data-dsh-theme-card>
+          <div className={css.sectionTitle}>{t('aqua.blurMapTitle')}</div>
+          <div className={css.sectionHint}>{t('aqua.blurMapHint')}</div>
+          <button
+            type="button"
+            className={css.footToggle}
+            aria-expanded={mapOpen}
+            onClick={toggleMap}
+          >
+            <MapToggleIcon open={mapOpen} />
+            <span>{t('aqua.blurMapTitle')}</span>
+          </button>
+          {mapOpen && (
+            <UiMapSection
+              hint={t('aqua.blurMapHint')}
+              label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
+              off={[]}
+              onPick={pageActions.openBlurPane}
+              onPickSession={pageActions.openBlurLayerSession}
+              sessionLabel={t('aqua.blurLayerSession')}
+            />
+          )}
+          <div className={css.choices}>
+            {(['session', 'sidebar', 'rightbar'] as const).map(layer => (
+              <button
+                key={layer}
+                type="button"
+                className={css.choice}
+                onClick={() => { pageActions.openBlurLayerPane(layer) }}
+              >
+                <span className={css.choiceText}>
+                  <span className={css.choiceTitle}>
+                    {t(layer === 'session' ? 'aqua.blurLayerSession' : layer === 'sidebar' ? 'aqua.blurLayerSidebar' : 'aqua.blurLayerRightbar')}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
   )
 }
 
@@ -451,6 +519,9 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
             onClick={pageActions.openCrittersPane}
           />
         )}
+        extra={(
+          <CritterGlowSwitch t={t} useStore={useStore} setFishGlow={props.setFishGlow} />
+        )}
       />
       <FeatureCard
         title={t('aqua.mesh')}
@@ -614,6 +685,39 @@ function FeatureCard({ title, desc, on, onChange, sample, action, footToggle, fo
       </div>
       {open ? footer : null}
     </section>
+  )
+}
+
+/**
+ * The fish rim-glow switch, shown inside the critters card.
+ *
+ * A `drop-shadow` filter re-rasterises the fish every frame, so the switch ships
+ * off and only the reader who wants the white rim on a bright photo turns it on.
+ */
+function CritterGlowSwitch(props: {
+  t: AquaPageComponentProps['t']
+  useStore: AquaPageComponentProps['useStore']
+  setFishGlow: AquaPageComponentProps['setFishGlow']
+}): ReactElement {
+  const { t, useStore, setFishGlow } = props
+  const on = useStore(s => s.fishGlow)
+  return (
+    <div className={css.channelRow}>
+      <span className={css.channelText}>
+        <span className={css.channelLabel}>{t('aqua.fishGlow')}</span>
+        <span className={css.channelHint}>{t('aqua.fishGlowDesc')}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={t('aqua.fishGlow')}
+        className={on ? `${css.switch} ${css.switchOn}` : css.switch}
+        onClick={() => { setFishGlow(!on) }}
+      >
+        <span className={css.switchKnob} />
+      </button>
+    </div>
   )
 }
 
