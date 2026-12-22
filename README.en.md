@@ -6,7 +6,7 @@ English | [中文](README.md)
 
 <p align="center">
   <img alt="DSH 0.3+" src="https://img.shields.io/badge/DSH-0.3%2B-0f766e?style=flat-square">
-  <img alt="Version 1.9.1" src="https://img.shields.io/badge/version-1.9.1-0b3b4a?style=flat-square">
+  <img alt="Version 1.9.2" src="https://img.shields.io/badge/version-1.9.2-0b3b4a?style=flat-square">
   <img alt="AGPL-3.0 license" src="https://img.shields.io/badge/license-AGPL--3.0-0f766e?style=flat-square">
   <img alt="Desktop and Web" src="https://img.shields.io/badge/platform-Desktop%20%2B%20Web-134e4a?style=flat-square">
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="powered by dsh" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a>
@@ -39,11 +39,17 @@ This repository forks [realhenrylan/DSH-Transparent-UI-Plugin](https://github.co
 | **Cards in the transcript** | The diff / read / terminal blocks a tool call expands, and the comparison preview that opens over a file row, all take the secondary glass; the red/green row tints stay at low density. |
 | **Fullscreen panel** | Hitting fullscreen in the right workbench makes the card step aside (no clip, no margin) and take rank 41, above the header and composer cards' 8 — the panel's own rank is trapped inside the card, so the card is what moves. The glass stays: the conversation underneath sits behind a 14px blur. The glow and the press measure the panel rather than the card, so they cover the page instead of only the right column. |
 | **Contrast fixes** | White-on-white tooltips, a switch thumb invisible in dark mode, a code block banner sliding under the header, and the 5px column jump caused by the press growing a horizontal scrollbar. |
+| **Edit menu** | The native right-click menu is rebuilt in the page as a glass menu (Undo, Redo, Cut, Copy, Paste, Delete, Select All); its Undo and Redo states read the editor history, so Redo is no longer always disabled. |
+| **Translucent surfaces** | The solid fills of background layers, cards, popovers, code blocks, the composer and bubbles become translucent so the glass backdrop shows through; the upload progress track gets its own theme colour. |
+| **Result cards** | `web_fetch` and `web_search` result cards take the glass card recipe, and the markdown link HoverCard image preview loses its opaque white fill. |
+| **Computer Use** | The first-use card, caution plates, app-cast preview and accent ring follow the theme glass palette. |
+| **DevTools drop-down** | The Console context picker gets a raised plate with blur; its rows, highlighted row and subtitle take the DevTools theme ink so console text no longer shows through. |
+| **Jitter-proof still rest** | After the pointer rests and cancels the press, less than 4px of movement no longer restores it or resets the timer; a pane with a portaled anchor menu stops tilting while that list is open. |
 | **Small plates in prose** | The inline code chip was an opaque `neutral-50` plate with a hairline, and the 查看 pill at the foot of a tool call was painted with the canvas colour; both take the frost family now, and the pill keeps the host's radius, padding and hover reveal. |
 | **Glow reaching the edge** | The glow overlay should fill its pane through `inset: 0`, but a main panel's `.page > *` pins it to `max-width: 960px` — the light stopped on a line down the middle, and past that line the cursor fell outside the element and lit nothing. It takes `width: auto` back; the radius stays at 180px. |
 | **Task dock** | The "Tasks - 6 done - 1 running" strip above the composer was painted with the menu family's 70% white and the menu blur, so over the composer's own glass it read as another pale slab stacked on top. It takes the card material, the same top highline and shoulders that line up with the fused slab below it; the seam is the host's `data-testid`, not a hashed class that changes every release. |
 | **Press inside its margin** | The press's travel scales with the pane's width, so a wide pane threw its edge tens of pixels into the frame's clip and came back as a straight cut. The angle and the scale now share one budget: a card keeps its gesture, and a wide pane gets the same one at a magnitude its geometry can hold. |
-| **Tests** | 68 test files / 919 checks, covering every seam, the scope of every recipe, the text page and the press map, and the invariant that switching the theme off restores the stock UI exactly. |
+| **Tests** | 70 test files / 964 Vitest checks plus 6 package-contract checks and 6 node:test checks, covering every seam, the scope of every recipe, the text page and the press map, and the invariant that switching the theme off restores the stock UI exactly. |
 
 ## What the v1.5.0 baseline changed since v1.3.0
 
@@ -130,7 +136,7 @@ The composer and statistics line share one pane of glass, so the divider lands e
 | **Typography** | Space Grotesk for Latin and digits, a serif CJK face for body and display (Noto Serif SC, Songti/STSong, SimSun), serif headings and conversation tree, and a 14/10/8px radius language. |
 | **One switch** | Turn the theme off and the stock UI comes back; uninstall removes the layer with the plugin. |
 | **Multi-window** | Settings stay in sync when more than one window is open. |
-| **Tested** | 919 checks across 68 files: the package contract, the theme page's four sections and its paging, appearance, backdrops, panels, wallpaper selection, hover cards, the transcript block cards, the terminal and code blocks, and the fullscreen panel. |
+| **Tested** | 964 Vitest checks across 70 files plus 6 package-contract checks and 6 node:test checks: the theme page's four sections and its paging, appearance, backdrops, panels, wallpaper selection, hover cards, the transcript block cards, the terminal and code blocks, the fullscreen panel, the context menu and the translucent surface tokens. |
 
 ## Controls
 
@@ -155,26 +161,26 @@ Everything lives on the **Glass theme** page in the left rail's panel list, spli
 
 1. If the earlier `dsh-aqua-glass-henry` package is installed in the same profile, remove it first so two themes do not fight.
 2. Open **Plugin management → Add plugin**.
-3. Enter the source:
+3. Enter the package name:
 
 ```text
-github:DreamMoonCai/dsh-driftglass#main
+dsh-driftglass
 ```
 
 4. Restart DSH.
 5. Open **Settings → General → Appearance**, find **Glass theme**, and turn it on.
 
-The package is named `dsh-driftglass`. The plugin page's **Versions** section only appears for plugins installed from the npm registry: once published, install it by entering `dsh-driftglass` in **Plugin management → Add plugin** and the page shows the version list and **Update** button; a copy installed from GitHub (`github:DreamMoonCai/dsh-driftglass#main`) shows no Versions section. The GitHub source tracks `main`, so the current build installs. Existing theme settings keep their storage keys, so an earlier setup keeps its look.
+The package is named `dsh-driftglass` and is published to npm. With the npm source the plugin page shows a **Versions** section with newer versions and an **Update** button. You can also use the GitHub source `github:DreamMoonCai/dsh-driftglass#main`, which tracks `main` and shows no Versions section; pin a tag or commit SHA for a frozen build. Existing theme settings keep their storage keys, so an earlier setup keeps its look.
 
 ### From the CLI
 
 Use the terminal opened from the DSH Desktop tray:
 
 ```sh
-dsh plugin --profile desktop add github:DreamMoonCai/dsh-driftglass#main
+dsh plugin --profile desktop add dsh-driftglass
 ```
 
-For Web, replace `desktop` with `web`.
+For Web, replace `desktop` with `web`. To track the branch instead, swap the package name for `github:DreamMoonCai/dsh-driftglass#main`.
 
 ### From a release package
 

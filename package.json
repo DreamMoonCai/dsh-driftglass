@@ -1,7 +1,7 @@
 {
   "name": "dsh-driftglass",
   "description": "Deep-sea glass theme for DSH 0.2.2 and later desktop and web",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "publishConfig": {
     "access": "public"
   },

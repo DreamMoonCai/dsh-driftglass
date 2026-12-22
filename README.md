@@ -6,7 +6,7 @@
 
 <p align="center">
   <img alt="DSH 0.3+" src="https://img.shields.io/badge/DSH-0.3%2B-0f766e?style=flat-square">
-  <img alt="版本 1.9.1" src="https://img.shields.io/badge/version-1.9.1-0b3b4a?style=flat-square">
+  <img alt="版本 1.9.2" src="https://img.shields.io/badge/version-1.9.2-0b3b4a?style=flat-square">
   <img alt="AGPL-3.0 许可" src="https://img.shields.io/badge/license-AGPL--3.0-0f766e?style=flat-square">
   <img alt="Desktop 与 Web" src="https://img.shields.io/badge/platform-Desktop%20%2B%20Web-134e4a?style=flat-square">
   <a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="powered by dsh" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a>
@@ -38,11 +38,17 @@ Driftglass 是一个 fork 链的末端：[WYH66666666 的 Aqua v1.3.0](https://g
 | **对话里的卡片** | 工具调用展开后的 diff / read / 终端块，以及悬停文件行弹出的对比预览，都换成二级玻璃；两侧的红绿底色保留但压到低浓度。 |
 | **全屏面板** | 右侧工作台点全屏后，卡片让位（不裁剪、不留边距），并以 41 的层级压过顶栏与输入框的 8——面板的层级关在卡片里，所以要抬的是卡片；玻璃保留，底下的会话被模糊在 14px 之后。辉光与压感也改成量面板而不是量卡片，覆盖整页而不是只覆盖右栏那一列。 |
 | **对比度修复** | 修掉了白字白底的工具提示、深色下看不见的开关滑块、被顶栏盖住的代码块表头、以及按压卡片时整列跳 5px 的横向滚动条。 |
+| **编辑菜单** | 右键的原生编辑菜单改成页面内的玻璃菜单（撤销、重做、剪切、复制、粘贴、删除、全选），撤销和重做状态读取编辑器历史，重做项不再一直置灰。 |
+| **半透明表面** | 背景层、卡片、浮层、代码块、输入区和气泡原先的实心底色改为半透明，下面的玻璃背景能透出来；上传进度轨道补了主题色。 |
+| **结果卡片** | `web_fetch` 和 `web_search` 的结果卡片套上玻璃卡片，链接悬停卡片里的图片预览去掉不透明白底。 |
+| **Computer Use** | 首次使用卡片、警示底板、应用预览和强调环跟随主题玻璃配色。 |
+| **DevTools 下拉** | Console 的上下文选择器改用带模糊的独立底板，列表行、高亮行和副标题跟随 DevTools 面板的主题色，控制台日志不再透出来。 |
+| **静止压感抗抖** | 指针静止取消压感后，小于 4px 的轻微抖动不会恢复压感或重置计时；面板内有锚定菜单浮出时该面板暂停倾斜。 |
 | **正文里的小色块** | 行内代码 `像这样` 原本是 `neutral-50` 不透明暖灰加描边，工具调用底部那颗「查看」胶囊则铺画布色，两者都换成同族磨砂；查看胶囊的圆角、内边距、悬停才显形都留给宿主。 |
 | **辉光铺满** | 辉光层本该 `inset: 0` 铺满，但主面板的 `.page > *` 给它钉了 `max-width: 960px`，光斑到中线就被切断、右侧鼠标落在盒外完全不亮；改成 `width: auto` 收回盒子，半径仍是原来的 180px。 |
 | **任务条** | 输入框上方那条「任务 · 6 已完成 · 1 进行中」原本铺的是菜单族的 70% 白加菜单模糊，落在输入框自己的玻璃上就成了一块又一层浅色板。改成同一档卡片材质、同一道顶光、与下方融合 slab 对齐的肩部圆角；seam 用宿主的 `data-testid`，不走每次发版都会变的哈希类名。 |
 | **压感不越界** | 按压的位移随面板宽度等比放大，宽面板会把边缘推出几十像素撞进 frame 的裁剪里，被切成直边。角度与缩放改为共用一份固定预算：小卡片保持原来的手感，宽面板按自身几何能承受的幅度缩小。 |
-| **测试** | 68 个测试文件共 919 项检查，覆盖每一条 seam、每一处配方的作用域、文字页与下压地图，以及「关掉主题必须完全回到原生」这条不变式。 |
+| **测试** | 70 个测试文件共 964 项 Vitest 检查，另有 6 项包契约与 6 项 node:test 检查，覆盖每一条 seam、每一处配方的作用域、文字页与下压地图，以及「关掉主题必须完全回到原生」这条不变式。 |
 
 ## 相对 v1.3.0 的改动
 
@@ -129,7 +135,7 @@ Chromium 可以记住视频文件的授权；其他浏览器会回落到本地�
 | **字体** | 拉丁字母和数字用 Space Grotesk，正文与展示用中日韩衬线体（Noto Serif SC、Songti/STSong、SimSun），标题和会话树用衬线，圆角语言为 14/10/8px。 |
 | **一个开关** | 关掉主题就回到原生界面；卸载插件会一起移除注入层。 |
 | **多窗口** | 打开多个窗口时设置保持同步。 |
-| **有测试** | 68 个测试文件共 919 项检查：包契约、主题页的四页与分页、文字页与角色卡、外观、背景、面板、壁纸选择、悬浮卡片、对话里的块卡片、终端与代码块、全屏面板。 |
+| **有测试** | 70 个测试文件共 964 项 Vitest 检查，另有 6 项包契约与 6 项 node:test 检查：主题页的四页与分页、文字页与角色卡、外观、背景、面板、壁纸选择、悬浮卡片、对话里的块卡片、终端与代码块、全屏面板、右键菜单与半透明表面 token。 |
 
 ## 控件
 
@@ -154,26 +160,26 @@ Chromium 可以记住视频文件的授权；其他浏览器会回落到本地�
 
 1. 如果同一个 profile 里还装着旧的 `dsh-aqua-glass-henry` 包，先移除，避免两个主题打架。
 2. 打开 **插件管理 → 添加插件**。
-3. 输入来源：
+3. 输入包名：
 
 ```text
-github:DreamMoonCai/dsh-driftglass#main
+dsh-driftglass
 ```
 
 4. 重启 DSH。
 5. 打开 **设置 → 通用 → 外观**，找到**玻璃主题**并开启。
 
-包名是 `dsh-driftglass`。官方插件页的「版本」区块只对 npm 来源安装的插件显示：发布到 npm 后在**插件管理 → 添加插件**里填 `dsh-driftglass` 安装，页面就会出现版本列表和**更新**按钮；用 GitHub 来源（`github:DreamMoonCai/dsh-driftglass#main`）安装的副本不显示版本区块。GitHub 来源跟踪 `main`，会装当前构建。主题设置沿用原来的存储键，旧配置的观感会保留。
+包名是 `dsh-driftglass`，已发布到 npm。用 npm 来源安装后，插件页下方会出现「版本」区块，列出新版本和**更新**按钮。也可以改用 GitHub 来源 `github:DreamMoonCai/dsh-driftglass#main`，它跟踪 `main` 分支、不显示版本区块；需要冻结版本时固定 tag 或 commit SHA。主题设置沿用原来的存储键，旧配置的观感会保留。
 
 ### 从命令行安装
 
 使用从 DSH 桌面托盘打开的终端：
 
 ```sh
-dsh plugin --profile desktop add github:DreamMoonCai/dsh-driftglass#main
+dsh plugin --profile desktop add dsh-driftglass
 ```
 
-网页端把 `desktop` 换成 `web`。
+网页端把 `desktop` 换成 `web`。需要跟随分支时把包名换成 `github:DreamMoonCai/dsh-driftglass#main`。
 
 ### 从发布包安装
 

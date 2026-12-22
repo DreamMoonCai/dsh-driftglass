@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9.2
+
+- README 补齐 1.9.x 的新功能说明：玻璃编辑菜单、透明表面 token、web 结果卡片、Computer Use 配色、DevTools 下拉底板与静止压感抗抖。
+- README 安装方式改为 npm 包名 `dsh-driftglass`，并保留 GitHub 来源与发布包安装说明；测试数量更新为 964 项 Vitest + 6 项包契约。
+
 ## v1.9.1
 
 - npm 发布改用 GitHub Actions OIDC 可信发布（Trusted Publisher），不再依赖会卡在 2FA 的 NPM_TOKEN。
