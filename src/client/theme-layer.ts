@@ -530,6 +530,11 @@ export interface AquaSettings {
    */
   fishGlow: boolean
   /**
+   * Liquid glass selected capsule: the active tab, sidebar row and segmented
+   * control get a clear glass droplet with a flowing rim instead of a flat fill.
+   */
+  liquid: boolean
+  /**
    * Per-effect colour, size and density, one set per scheme.
    *
    * Every decoration answers the same three questions and every one is tuned
@@ -600,6 +605,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
   pressStillMs: PRESS_STILL_DEFAULT,
   edgeFade: true,
   fishGlow: false,
+  liquid: true,
   tuning: {
     critters: EFFECT_DEFAULTS.critters,
     mesh: EFFECT_DEFAULTS.mesh,
@@ -710,6 +716,7 @@ const PRESS_STILL_KEY = 'dsh.ui-aqua.pressStill'
 const PRESS_STILL_MS_KEY = 'dsh.ui-aqua.pressStillMs'
 const EDGE_FADE_KEY = 'dsh.ui-aqua.edgeFade'
 const FISH_GLOW_KEY = 'dsh.ui-aqua.fishGlow'
+const LIQUID_KEY = 'dsh.ui-aqua.liquid'
 
 /**
  * Per-effect tuning, one JSON blob per effect.
@@ -1493,6 +1500,23 @@ function writeFishGlow(value: boolean): void {
     /* in-memory state still applies for this tab */
   }
 }
+/** Read the liquid selected-capsule flag (absent means on). */
+function readLiquid(): boolean {
+  try {
+    return localStorage.getItem(LIQUID_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
+/** Persist the liquid selected-capsule flag. */
+function writeLiquid(value: boolean): void {
+  try {
+    localStorage.setItem(LIQUID_KEY, String(value))
+  } catch {
+    /* in-memory state still applies for this tab */
+  }
+}
 function readPress(): boolean {
   try {
     // One-shot migration: the entrance-rise key from the earlier iteration
@@ -1584,12 +1608,12 @@ export class AquaLayer {
           || key === WHALE_INK_KEY || key === WHALE_INK_LIGHT_KEY || key === WHALE_INK_DARK_KEY
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
           || key === PRESS_STILL_KEY || key === PRESS_STILL_MS_KEY
-          || key === EDGE_FADE_KEY || key === FISH_GLOW_KEY || key === TEXT_KEY || key === THEME_KEY
+          || key === EDGE_FADE_KEY || key === FISH_GLOW_KEY || key === LIQUID_KEY || key === TEXT_KEY || key === THEME_KEY
           || key === GLASS_BRIGHTNESS_KEYS.light || key === GLASS_BRIGHTNESS_KEYS.dark
           || key === NUMERIC_KEYS.menuOpacity
         if (settingsChanged) {
           this.reloadSettings()
-          if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.applyBlurTuning(); this.syncWhale(); this.syncMesh() }
+          if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.applyBlurTuning(); this.applyThemeColours(); this.syncWhale(); this.syncMesh() }
         }
         if (settingsChanged || key === AQUA_ENABLED_KEY) this.listeners.forEach(listener => { listener() })
       }
@@ -1760,6 +1784,7 @@ export class AquaLayer {
     pressStillMs: readPressStillMs(),
     edgeFade: readEdgeFade(),
     fishGlow: readFishGlow(),
+    liquid: readLiquid(),
       tuning: {
         critters: readTuning('critters'),
         mesh: readTuning('mesh'),
@@ -1828,7 +1853,10 @@ export class AquaLayer {
     if (next === this.settings.glassBrightness[scheme]) return
     this.settings = { ...this.settings, glassBrightness: { ...this.settings.glassBrightness, [scheme]: next } }
     writeGlassBrightness(scheme, next)
-    if (this.enabled) this.applySettings()
+    if (this.enabled) {
+      this.applySettings()
+      this.applyThemeColours()
+    }
   }
 
   /** Set the popup / submenu surface opacity (0-100, default 60). */
@@ -2610,9 +2638,21 @@ export class AquaLayer {
     }
     // The glass tint is one property: the card recipes mix it into their own fill,
     // so the preset shifts the material without replacing the frost arithmetic.
-    const glass = channelColour(this.settings.theme, 'glass', scheme)
-    if (glass === '') style.removeProperty('--dsh-aqua-theme-glass')
-    else style.setProperty('--dsh-aqua-theme-glass', glass)
+    // The glass-brightness knob shares this channel: it mixes the tint toward
+    // white (right) or ink (left), which reaches every rule that mixes its own
+    // fill from `--dsh-aqua-theme-glass`, preset or not.
+    const bright = this.settings.glassBrightness[scheme]
+    const baseGlass = channelColour(this.settings.theme, 'glass', scheme)
+    if (baseGlass === '' && bright === 0) {
+      style.removeProperty('--dsh-aqua-theme-glass')
+    } else {
+      const seed = baseGlass === ''
+        ? (scheme === 'dark' ? 'rgb(34 38 47)' : 'rgb(255 255 255)')
+        : baseGlass
+      const target = bright >= 0 ? 'rgb(255 255 255)' : (scheme === 'dark' ? 'rgb(4 7 13)' : 'rgb(11 18 32)')
+      const share = Math.abs(bright) * 0.45
+      style.setProperty('--dsh-aqua-theme-glass', `color-mix(in srgb, ${seed} ${100 - share}%, ${target} ${share}%)`)
+    }
     // The edge: every hairline and every drop shadow this skin draws. Both sheets
     // stated it twice — a navy on the light board, a pale blue on the dark one — so
     // a theme recoloured the fills and left the outlines blue. It follows the ink,
@@ -2680,8 +2720,16 @@ export class AquaLayer {
     for (const id of BLUR_REGION_IDS) {
       const pair = resolved[id]
       style.setProperty(`--dsh-aqua-blur-${id}`, `${pair.blur}px`)
-      style.setProperty(`--dsh-aqua-frost-${id}`, String(Math.min(pair.frost / 50, 1.4)))
+      style.setProperty(`--dsh-aqua-frost-${id}`, String(Math.min((pair.frost / 50) * this.glassBrightFactor(), 1.4)))
     }
+    style.setProperty('--dsh-aqua-global-blur', `${this.settings.blur}px`)
+    style.setProperty('--dsh-aqua-global-frost', String(Math.min(Math.min(this.settings.frost / 50, 1.4) * this.glassBrightFactor(), 1.4)))
+  }
+
+  /** The glass-brightness multiplier for the active scheme; 1 at 0. */
+  private glassBrightFactor(): number {
+    const bright = this.settings.glassBrightness[this.dark ? 'dark' : 'light']
+    return bright >= 0 ? 1 + (bright / 100) * 0.6 : 1 - (Math.abs(bright) / 100) * 0.85
   }
 
   /**
@@ -2760,6 +2808,14 @@ export class AquaLayer {
     if (this.enabled) this.applySettings()
   }
 
+  /** Set the liquid selected-capsule flag. */
+  setLiquid(value: boolean): void {
+    if (value === this.settings.liquid) return
+    this.settings.liquid = value
+    writeLiquid(value)
+    if (this.enabled) this.applySettings()
+  }
+
   /** Set a scheme's wallpaper blur radius (px). */
   setWallpaperBlur(value: number, scheme: AquaScheme = this.scheme()): void {
     this.patchWallpaperKnob(scheme, 'blur', value)
@@ -2793,16 +2849,19 @@ export class AquaLayer {
     const wallpaper = this.settings.wallpapers[this.scheme()]
     const backdrop = this.backdrop()
     const isVideo = isVideoMarker(wallpaper.image)
+    const glassBright = this.settings.glassBrightness[this.dark ? 'dark' : 'light']
     style.setProperty('--dsh-aqua-blur', `${this.settings.blur}px`)
     // Frost 0-100 → a 0-1.4 alpha multiplier (50 = 1x). Capped so max frost
     // stays translucent frosted glass instead of collapsing to a solid
     // opaque slab (the dark card would otherwise hit 100% and read as solid
-    // navy).
-    style.setProperty('--dsh-aqua-frost', String(Math.min(this.settings.frost / 50, 1.4)))
+    // navy). The glass-brightness knob multiplies this multiplier, so the
+    // rules that mix their own fill from the frost token answer the knob too.
+    style.setProperty('--dsh-aqua-frost', String(Math.min(Math.min(this.settings.frost / 50, 1.4) * this.glassBrightFactor(), 1.4)))
     this.applyBlurTuning()
     // Glass brightness: 0 = shipped look; one direction everywhere (right brightens,
-    // left dims), one signed value per scheme. CSS reads the two magnitudes.
-    const glassBright = this.settings.glassBrightness[this.dark ? 'dark' : 'light']
+    // left dims), one signed value per scheme. The rules that mix their own fill
+    // straight from `--dsh-aqua-frost` never read a lift/dim token, so the knob
+    // scales the frost multiplier itself: every fill in the skin answers one number.
     style.setProperty('--dsh-aqua-glass-dim', `${(Math.max(0, -glassBright) / 100) * 45}%`)
     style.setProperty('--dsh-aqua-glass-lift', `${(Math.max(0, glassBright) / 100) * 30}%`)
     // Popup / submenu fill strength, independent of the card frost.
@@ -2849,6 +2908,7 @@ export class AquaLayer {
     // drop-shadow filter without a second CSS variable.
     if (this.settings.fishGlow) document.documentElement.setAttribute('data-dsh-aqua-fish-glow', 'on')
     else document.documentElement.removeAttribute('data-dsh-aqua-fish-glow')
+    document.documentElement.toggleAttribute('data-dsh-aqua-liquid', this.settings.liquid)
     // The crisp-press flag is a document attribute, not a property: the sheet drops
     // the transcript's halo from it, and the attribute is what a CSS rule can read.
     // The edge bands are DOM nodes rather than CSS, so a live flip has to

@@ -75,6 +75,7 @@ export function apply(ctx: ClientContext): void {
       pressStillMs: s.pressStillMs,
       edgeFade: s.edgeFade,
       fishGlow: s.fishGlow,
+      liquid: s.liquid,
       tuning: s.tuning,
       regions: s.regions,
       blurLayers: s.blurLayers,
@@ -203,6 +204,10 @@ export function apply(ctx: ClientContext): void {
       },
       setFishGlow: (fishGlow) => {
         layer.setFishGlow(fishGlow)
+        sync()
+      },
+      setLiquid: (liquid) => {
+        layer.setLiquid(liquid)
         sync()
       },
       setWallpaperBlur: (wallpaperBlur, scheme) => {

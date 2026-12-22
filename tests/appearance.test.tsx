@@ -332,8 +332,9 @@ describe('the ambient page', () => {
   it('drops the group card the three used to share', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabAmbient'] }))
-    // One region per decoration, and no fourth region wrapping them.
-    expect(screen.getAllByRole('region')).toHaveLength(3)
+    // One region per decoration — whale, critters, mesh and the liquid capsule
+    // sample — and no wrapper card around them.
+    expect(screen.getAllByRole('region')).toHaveLength(4)
   })
 })
 

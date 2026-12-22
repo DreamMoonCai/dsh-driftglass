@@ -125,6 +125,8 @@ export const zh = {
   'aqua.crittersDesc': '水下的鱼群、气泡与浮游生物',
   'aqua.fishGlow': '小鱼轮廓光',
   'aqua.fishGlowDesc': '壁纸模式下给小鱼描一圈柔白边；滤镜持续重绘，默认关闭',
+  'aqua.liquid': '液滴胶囊选中态',
+  'aqua.liquidDesc': '选中的页签、侧边栏会话和分段控件变成通透的玻璃液滴，边缘有流动高光',
   'aqua.mesh': '网状交互',
   'aqua.meshDesc': '网站首页那张点阵，鼠标靠近会被推开',
 
@@ -502,6 +504,8 @@ export const en = {
   'aqua.crittersDesc': 'Schools, bubbles and plankton under the surface',
   'aqua.fishGlow': 'Fish rim glow',
   'aqua.fishGlowDesc': 'Draw a soft white rim around the fish over a wallpaper; a continuous filter, off by default',
+  'aqua.liquid': 'Liquid capsule selection',
+  'aqua.liquidDesc': 'The active tab, sidebar session and segmented control become a clear glass droplet with a flowing rim highlight',
   'aqua.mesh': 'Interactive grid',
   'aqua.meshDesc': "The site's dot grid; the pointer pushes it away",
 

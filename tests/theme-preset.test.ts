@@ -309,7 +309,9 @@ describe('what a theme drives', () => {
 
   it('tints the glass through one property, keeping the frost arithmetic', () => {
     expect(css).toContain('var(--dsh-aqua-theme-glass, rgb(255 255 255))')
-    expect(layer).toContain("style.setProperty('--dsh-aqua-theme-glass', glass)")
+    // The layer writes the glass property as a colour (the preset's tint, or a
+    // tint mixed with the glass-brightness knob).
+    expect(layer).toMatch(/style\.setProperty\('--dsh-aqua-theme-glass',/)
   })
 
   it('states the fluid stops outright while the channel is on', () => {

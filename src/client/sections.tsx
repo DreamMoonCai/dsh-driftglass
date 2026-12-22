@@ -9,7 +9,7 @@
 import { useRef } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { FollowButton, Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
-import { CrittersSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
+import { CrittersSample, LiquidSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
 import { drawableKind, MediaThumb } from './media-thumb.tsx'
 import { channelColour, channelOn, hueOf, rotateHue } from './theme-preset.ts'
@@ -116,47 +116,44 @@ export function MaterialPage(props: AquaPageComponentProps & { pageActions?: Aqu
   const [mapOpen, toggleMap] = useMapOpen()
 
   return (
-    <>
-      <section className={css.section} data-dsh-theme-card>
-        <div className={css.sectionTitle}>{t('aqua.materialCard')}</div>
-        <div className={css.sampleStage} style={{ backgroundImage: stage }}>
-          <div className={css.samplePane}>
-            <div className={css.sampleTitle}>{t('aqua.materialSample')}</div>
-            <div className={css.sampleBody}>{t('aqua.materialSampleText')}</div>
-          </div>
+    <section className={css.section} data-dsh-theme-card>
+      <div className={css.sectionTitle}>{t('aqua.materialCard')}</div>
+      <div className={css.sampleStage} style={{ backgroundImage: stage }}>
+        <div className={css.samplePane}>
+          <div className={css.sampleTitle}>{t('aqua.materialSample')}</div>
+          <div className={css.sampleBody}>{t('aqua.materialSampleText')}</div>
         </div>
-        <Knob label={t('aqua.blur')} value={blur} min={0} max={40} step={0.5} unit="px" onChange={setBlur} />
-        <Knob label={t('aqua.frost')} value={frost} min={0} max={100} step={1} unit="%" onChange={setFrost} />
-        <Knob
-          label={t('aqua.glassBrightness')}
-          value={glassBrightness[scheme]}
-          min={-100}
-          max={100}
-          step={1}
-          unit="%"
-          onChange={(value) => { setGlassBrightness(value, scheme) }}
-        />
-        <div className={css.sectionHint}>{t('aqua.glassBrightnessHint')}</div>
-        <Knob
-          label={t('aqua.menuOpacity')}
-          value={menuOpacity}
-          min={0}
-          max={100}
-          step={1}
-          unit="%"
-          onChange={setMenuOpacity}
-        />
-        <div className={css.sectionHint}>{t('aqua.menuOpacityHint')}</div>
-      </section>
+      </div>
+      <Knob label={t('aqua.blur')} value={blur} min={0} max={40} step={0.5} unit="px" onChange={setBlur} />
+      <Knob label={t('aqua.frost')} value={frost} min={0} max={100} step={1} unit="%" onChange={setFrost} />
+      <Knob
+        label={t('aqua.glassBrightness')}
+        value={glassBrightness[scheme]}
+        min={-100}
+        max={100}
+        step={1}
+        unit="%"
+        onChange={(value) => { setGlassBrightness(value, scheme) }}
+      />
+      <div className={css.sectionHint}>{t('aqua.glassBrightnessHint')}</div>
+      <Knob
+        label={t('aqua.menuOpacity')}
+        value={menuOpacity}
+        min={0}
+        max={100}
+        step={1}
+        unit="%"
+        onChange={setMenuOpacity}
+      />
+      <div className={css.sectionHint}>{t('aqua.menuOpacityHint')}</div>
       {pageActions !== undefined && (
-        <section className={css.section} data-dsh-theme-card>
-          <div className={css.sectionTitle}>{t('aqua.blurMapTitle')}</div>
-          <div className={css.sectionHint}>{t('aqua.blurMapHint')}</div>
+        <>
           <button
             type="button"
             className={css.footToggle}
             aria-expanded={mapOpen}
             onClick={toggleMap}
+            style={{ alignSelf: 'flex-start' }}
           >
             <MapToggleIcon open={mapOpen} />
             <span>{t('aqua.blurMapTitle')}</span>
@@ -171,25 +168,9 @@ export function MaterialPage(props: AquaPageComponentProps & { pageActions?: Aqu
               sessionLabel={t('aqua.blurLayerSession')}
             />
           )}
-          <div className={css.choices}>
-            {(['session', 'sidebar', 'rightbar'] as const).map(layer => (
-              <button
-                key={layer}
-                type="button"
-                className={css.choice}
-                onClick={() => { pageActions.openBlurLayerPane(layer) }}
-              >
-                <span className={css.choiceText}>
-                  <span className={css.choiceTitle}>
-                    {t(layer === 'session' ? 'aqua.blurLayerSession' : layer === 'sidebar' ? 'aqua.blurLayerSidebar' : 'aqua.blurLayerRightbar')}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+        </>
       )}
-    </>
+    </section>
   )
 }
 
@@ -470,10 +451,11 @@ function tuningOf(
 }
 
 export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaPageActions }) {
-  const { t, setWhale, setCritters, setMesh, pageActions, useStore } = props
+  const { t, setWhale, setCritters, setMesh, setLiquid, pageActions, useStore } = props
   const whale = useStore(s => s.whale)
   const critters = useStore(s => s.critters)
   const mesh = useStore(s => s.mesh)
+  const liquid = useStore(s => s.liquid) ?? true
   const dark = useStore(s => s.dark)
   const whaleInk = useStore(s => s.whaleInk)
   const inkLight = useStore(s => s.whaleInkLight)
@@ -535,6 +517,13 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
             onClick={pageActions.openMeshPane}
           />
         )}
+      />
+      <FeatureCard
+        title={t('aqua.liquid')}
+        desc={t('aqua.liquidDesc')}
+        on={liquid}
+        onChange={setLiquid}
+        sample={<LiquidSample dark={dark} />}
       />
     </>
   )

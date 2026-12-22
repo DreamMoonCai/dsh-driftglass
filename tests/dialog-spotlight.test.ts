@@ -95,10 +95,8 @@ describe('dialogs join the spotlight panes', () => {
     expect(element![1]).toMatch(/border:\s*1px solid rgba\(19, 45, 83, 0\.26\)/)
     const glass = /\[data-dsh-aqua\] body \[role='dialog'\]:not\(\[class\*='backdrop'\]\)::before \{([^}]*)\}/.exec(aquaCss)
     expect(glass![1]).toMatch(/--dsh-aqua-frost/)
-    // The sheet shares the rim recipe with the cards, so its highlight lives in
-    // `--dsh-aqua-rim` instead of repeating the top specular line inline.
-    expect(glass![1]).toContain('box-shadow: var(--dsh-aqua-rim)')
-    expect(aquaCss).toMatch(/--dsh-aqua-rim:\s*inset 0 0 0 1px rgba\(255, 255, 255, 0\.62\)/)
+    // The sheet carries the same inset top specular line the cards use.
+    expect(glass![1]).toContain('box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5)')
     const dark = /\[data-dsh-aqua\] body\[data-ds-dark-theme\] \[role='dialog'\]:not\(\[class\*='backdrop'\]\)::before \{([^}]*)\}/.exec(aquaCss)
     expect(dark![1]).toMatch(/--dsh-aqua-frost/)
     expect(aquaCss).toMatch(/\[data-dsh-aqua\] body\[data-ds-dark-theme\] \[role='dialog'\]:not\(\[class\*='backdrop'\]\) \{\s*border-color: rgba\(148, 180, 220, 0\.32\)/)

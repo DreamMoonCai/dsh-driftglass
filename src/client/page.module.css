@@ -590,6 +590,13 @@
     0 1px 3px rgba(19, 45, 83, 0.12);
   -webkit-backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.45)) saturate(1.25);
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.45)) saturate(1.25);
+  opacity: 0;
+}
+
+/* The liquid capsule switch: when on, the droplet and its flowing rim take
+   over from the flat accent fill; when off, the tab keeps the flat fill. */
+:global(html[data-dsh-aqua-liquid]) .tabActive::before {
+  opacity: 1;
 }
 
 /* A highlight that runs the capsule's rim: two soft arcs drift in opposite
@@ -609,6 +616,11 @@
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
+  opacity: 0;
+}
+
+:global(html[data-dsh-aqua-liquid]) .tabActive::after {
+  opacity: 1;
   animation: dsh-aqua-tab-edge-flow 3s linear infinite;
 }
 
@@ -657,6 +669,14 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 1px 4px rgba(2, 6, 14, 0.4);
+}
+
+/* With the liquid capsule on, the droplet paints the surface; the flat fill and
+   its cast drop away so the two recipes never stack. */
+:global(html[data-dsh-aqua-liquid]) .tabActive,
+:global(html[data-dsh-aqua-liquid]) :global(body[data-ds-dark-theme]) .tabActive {
+  background: transparent;
+  box-shadow: none;
 }
 
 /* ---------- Section cards ---------- */
@@ -3644,4 +3664,111 @@
   :global(body[data-ds-dark-theme]) .libTile {
     border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 20%, transparent);
   }
+}
+
+/* ---------- Liquid capsule sample ----------
+
+   The ambient page's own live preview of the selected capsule: three pills in a
+   short tab row, the middle one selected, so the droplet and its flowing rim
+   read the same as the material page's tab strip. The body paints on the
+   pseudo-element so the label sits above it; the rim is a masked gradient that
+   slides along the border. */
+
+.liquidStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.liquidTrack {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(26% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.8));
+}
+
+.liquidPill {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.liquidPillOn {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+.liquidPillOn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.55), transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 62%, transparent), color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 28%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 4px 14px -4px rgba(19, 45, 83, 0.28),
+    0 1px 3px rgba(19, 45, 83, 0.12);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.45)) saturate(1.25);
+}
+
+.liquidPillOn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  box-sizing: border-box;
+  background: linear-gradient(112deg, transparent 18%, rgba(126, 190, 255, 0.9) 44%, #ffffff 52%, rgba(126, 190, 255, 0.9) 60%, transparent 82%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: dsh-aqua-tab-edge-flow 3s linear infinite;
+}
+
+:global(body[data-ds-dark-theme]) .liquidTrack {
+  border-color: rgba(148, 180, 220, 0.2);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(22 33 48)) calc(40% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:global(body[data-ds-dark-theme]) .liquidPillOn::before {
+  background:
+    radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.22), transparent 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 4px 14px -4px rgba(0, 0, 0, 0.6);
+}
+
+:global(body[data-ds-dark-theme]) .liquidPillOn::after {
+  background: linear-gradient(112deg, transparent 18%, rgba(128, 186, 255, 0.7) 44%, rgba(235, 246, 255, 0.95) 52%, rgba(128, 186, 255, 0.7) 60%, transparent 82%);
+  background-size: 260% 100%;
 }

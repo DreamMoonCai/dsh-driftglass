@@ -295,6 +295,39 @@ export function SpotlightSample({ tuning }: { tuning?: SampleTuning }) {
  * far edge lifts while the near edge sinks.
  * @returns the sample frame.
  */
+/** Props of the liquid capsule sample: the resolved scheme drives the tone. */
+export interface LiquidSampleProps {
+  dark: boolean
+}
+
+/**
+ * The liquid selected capsule, live.
+ *
+ * Three pills in a short tab row, the middle one selected, so the droplet, its
+ * flowing rim and the clear glass body read exactly as they do on the material
+ * page's own tab strip. The styles key off the same `data-dsh-aqua-liquid`
+ * primitives the real surfaces use, so the sample follows the switch.
+ * @param props - the resolved scheme.
+ * @returns the sample frame.
+ */
+export function LiquidSample({ dark }: LiquidSampleProps) {
+  const items = ['材质', '背景', '环境']
+  return (
+    <div className={css.liquidStage} data-dark={dark ? '' : undefined}>
+      <div className={css.liquidTrack} role="presentation">
+        {items.map((label, index) => (
+          <span
+            key={label}
+            className={index === 1 ? `${css.liquidPill} ${css.liquidPillOn}` : css.liquidPill}
+          >
+            {label}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function PressSample({ tuning }: { tuning?: SampleTuning }) {
   const values = tuning ?? { scale: 1, density: 1, colour: null }
   // The keyframes read `--press-angle`, the tip in degrees, and the strength is

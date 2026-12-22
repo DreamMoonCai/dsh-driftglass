@@ -77,6 +77,8 @@ export interface AquaPageInjected {
   setEdgeFade: (value: boolean) => void
   /** Set the fish rim-glow flag (off keeps the drop-shadow filter off). */
   setFishGlow: (value: boolean) => void
+  /** Set the liquid selected-capsule flag. */
+  setLiquid: (value: boolean) => void
   /** Set a scheme's wallpaper blur radius, px. */
   setWallpaperBlur: (value: number, scheme?: AquaScheme) => void
   /** Set a scheme's wallpaper frost veil, 0-100. */

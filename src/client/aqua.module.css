@@ -86,17 +86,6 @@
      them, so they are denser than the card fill they frost over. */
   --dsh-aqua-glass-sticky-light: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(88% * var(--dsh-aqua-frost, 1) + var(--dsh-aqua-glass-lift, 0%)), transparent);
   --dsh-aqua-glass-sticky-dark: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(88% * var(--dsh-aqua-frost, 1) + var(--dsh-aqua-glass-lift, 0%)), transparent);
-  /* The rim every glass pane shares: an inset hairline that catches light on
-     the top-left edge, throws a cool refraction spill down the sides and keeps
-     a faint shade on the bottom-right. One recipe so the cards stay in lock
-     step with the scheme; a pane that also needs a drop shadow just prefixes
-     its own list. Dark values are overridden on `body[data-ds-dark-theme]`. */
-  --dsh-aqua-rim:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.62),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.32),
-    inset -1px -1px 0 rgba(19, 45, 83, 0.1),
-    inset 0 2px 6px -3px rgba(255, 255, 255, 0.5),
-    inset 0 -2px 6px -3px rgba(19, 45, 83, 0.16);
 }
 
 /* ---------- The menu surface family. Declared on `body`, NOT on `<html>`.
@@ -135,12 +124,6 @@
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] {
-  --dsh-aqua-rim:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
-    inset -1px -1px 0 rgba(0, 8, 18, 0.38),
-    inset 0 2px 6px -3px rgba(150, 196, 255, 0.26),
-    inset 0 -2px 6px -3px rgba(0, 6, 14, 0.42);
   --dsw-elevation-prominent: 0 16px 44px rgba(2, 6, 14, 0.55);
   --dsw-elevation-panel: 0 8px 28px rgba(2, 6, 14, 0.45);
   --dsw-menu-surface-fill: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
@@ -322,7 +305,7 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--dsh-aqua-glass-card-light);
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
   transition: opacity var(--ds-transition-duration-slow, 0.3s) var(--ds-ease-in-out, cubic-bezier(0.4, 0, 0.2, 1));
 }
@@ -334,7 +317,7 @@
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-details]::before {
   background: var(--dsh-aqua-glass-card-dark);
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 /* ---------- The workbench panel in fullscreen.
@@ -1713,7 +1696,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   z-index: -1;
   border-radius: inherit;
   background: var(--dsh-aqua-glass-card-light);
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
 
@@ -1724,7 +1707,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] body[data-ds-dark-theme] [data-dsh-inputbar]:has([data-dsh-stats])::before {
   background: var(--dsh-aqua-glass-card-dark);
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 [data-dsh-float] [data-dsh-inputbar]:has([data-dsh-stats]) [data-composer-card]::before {
@@ -1799,7 +1782,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   border-radius: 20px;
   background: var(--dsh-aqua-glass-card-light);
   box-shadow:
-    var(--dsh-aqua-rim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 10px 34px rgba(19, 45, 83, 0.16);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
@@ -1813,7 +1796,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   border-bottom: none;
   background: var(--dsh-aqua-glass-card-dark);
   box-shadow:
-    var(--dsh-aqua-rim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 8px 30px rgba(2, 6, 14, 0.32);
 }
 
@@ -1900,7 +1883,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   z-index: -1;
   border-radius: inherit;
   background: var(--dsh-aqua-glass-card-light);
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
   transition: opacity var(--ds-transition-duration-slow, 0.3s) var(--ds-ease-in-out, cubic-bezier(0.4, 0, 0.2, 1));
 }
@@ -1912,7 +1895,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 [data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol']::before {
   background: var(--dsh-aqua-glass-card-dark);
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px)) saturate(1.08) brightness(1.22);
 }
 
@@ -3408,7 +3391,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
      a plate covers content and needs to be denser than a card beside it. */
   background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(36% * var(--dsh-aqua-frost, 1)), transparent);
   backdrop-filter: blur(var(--dsh-aqua-blur-settings, var(--dsh-aqua-blur, 14px)));
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop'])::before {
@@ -3417,7 +3400,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
      into the tint before the alpha, so the sheet sits a visible step above the
      board behind it and still lets the hue through. */
   background: color-mix(in srgb, color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) 84%, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
-  box-shadow: var(--dsh-aqua-rim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] [role='dialog']:not([class*='backdrop']) {
@@ -4522,7 +4505,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    the primitive's own marker — it puts `data-menu-material="translucent"` on the
    surface element itself — so lists that paint themselves are untouched. */
 [data-dsh-float] [role='menu']:not([data-menu-material]) {
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
 
@@ -4548,14 +4531,14 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-float] [role='dialog'][style*='position-anchor']:not([class*='backdrop']),
 [data-dsh-float] [role='dialog'][style*='positionAnchor']:not([class*='backdrop']),
 [data-dsh-float] [role='listbox']:not([data-menu-material] *):not([class*='backdrop']) {
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(62% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
   backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
 }
 
 [data-dsh-float] body[data-ds-dark-theme] [role='dialog'][style*='position-anchor']:not([class*='backdrop']),
 [data-dsh-float] body[data-ds-dark-theme] [role='dialog'][style*='positionAnchor']:not([class*='backdrop']),
 [data-dsh-float] body[data-ds-dark-theme] [role='listbox']:not([data-menu-material] *):not([class*='backdrop']) {
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
 }
 
 /* ---------- Checkboxes.
@@ -5156,7 +5139,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    that `fixed` against the sheet instead of the viewport, so it rendered off the
    window edge. ---------- */
 [data-dsh-float] body[data-ds-dark-theme] [role='menu'] {
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(68% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
 }
 
 /* ---------- Native `<select>`: the popup is an OS-drawn menu, so no CSS rule
@@ -6569,5 +6552,119 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 [data-dsh-aqua] body[data-ds-dark-theme] {
   --dsw-alias-trajectory-accent: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
   --dsw-focus-ring-color: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
+}
+
+/* ---------- Liquid capsule: the selected surface as a clear glass droplet ----------
+
+   Gated on `html[data-dsh-aqua-liquid]`, which the layer toggles from the
+   液滴胶囊选中态 switch. The capsule body paints on `::before` and the flowing
+   rim on `::after`, so the label (and any child icon) stays above the droplet.
+   Covers the host sidebar's selected row (`aria-selected` / `aria-current`) and
+   the segmented control's sliding indicator. ---------- */
+html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page']) {
+  position: relative;
+  z-index: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.55), transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 62%, transparent), color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 28%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 4px 14px -4px rgba(19, 45, 83, 0.28),
+    0 1px 3px rgba(19, 45, 83, 0.12);
+  -webkit-backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.45)) saturate(1.25);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.45)) saturate(1.25);
+}
+
+html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  box-sizing: border-box;
+  background: linear-gradient(112deg, transparent 18%, rgba(126, 190, 255, 0.9) 44%, #ffffff 52%, rgba(126, 190, 255, 0.9) 60%, transparent 82%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: dsh-aqua-liquid-edge-flow 3s linear infinite;
+}
+
+html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
+  background:
+    radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.22), transparent 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 4px 14px -4px rgba(0, 0, 0, 0.6);
+}
+
+html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::after {
+  background: linear-gradient(112deg, transparent 18%, rgba(128, 186, 255, 0.7) 44%, rgba(235, 246, 255, 0.95) 52%, rgba(128, 186, 255, 0.7) 60%, transparent 82%);
+  background-size: 260% 100%;
+}
+
+@keyframes dsh-aqua-liquid-edge-flow {
+  from { background-position: 140% 0; }
+  to { background-position: -40% 0; }
+}
+
+/* The segmented control's sliding indicator, the third surface the capsule
+   covers: give it the same droplet body while the switch is on. */
+html[data-dsh-aqua-liquid] [data-dsh-float] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
+  position: relative;
+  border-radius: 10px;
+  background: transparent;
+}
+
+html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
+  background: transparent;
+}
+
+html[data-dsh-aqua-liquid] [data-dsh-float] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.55), transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 62%, transparent), color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) 28%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 4px 14px -4px rgba(19, 45, 83, 0.28),
+    0 1px 3px rgba(19, 45, 83, 0.12);
+}
+
+html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true']::before {
+  background:
+    radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.22), transparent 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 4px 14px -4px rgba(0, 0, 0, 0.6);
 }
 

@@ -134,6 +134,34 @@ describe('settings shared by windows', () => {
     expect(sync).toHaveBeenCalledOnce()
   })
 
+  it('scales the frost token with the glass-brightness knob', () => {
+    const layer = createLayer('')
+    const base = Number(document.documentElement.style.getPropertyValue('--dsh-aqua-frost'))
+    expect(base).toBeCloseTo(7 / 50, 3)
+    layer.setGlassBrightness(100, 'dark')
+    const bright = Number(document.documentElement.style.getPropertyValue('--dsh-aqua-frost'))
+    expect(bright).toBeGreaterThan(base)
+    layer.setGlassBrightness(-100, 'dark')
+    const dim = Number(document.documentElement.style.getPropertyValue('--dsh-aqua-frost'))
+    expect(dim).toBeLessThan(base)
+  })
+
+  it('writes the submenu opacity token from the knob', () => {
+    const layer = createLayer('')
+    expect(document.documentElement.style.getPropertyValue('--dsh-aqua-menu-opacity')).toBe('60')
+    layer.setMenuOpacity(30)
+    expect(document.documentElement.style.getPropertyValue('--dsh-aqua-menu-opacity')).toBe('30')
+  })
+
+  it('toggles the liquid capsule attribute with its switch', () => {
+    const layer = createLayer('')
+    expect(document.documentElement.hasAttribute('data-dsh-aqua-liquid')).toBe(true)
+    layer.setLiquid(false)
+    expect(document.documentElement.hasAttribute('data-dsh-aqua-liquid')).toBe(false)
+    layer.setLiquid(true)
+    expect(document.documentElement.hasAttribute('data-dsh-aqua-liquid')).toBe(true)
+  })
+
   it('mounts the mesh when another window enables it', () => {
     createLayer('')
     localStorage.setItem('dsh.ui-aqua.mesh', 'true')

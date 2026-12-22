@@ -80,6 +80,8 @@ export interface AquaRowState {
   edgeFade: boolean
   /** Soft white rim around the fish on a wallpaper; off keeps the filter off. */
   fishGlow: boolean
+  /** Liquid glass selected capsule (tabs, sidebar rows, segmented control). */
+  liquid: boolean
   /** Per-effect colour / size / density, one set per scheme. */
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
@@ -130,6 +132,7 @@ export interface AquaSettingsPayload {
   pressStillMs: number
   edgeFade: boolean
   fishGlow: boolean
+  liquid: boolean
   tuning: Record<EffectId, EffectTuning>
   /** Per-region hover press. */
   regions: Record<PressRegion, RegionTuning>
@@ -187,6 +190,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       press: true,
           edgeFade: true,
       fishGlow: false,
+      liquid: true,
       fonts: { text: 'theme', code: 'theme', terminal: 'theme' },
       fontSizes: { text: 14, code: 11, terminal: 13 },
       text: TEXT_DEFAULTS,
@@ -258,6 +262,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         d.pressStillMs = next.pressStillMs
               d.edgeFade = next.edgeFade
         d.fishGlow = next.fishGlow
+        d.liquid = next.liquid
         // Without this line the effect still CHANGED — the layer writes the CSS
         // properties itself — but the page never saw the new value, so the pane
         // buttons stopped responding and the colour row froze.
