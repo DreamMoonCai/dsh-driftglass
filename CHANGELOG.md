@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.1
+
+- npm 发布改用 GitHub Actions OIDC 可信发布（Trusted Publisher），不再依赖会卡在 2FA 的 NPM_TOKEN。
+- 发布附件补上打包好的 `dsh-driftglass.tgz`，GitHub Release 里的包与标签中的 README 保持一致。
+- README 补充官方插件页「版本」区块只对 npm 来源显示的说明。
+
 ## v1.9.0
 
 自上一版（v1.8.0）以来的改动。
