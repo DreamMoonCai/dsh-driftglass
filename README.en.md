@@ -164,7 +164,7 @@ github:DreamMoonCai/dsh-driftglass#main
 4. Restart DSH.
 5. Open **Settings → General → Appearance**, find **Glass theme**, and turn it on.
 
-The package is named `dsh-driftglass`. It is not published to npm; install it from the GitHub source above. The source tracks `main`, so the current build installs. For a frozen build, replace it with a tag or commit SHA. Existing theme settings keep their storage keys, so an earlier setup keeps its look.
+The package is named `dsh-driftglass`. The plugin page's **Versions** section only appears for plugins installed from the npm registry: once published, install it by entering `dsh-driftglass` in **Plugin management → Add plugin** and the page shows the version list and **Update** button; a copy installed from GitHub (`github:DreamMoonCai/dsh-driftglass#main`) shows no Versions section. The GitHub source tracks `main`, so the current build installs. Existing theme settings keep their storage keys, so an earlier setup keeps its look.
 
 ### From the CLI
 
@@ -192,7 +192,7 @@ Or download `dsh-driftglass.tgz` alone, `pnpm add` it in the profile directory, 
 
 ### Updating and uninstalling
 
-Reinstall the same source and restart DSH to update. Keep `#main` to follow the branch, or pin a tag or commit SHA when you want a frozen build. To uninstall, turn the theme off first, then remove the plugin from **Plugin management**; the injected layer and its CSS go with it.
+A plugin installed from npm shows newer versions and an **Update** button on its page; update and restart DSH. For a GitHub install, reinstall the same source and restart DSH; keep `#main` to follow the branch, or pin a tag or commit SHA for a frozen build. To uninstall, turn the theme off first, then remove the plugin from **Plugin management**; the injected layer and its CSS go with it.
 
 ## Use
 

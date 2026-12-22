@@ -163,7 +163,7 @@ github:DreamMoonCai/dsh-driftglass#main
 4. 重启 DSH。
 5. 打开 **设置 → 通用 → 外观**，找到**玻璃主题**并开启。
 
-包名是 `dsh-driftglass`。它没有发布到 npm，请用上面的 GitHub 来源安装。来源跟踪 `main`，会安装当前构建；需要冻结版本时，换成 tag 或 commit SHA。主题设置沿用原来的存储键，旧配置的观感会保留。
+包名是 `dsh-driftglass`。官方插件页的「版本」区块只对 npm 来源安装的插件显示：发布到 npm 后在**插件管理 → 添加插件**里填 `dsh-driftglass` 安装，页面就会出现版本列表和**更新**按钮；用 GitHub 来源（`github:DreamMoonCai/dsh-driftglass#main`）安装的副本不显示版本区块。GitHub 来源跟踪 `main`，会装当前构建。主题设置沿用原来的存储键，旧配置的观感会保留。
 
 ### 从命令行安装
 
@@ -190,7 +190,7 @@ powershell -ExecutionPolicy Bypass -Command "Invoke-WebRequest 'https://github.c
 
 ### 更新与卸载
 
-重装同一来源并重启 DSH 即可更新。保留 `#main` 就跟随分支；需要冻结版本时固定 tag 或 commit SHA。卸载时先关掉主题，再从**插件管理**移除插件；注入的图层和 CSS 会一起消失。
+用 npm 来源安装的插件会在插件页显示新版本和**更新**按钮，点更新后重启 DSH 即可。GitHub 来源则重装同一来源并重启 DSH，保留 `#main` 就跟随分支，或固定 tag / commit SHA 冻结版本。卸载时先关掉主题，再从**插件管理**移除插件；注入的图层和 CSS 会一起消失。
 
 ## 使用
 
