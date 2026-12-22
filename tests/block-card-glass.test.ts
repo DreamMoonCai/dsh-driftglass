@@ -129,3 +129,22 @@ describe('the block cards a tool call prints', () => {
     }
   })
 })
+
+describe('the web result cards (web_fetch / web_search)', () => {
+  it('puts the WebBlock primitive on the block-card glass', () => {
+    // WebBlock draws `.block` with `--dsw-alias-markdown-code-block` and marks
+    // its root `data-web="fetch"` / `data-web="search"`; both kinds share one rule.
+    const rules = all.filter(rule => rule.selector.includes('[data-web]'))
+    const light = rules.filter(rule => !rule.selector.includes('[data-ds-dark-theme]'))
+    const dark = rules.filter(rule => rule.selector.includes('[data-ds-dark-theme]'))
+    expect(light.length).toBeGreaterThan(0)
+    expect(dark.length).toBeGreaterThan(0)
+    const bodies = light.map(rule => rule.body).join(' ')
+    expect(bodies).toMatch(/--dsw-alias-markdown-code-block:\s*transparent/)
+    expect(bodies).toMatch(/background:\s*color-mix\(/)
+    expect(bodies).toMatch(/backdrop-filter:\s*blur\(/)
+    expect(bodies).toMatch(/border:\s*1px solid/)
+    expect(dark.map(rule => rule.body).join(' ')).toMatch(/rgb\(226 236 250\)/)
+    for (const rule of rules) expect(rule.selector).toContain('[data-dsh-float]')
+  })
+})

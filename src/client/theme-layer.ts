@@ -212,10 +212,13 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
 
   // Backgrounds.
   '--dsw-alias-bg-base': { light: '#F4F8FD', dark: '#0C121B' },
-  '--dsw-alias-bg-layer-1': { light: '#FFFFFF', dark: '#111A27' },
-  '--dsw-alias-bg-layer-2': { light: '#ECF2FA', dark: '#162130' },
-  '--dsw-alias-bg-layer-3': { light: '#E2EBF7', dark: '#1C2A3D' },
-  '--dsw-alias-bg-overlay': { light: '#DCE7F4', dark: '#22334A' },
+  '--dsw-alias-bg-layer-1': { light: 'rgba(255, 255, 255, 0.52)', dark: 'rgba(226, 236, 250, 0.13)' },
+  '--dsw-alias-bg-layer-2': { light: 'rgba(255, 255, 255, 0.38)', dark: 'rgba(226, 236, 250, 0.09)' },
+  '--dsw-alias-bg-layer-3': { light: 'rgba(255, 255, 255, 0.26)', dark: 'rgba(226, 236, 250, 0.06)' },
+  '--dsw-alias-bg-overlay': { light: 'rgba(255, 255, 255, 0.42)', dark: 'rgba(226, 236, 250, 0.1)' },
+  '--dsw-alias-card-fill': { light: 'rgba(255, 255, 255, 0.34)', dark: 'rgba(226, 236, 250, 0.09)' },
+  '--dsw-alias-card-fill-hover': { light: 'rgba(255, 255, 255, 0.48)', dark: 'rgba(226, 236, 250, 0.14)' },
+  '--dsw-alias-bg-document-preview': { light: 'rgba(255, 255, 255, 0.3)', dark: 'rgba(226, 236, 250, 0.07)' },
   // The module-platform surface is the host's second-level glass: every
   // secondary panel, track and tile inside a card is painted with it — the forge
   // change-request rows, the plugin manager's cards, the shortcuts reference, the
@@ -223,7 +226,7 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
   // every one of those landed as a white slab on the glass. Translucent instead,
   // one step denser than a card so a nested surface still reads as raised.
   '--dsw-alias-bg-module-platform': { light: 'rgba(255, 255, 255, 0.34)', dark: 'rgba(226, 236, 250, 0.1)' },
-  '--dsw-alias-bg-multi-select': { light: '#FFFFFF', dark: '#162130' },
+  '--dsw-alias-bg-multi-select': { light: 'rgba(255, 255, 255, 0.46)', dark: 'rgba(226, 236, 250, 0.1)' },
   '--dsw-alias-bg-skeleton': { light: 'rgba(19, 45, 83, 0.08)', dark: 'rgba(148, 180, 220, 0.12)' },
   '--dsw-alias-bg-mask-1': { light: 'rgba(19, 37, 62, 0.3)', dark: 'rgba(4, 8, 14, 0.55)' },
   '--dsw-alias-bg-mask-2': { light: 'rgba(19, 37, 62, 0.12)', dark: 'rgba(4, 8, 14, 0.25)' },
@@ -268,11 +271,11 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
   '--dsw-alias-button-primary-dimmed': { light: '#DCE9FB', dark: '#162130' },
   '--dsw-alias-button-info-fill': { light: '#3F76D8', dark: '#6E9BE8' },
   '--dsw-alias-button-info-hover': { light: '#5C8DE0', dark: '#7FA8EF' },
-  '--dsw-alias-button-elevated-fill': { light: '#FFFFFF', dark: '#162130' },
-  '--dsw-alias-button-floating-fill': { light: '#FFFFFF', dark: '#162130' },
+  '--dsw-alias-button-elevated-fill': { light: 'rgba(255, 255, 255, 0.52)', dark: 'rgba(226, 236, 250, 0.13)' },
+  '--dsw-alias-button-floating-fill': { light: 'rgba(255, 255, 255, 0.56)', dark: 'rgba(226, 236, 250, 0.14)' },
   '--dsw-alias-button-floating-hover': { light: 'rgba(255, 255, 255, 0.5)', dark: 'rgba(226, 236, 250, 0.12)' },
   '--dsw-alias-button-contrast-fill': { light: '#26364D', dark: '#EAF2FC' },
-  '--dsw-alias-button-ghost-active-fill': { light: '#DCE7F4', dark: '#1C2A3D' },
+  '--dsw-alias-button-ghost-active-fill': { light: 'rgba(255, 255, 255, 0.58)', dark: 'rgba(226, 236, 250, 0.16)' },
   '--dsw-alias-button-ghost-active-hover': { light: 'rgba(255, 255, 255, 0.5)', dark: 'rgba(226, 236, 250, 0.12)' },
   '--dsw-alias-button-ghost-active-border': { light: '#8FA3BC', dark: '#6B829F' },
 
@@ -300,14 +303,14 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
   '--dsw-alias-interactive-bg-hover-solid': { light: 'rgba(255, 255, 255, 0.62)', dark: 'rgba(226, 236, 250, 0.14)' },
 
   // Markdown / code surfaces.
-  '--dsw-alias-markdown-code-block': { light: '#F0F5FB', dark: '#0D141F' },
-  '--dsw-alias-markdown-code-block-banner': { light: '#F5F8FD', dark: '#121B29' },
-  '--dsw-alias-markdown-inline-code': { light: '#E4EDF8', dark: '#172334' },
-  '--dsw-alias-markdown-citation': { light: '#EAF1F9', dark: '#1A2534' },
-  '--dsw-alias-markdown-tag': { light: '#E4EDF8', dark: '#162130' },
-  '--dsw-alias-markdown-placeholder': { light: '#EAF1F9', dark: '#131D2B' },
-  '--dsw-alias-markdown-code-segment-selected': { light: '#FFFFFF', dark: '#1C2A3D' },
-  '--dsw-alias-markdown-code-segment-unselected': { light: '#F0F5FB', dark: '#0F1723' },
+  '--dsw-alias-markdown-code-block': { light: 'rgba(255, 255, 255, 0.3)', dark: 'rgba(226, 236, 250, 0.07)' },
+  '--dsw-alias-markdown-code-block-banner': { light: 'rgba(255, 255, 255, 0.4)', dark: 'rgba(226, 236, 250, 0.1)' },
+  '--dsw-alias-markdown-inline-code': { light: 'rgba(19, 45, 83, 0.08)', dark: 'rgba(226, 236, 250, 0.12)' },
+  '--dsw-alias-markdown-citation': { light: 'rgba(19, 45, 83, 0.07)', dark: 'rgba(226, 236, 250, 0.1)' },
+  '--dsw-alias-markdown-tag': { light: 'rgba(19, 45, 83, 0.08)', dark: 'rgba(226, 236, 250, 0.1)' },
+  '--dsw-alias-markdown-placeholder': { light: 'rgba(19, 45, 83, 0.07)', dark: 'rgba(226, 236, 250, 0.08)' },
+  '--dsw-alias-markdown-code-segment-selected': { light: 'rgba(255, 255, 255, 0.46)', dark: 'rgba(226, 236, 250, 0.14)' },
+  '--dsw-alias-markdown-code-segment-unselected': { light: 'rgba(255, 255, 255, 0.2)', dark: 'rgba(226, 236, 250, 0.05)' },
 
   // The forge change-request rows declare their own surface variable on top of
   // the module-platform fill; both are cleared or softened in the stylesheet so a
@@ -336,17 +339,20 @@ export const AQUA_TOKEN_OVERRIDES: ThemeTokenOverrides = {
   // its background while its text uses --dsw-alias-button-info-fill, so a blue
   // value here would swallow the label (background === color).
   '--dsw-specific-sidebar-nav-item-active-accent': { light: '#DCE9FB', dark: '#1D2C44' },
-  '--dsw-specific-input-major': { light: '#FFFFFF', dark: '#101927' },
-  '--dsw-specific-login-input': { light: '#F0F5FB', dark: '#0D141F' },
+  '--dsw-specific-input-major': { light: 'rgba(255, 255, 255, 0.46)', dark: 'rgba(226, 236, 250, 0.1)' },
+  '--dsw-specific-login-input': { light: 'rgba(255, 255, 255, 0.36)', dark: 'rgba(226, 236, 250, 0.08)' },
+  // The upload progress track: the host paints it black at 8% on both boards,
+  // which vanishes on the dark glass and reads as a dark bar on the light one.
+  '--dsw-specific-file-upload-track': { light: 'rgba(19, 45, 83, 0.14)', dark: 'rgba(226, 236, 250, 0.18)' },
   // The menu surface: popovers, the queue dock, the todo panel, the goal bar, the
   // Cordis panel and the forge step cards all paint it, usually behind their own
   // `--dsw-menu-backdrop-filter`. A flat value made each of those an opaque plate
   // on the glass; translucent lets the blur they already declare do its work.
   '--dsw-specific-menu': { light: 'rgba(234, 241, 249, 0.55)', dark: 'rgba(22, 33, 48, 0.6)' },
-  '--dsw-specific-selector': { light: '#EAF1F9', dark: '#1C2A3D' },
-  '--dsw-specific-bubble': { light: '#F0F5FC', dark: '#121C2A' },
-  '--dsw-specific-bubble-highlight': { light: '#DCE9FB', dark: '#1A283A' },
-  '--dsw-specific-tip': { light: '#EAF1F9', dark: '#131D2B' },
+  '--dsw-specific-selector': { light: 'rgba(19, 45, 83, 0.07)', dark: 'rgba(226, 236, 250, 0.1)' },
+  '--dsw-specific-bubble': { light: 'rgba(255, 255, 255, 0.42)', dark: 'rgba(226, 236, 250, 0.1)' },
+  '--dsw-specific-bubble-highlight': { light: 'rgba(255, 255, 255, 0.52)', dark: 'rgba(226, 236, 250, 0.14)' },
+  '--dsw-specific-tip': { light: 'rgba(19, 45, 83, 0.07)', dark: 'rgba(226, 236, 250, 0.1)' },
   '--dsw-alias-toast-bg': { light: '#1B3256', dark: '#1C2A3D' },
   '--dsw-alias-tooltip-bg': { light: '#13243E', dark: '#162130' },
 

@@ -103,7 +103,9 @@ describe('the two variables a third-party pane reaches for', () => {
         rule.selector.includes('[data-inspector-panel]') ||
         // The trajectory and statistics boards mount on data-conversation-composer-overlay;
         // that seam-stamped hook scopes their cleared canvas and surface family.
-        rule.selector.includes('[data-dsh-trajectory]')
+        rule.selector.includes('[data-dsh-trajectory]') ||
+        // The hover card's image preview paints its frame with the canvas token.
+        rule.selector.includes("[style*='--dsh-hover-preview-fade']")
       if (scoped) continue
       expect(rule.body).not.toMatch(/--dsw-alias-bg-base:\s*transparent/)
     }

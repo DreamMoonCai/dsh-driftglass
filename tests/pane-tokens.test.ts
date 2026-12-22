@@ -136,7 +136,9 @@ describe('a third-party pane inside the workbench card', () => {
         selector.includes('[data-inspector-panel]') ||
         // The trajectory and statistics boards mount on data-conversation-composer-overlay;
         // the same seam-stamped hook scopes their cleared canvas and surface family.
-        selector.includes('[data-dsh-trajectory]')
+        selector.includes('[data-dsh-trajectory]') ||
+        // The hover card's image preview paints its frame with the canvas token.
+        selector.includes("[style*='--dsh-hover-preview-fade']")
       expect(scoped, `unscoped canvas clear: ${selector}`).toBe(true)
       expect(selector).toContain('[data-dsh-float]')
       expect(selector).not.toContain('[data-dsh-compat]')

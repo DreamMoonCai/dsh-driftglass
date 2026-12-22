@@ -26,6 +26,7 @@ import {
   startNativeContextMenu,
   titlebarMenuButton,
   titlebarMenuLabels,
+  trackLexicalHistory,
   CONTEXT_MENU_LABEL_ATTR,
   CONTEXT_MENU_SHORTCUT_ATTR,
   TITLEBAR_MENU_LABELS,
@@ -336,3 +337,62 @@ describe('the Windows caption Edit menu', () => {
   })
 })
 
+describe('a Lexical editor announces its own history stacks', () => {
+  /** A stand-in for a Lexical editor: the same dispatchCommand shape, and the
+   *  two command objects its history dispatches when a stack changes. */
+  function lexicalRoot() {
+    const CAN_UNDO = { type: 'CAN_UNDO_COMMAND' }
+    const CAN_REDO = { type: 'CAN_REDO_COMMAND' }
+    const root = document.createElement('div')
+    root.setAttribute('contenteditable', 'true')
+    root.setAttribute('data-lexical-editor', 'true')
+    const dispatched: unknown[] = []
+    const editor = {
+      dispatchCommand(command: unknown, ...args: unknown[]) {
+        dispatched.push([command, ...args])
+        return true
+      },
+    }
+    ;(root as unknown as { __lexicalEditor: unknown }).__lexicalEditor = editor
+    document.body.appendChild(root)
+    return { root, editor, CAN_UNDO, CAN_REDO, dispatched }
+  }
+
+  it('keeps the greyed state instead of asking Blink, which knows nothing of Lexical stacks', () => {
+    const { root, editor, CAN_REDO, dispatched } = lexicalRoot()
+    ;(document as unknown as { queryCommandEnabled: unknown }).queryCommandEnabled = () => false
+    const state = trackLexicalHistory(root)!
+    expect(state).toEqual({ canUndo: false, canRedo: false })
+    // The editor typing / undoing: its history reports through dispatchCommand.
+    editor.dispatchCommand(CAN_REDO, true)
+    expect(dispatched).toEqual([[CAN_REDO, true]])
+    expect(contextEditFlags(root, true, '').canRedo).toBe(true)
+    editor.dispatchCommand(CAN_REDO, false)
+    expect(contextEditFlags(root, true, '').canRedo).toBe(false)
+  })
+
+  it('answers the menu rows from the tracked stacks', () => {
+    const { root, editor, CAN_REDO } = lexicalRoot()
+    ;(document as unknown as { queryCommandEnabled: unknown }).queryCommandEnabled = () => false
+    dispose = startNativeContextMenu()
+    fireContextMenu(root)
+    const redo = () => document.querySelector(`[${CONTEXT_MENU_ITEM_ATTR}="redo"]`) as HTMLButtonElement
+    expect(redo().disabled).toBe(true)
+    editor.dispatchCommand(CAN_REDO, true)
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    fireContextMenu(root)
+    expect(redo().disabled).toBe(false)
+  })
+
+  it('does not touch an editor twice, and leaves non-Lexical roots on Blink', () => {
+    const { root, editor } = lexicalRoot()
+    const first = trackLexicalHistory(root)
+    const second = trackLexicalHistory(root)
+    expect(first).toBe(second)
+    const plain = document.createElement('div')
+    plain.setAttribute('contenteditable', 'true')
+    document.body.appendChild(plain)
+    expect(trackLexicalHistory(plain)).toBeNull()
+    expect(editor.dispatchCommand({ type: 'UNAFFECTED' }, 1)).toBe(true)
+  })
+})

@@ -163,6 +163,51 @@ function selectedTextOf(root: HTMLElement | null): string {
   return selection.toString()
 }
 
+/** The history signals a Lexical editor keeps for its own undo and redo stacks. */
+export interface LexicalHistoryFlags {
+  canUndo: boolean
+  canRedo: boolean
+}
+
+interface LexicalEditorHandle {
+  dispatchCommand?: (command: unknown, ...args: unknown[]) => unknown
+}
+
+const lexicalHistory = new WeakMap<object, LexicalHistoryFlags>()
+
+/**
+ * Read the undo / redo availability of a Lexical editor root. The composer
+ * keeps its own undo and redo stacks and drives them through its own history
+ * object, so Blink's `queryCommandEnabled('undo'|'redo')` never turns true for
+ * it: the native stacks hold nothing because Lexical prevents default on every
+ * input. Lexical does announce the two states by dispatching
+ * `CAN_UNDO_COMMAND` / `CAN_REDO_COMMAND` with a boolean once its update
+ * listener moves the stacks, so the editor's `dispatchCommand` is wrapped to
+ * remember those booleans. Returns null for anything that is not a Lexical
+ * editor root.
+ */
+export function trackLexicalHistory(root: HTMLElement): LexicalHistoryFlags | null {
+  if (!root.hasAttribute('data-lexical-editor')) return null
+  const editor = (root as unknown as { __lexicalEditor?: LexicalEditorHandle | null }).__lexicalEditor
+  if (editor === null || editor === undefined || typeof editor !== 'object') return null
+  const known = lexicalHistory.get(editor)
+  if (known !== undefined) return known
+  const state: LexicalHistoryFlags = { canUndo: false, canRedo: false }
+  lexicalHistory.set(editor, state)
+  const original = editor.dispatchCommand
+  if (typeof original !== 'function') return state
+  editor.dispatchCommand = function (this: unknown, command: unknown, ...args: unknown[]): unknown {
+    if (command !== null && typeof command === 'object') {
+      const type = (command as { type?: unknown }).type
+      const payload = args[0]
+      if (type === 'CAN_UNDO_COMMAND' && typeof payload === 'boolean') state.canUndo = payload
+      else if (type === 'CAN_REDO_COMMAND' && typeof payload === 'boolean') state.canRedo = payload
+    }
+    return original.call(this, command, ...args)
+  }
+  return state
+}
+
 function queryEnabled(command: ContextCommand): boolean | null {
   const fn = (document as Document & { queryCommandEnabled?: (name: string) => boolean }).queryCommandEnabled
   if (typeof fn !== 'function') return null
@@ -187,9 +232,10 @@ export function contextEditFlags(root: HTMLElement | null, editable: boolean, se
     : root instanceof HTMLInputElement || root instanceof HTMLTextAreaElement
       ? root.value
       : (root.textContent ?? '')
+  const lexical = root !== null ? trackLexicalHistory(root) : null
   return {
-    canUndo: queryEnabled('undo') ?? false,
-    canRedo: queryEnabled('redo') ?? false,
+    canUndo: lexical !== null ? lexical.canUndo : queryEnabled('undo') ?? false,
+    canRedo: lexical !== null ? lexical.canRedo : queryEnabled('redo') ?? false,
     canCut: editable && hasSelection,
     canCopy: hasSelection,
     canPaste: editable,
@@ -464,6 +510,26 @@ export function startNativeContextMenu(): () => void {
     root.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: text }))
   }
 
+  // A Lexical editor announces its undo / redo stacks through its own
+  // commands after the root is attached, so start watching roots as soon as the
+  // layer mounts instead of waiting for the first right-click.
+  const watchRoot = (node: Element): void => {
+    if (node instanceof HTMLElement && node.hasAttribute('data-lexical-editor')) trackLexicalHistory(node)
+  }
+  const scanRoots = (node: Node): void => {
+    if (!(node instanceof Element)) return
+    watchRoot(node)
+    for (const child of node.querySelectorAll('[data-lexical-editor]')) watchRoot(child)
+  }
+  scanRoots(document.body)
+  const rootObserver = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes') { if (record.target instanceof Element) watchRoot(record.target) }
+      else for (const node of record.addedNodes) scanRoots(node)
+    }
+  })
+  rootObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-lexical-editor'] })
+
   const open = (x: number, y: number, entries: ContextMenuEntry[], root: HTMLElement | null, focusRoot = true): void => {
     close()
     targetRoot = root
@@ -613,6 +679,7 @@ export function startNativeContextMenu(): () => void {
 
   return () => {
     disposed = true
+    rootObserver.disconnect()
     close()
     document.removeEventListener('click', onTitlebarClick, true)
     document.removeEventListener('contextmenu', onContextMenu)

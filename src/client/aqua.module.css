@@ -3529,6 +3529,29 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   border-bottom-color: rgba(148, 180, 220, 0.14);
 }
 
+/* The web result cards (`web_fetch` / `web_search`) paint the same
+   `--dsw-alias-markdown-code-block` fill through WebBlock's `.block`, and
+   carry the primitive's own `data-web` marker (`fetch` / `search`) on the
+   root. Give them the block-card glass so they sit on the transcript the
+   way the diff and read cards do. */
+[data-dsh-float] [data-web] {
+  --dsw-alias-markdown-code-block: transparent;
+  border: 1px solid rgba(19, 45, 83, 0.12);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.6));
+}
+
+[data-dsh-float] body[data-ds-dark-theme] [data-web] {
+  border-color: rgba(148, 180, 220, 0.16);
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
 /* The I/O card a failed tool prints under its diff is a second plate with the
    same fill; it sits on the block above, so it is one step lighter. */
 [data-dsh-float] [data-tool] [class*='ioCard'] {
@@ -3970,6 +3993,10 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
      a session tooltip looked like — almost no text at all. The card re-points
      them to the skin's ink in its own scope. */
   --dsw-alias-hovercard-bg: transparent;
+  /* The image preview a markdown link opens into paints its frame with the
+     canvas colour; inside the card that would be an opaque rectangle over the
+     card's own glass. */
+  --dsw-alias-bg-base: transparent;
   --dsw-alias-hovercard-label-primary: var(--dsw-alias-label-primary);
   --dsw-alias-hovercard-label-secondary: var(--dsw-alias-label-secondary);
   --dsw-alias-hovercard-label-tertiary: var(--dsw-alias-label-tertiary);
@@ -5983,6 +6010,14 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
 
   [data-dsh-float] body[data-ds-dark-theme] [data-turn-trigger] {
     border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 14%, transparent);
+  }
+
+  [data-dsh-float] [data-web] {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 12%, transparent);
+  }
+
+  [data-dsh-float] body[data-ds-dark-theme] [data-web] {
+    border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 16%, transparent);
   }
 
   html[data-dsh-float][data-dsh-aqua] :not(pre) > code {
