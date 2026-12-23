@@ -6561,7 +6561,7 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
    rim on `::after`, so the label (and any child icon) stays above the droplet.
    Covers the host sidebar's selected row (`aria-selected` / `aria-current`) and
    the segmented control's sliding indicator. ---------- */
-html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page']) {
+html[data-dsh-aqua-liquid][data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page']) {
   position: relative;
   z-index: 0;
   border-radius: 10px;
@@ -6569,7 +6569,7 @@ html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='tre
   box-shadow: none;
 }
 
-html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
+html[data-dsh-aqua-liquid][data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -6589,7 +6589,7 @@ html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='tre
   backdrop-filter: blur(calc(var(--dsh-aqua-blur, 14px) * 0.45)) saturate(1.25);
 }
 
-html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::after {
+html[data-dsh-aqua-liquid][data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -6607,7 +6607,7 @@ html[data-dsh-aqua-liquid] [data-dsh-float] [class*='sidebarCol'] :is([role='tre
   animation: dsh-aqua-liquid-edge-flow 3s linear infinite;
 }
 
-html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
+html[data-dsh-aqua-liquid][data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
   background:
     radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.22), transparent 52%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
@@ -6618,7 +6618,7 @@ html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [class*='si
     0 4px 14px -4px rgba(0, 0, 0, 0.6);
 }
 
-html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::after {
+html[data-dsh-aqua-liquid][data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::after {
   background: linear-gradient(112deg, transparent 18%, rgba(128, 186, 255, 0.7) 44%, rgba(235, 246, 255, 0.95) 52%, rgba(128, 186, 255, 0.7) 60%, transparent 82%);
   background-size: 260% 100%;
 }
@@ -6630,17 +6630,17 @@ html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [class*='si
 
 /* The segmented control's sliding indicator, the third surface the capsule
    covers: give it the same droplet body while the switch is on. */
-html[data-dsh-aqua-liquid] [data-dsh-float] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
+html[data-dsh-aqua-liquid][data-dsh-float] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
   position: relative;
   border-radius: 10px;
   background: transparent;
 }
 
-html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
+html[data-dsh-aqua-liquid][data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true'] {
   background: transparent;
 }
 
-html[data-dsh-aqua-liquid] [data-dsh-float] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true']::before {
+html[data-dsh-aqua-liquid][data-dsh-float] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true']::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -6657,7 +6657,7 @@ html[data-dsh-aqua-liquid] [data-dsh-float] [role='tablist']:not([data-dockkit-s
     0 1px 3px rgba(19, 45, 83, 0.12);
 }
 
-html[data-dsh-aqua-liquid] [data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true']::before {
+html[data-dsh-aqua-liquid][data-dsh-float] body[data-ds-dark-theme] [role='tablist']:not([data-dockkit-strip]) > span[aria-hidden='true']::before {
   background:
     radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.22), transparent 52%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
