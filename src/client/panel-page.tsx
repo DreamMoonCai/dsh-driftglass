@@ -14,6 +14,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import { AmbientPage, BackgroundPage, HoverPage, MaterialPage } from './sections.tsx'
+import { CritterGlowSwitch } from './sections.tsx'
 import type { AquaPageComponentProps } from './page-props.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import { WhalePane } from './whale-pane.tsx'
@@ -64,7 +65,7 @@ export interface AquaPageActions {
   /** Open one pane's blur / frost settings (material page's blur map). */
   openBlurPane: (id: PressRegion) => void
   /** Open a blur layer pane (material page's layer row). */
-  openBlurLayerPane: (layer: 'session' | 'sidebar' | 'rightbar') => void
+  openBlurLayerPane: (layer: 'window' | 'session' | 'sidebar' | 'rightbar') => void
   /** Open the session blur layer pane from the map. */
   openBlurLayerSession: () => void
   /** Open the backdrop library drawer. */
@@ -313,6 +314,9 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
             densityLabel={t('aqua.crittersDensity')}
             densityRange={{ min: 0.2, max: 2, step: 0.1, unit: 'x' }}
+            customExtra={(
+              <CritterGlowSwitch t={t} useStore={props.useStore} setFishGlow={props.setFishGlow} />
+            )}
           />
           <EffectPane
             {...props}
@@ -393,7 +397,8 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
               layer={layer}
               open={pane === `blurLayer:${layer}`}
               onClose={closePane}
-              title={t(layer === 'session' ? 'aqua.blurLayerSession' : layer === 'sidebar' ? 'aqua.blurLayerSidebar' : 'aqua.blurLayerRightbar')}
+              title={t(layer === 'window' ? 'aqua.blurLayerWindow' : layer === 'session' ? 'aqua.blurLayerSession' : layer === 'sidebar' ? 'aqua.blurLayerSidebar' : 'aqua.blurLayerRightbar')}
+              hint={t(layer === 'window' ? 'aqua.blurLayerWindowHint' : 'aqua.blurLayerHint')}
             />
           ))}
           {/* One ink pane per window region: the text page's map opens these, the

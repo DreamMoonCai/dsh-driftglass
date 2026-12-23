@@ -134,6 +134,10 @@ export function apply(ctx: ClientContext): void {
         layer.setBlurRegionFrost(id, value, scheme)
         sync()
       },
+      setBlurRegionBrightness: (id, value, scheme) => {
+        layer.setBlurRegionBrightness(id, value, scheme)
+        sync()
+      },
       setBlurLayerMode: (layerId, mode) => {
         layer.setBlurLayerMode(layerId, mode)
         sync()
@@ -144,6 +148,10 @@ export function apply(ctx: ClientContext): void {
       },
       setBlurLayerFrost: (layerId, value, scheme) => {
         layer.setBlurLayerFrost(layerId, value, scheme)
+        sync()
+      },
+      setBlurLayerBrightness: (layerId, value, scheme) => {
+        layer.setBlurLayerBrightness(layerId, value, scheme)
         sync()
       },
       setFluidHue: (fluidHue, scheme) => {

@@ -731,7 +731,15 @@
   padding: 14px 16px;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(42% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(
+    in srgb,
+    color-mix(
+      in srgb,
+      var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(100% - var(--dsh-aqua-glass-dim, 0%)),
+      rgb(11 18 32) var(--dsh-aqua-glass-dim, 0%)
+    ) calc(42% * var(--dsh-aqua-frost, 1) + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
     0 10px 30px rgba(19, 45, 83, 0.18);
@@ -740,7 +748,15 @@
 
 :global(body[data-ds-dark-theme]) .samplePane {
   border-color: rgba(148, 180, 220, 0.32);
-  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(50% * var(--dsh-aqua-frost, 1)), transparent);
+  background: color-mix(
+    in srgb,
+    color-mix(
+      in srgb,
+      var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(100% - var(--dsh-aqua-glass-dim, 0%)),
+      rgb(4 7 13) var(--dsh-aqua-glass-dim, 0%)
+    ) calc(50% * var(--dsh-aqua-frost, 1) + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 10px 30px rgba(2, 6, 14, 0.5);
@@ -758,6 +774,62 @@
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
+}
+
+/* The submenu sample: a small floating plate that reads the same
+   `--dsh-aqua-menu-opacity` token the real menus and listboxes read, so the
+   子菜单不透明度 knob moves it live without touching the card above. */
+.sampleMenu {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 96px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(19, 45, 83, 0.16);
+  background: color-mix(
+    in srgb,
+    var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 6px 18px rgba(19, 45, 83, 0.16);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+}
+
+:global(body[data-ds-dark-theme]) .sampleMenu {
+  border-color: rgba(148, 180, 220, 0.28);
+  background: color-mix(
+    in srgb,
+    var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 6px 18px rgba(2, 6, 14, 0.5);
+}
+
+.sampleMenuItem {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(19, 45, 83, 0.12);
+}
+
+.sampleMenuItemOn {
+  background: rgba(19, 45, 83, 0.24);
+}
+
+:global(body[data-ds-dark-theme]) .sampleMenuItem {
+  background: rgba(210, 226, 248, 0.14);
+}
+
+:global(body[data-ds-dark-theme]) .sampleMenuItemOn {
+  background: rgba(210, 226, 248, 0.28);
 }
 
 /* ---------- Choice cards (source / appearance) ---------- */

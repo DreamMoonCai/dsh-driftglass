@@ -214,6 +214,7 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
         viewer: REGION_DEFAULTS.viewer,
       },
       blurLayers: {
+        window: BLUR_LAYER_DEFAULTS.window,
         session: BLUR_LAYER_DEFAULTS.session,
         sidebar: BLUR_LAYER_DEFAULTS.sidebar,
         rightbar: BLUR_LAYER_DEFAULTS.rightbar,

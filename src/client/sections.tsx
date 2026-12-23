@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { FollowButton, Knob, fileToDataUrl, readFileAsDataUrl } from './AquaControls.tsx'
 import { CrittersSample, LiquidSample, MeshSample, PressSample, SpotlightSample, WhaleSample } from './live-samples.tsx'
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
+import { blurLayerLabelKey } from './blur-pane.tsx'
 import { drawableKind, MediaThumb } from './media-thumb.tsx'
 import { channelColour, channelOn, hueOf, rotateHue } from './theme-preset.ts'
 import type { ThemeSettings } from './theme-preset.ts'
@@ -123,6 +124,11 @@ export function MaterialPage(props: AquaPageComponentProps & { pageActions?: Aqu
           <div className={css.sampleTitle}>{t('aqua.materialSample')}</div>
           <div className={css.sampleBody}>{t('aqua.materialSampleText')}</div>
         </div>
+        <div className={css.sampleMenu} aria-hidden="true">
+          <span className={`${css.sampleMenuItem} ${css.sampleMenuItemOn}`} />
+          <span className={css.sampleMenuItem} />
+          <span className={css.sampleMenuItem} />
+        </div>
       </div>
       <Knob label={t('aqua.blur')} value={blur} min={0} max={40} step={0.5} unit="px" onChange={setBlur} />
       <Knob label={t('aqua.frost')} value={frost} min={0} max={100} step={1} unit="%" onChange={setFrost} />
@@ -135,7 +141,6 @@ export function MaterialPage(props: AquaPageComponentProps & { pageActions?: Aqu
         unit="%"
         onChange={(value) => { setGlassBrightness(value, scheme) }}
       />
-      <div className={css.sectionHint}>{t('aqua.glassBrightnessHint')}</div>
       <Knob
         label={t('aqua.menuOpacity')}
         value={menuOpacity}
@@ -145,7 +150,6 @@ export function MaterialPage(props: AquaPageComponentProps & { pageActions?: Aqu
         unit="%"
         onChange={setMenuOpacity}
       />
-      <div className={css.sectionHint}>{t('aqua.menuOpacityHint')}</div>
       {pageActions !== undefined && (
         <>
           <button
@@ -153,19 +157,20 @@ export function MaterialPage(props: AquaPageComponentProps & { pageActions?: Aqu
             className={css.footToggle}
             aria-expanded={mapOpen}
             onClick={toggleMap}
-            style={{ alignSelf: 'flex-start' }}
+            style={{ alignSelf: 'flex-end' }}
           >
             <MapToggleIcon open={mapOpen} />
             <span>{t('aqua.blurMapTitle')}</span>
           </button>
           {mapOpen && (
             <UiMapSection
-              hint={t('aqua.blurMapHint')}
               label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
               off={[]}
               onPick={pageActions.openBlurPane}
               onPickSession={pageActions.openBlurLayerSession}
               sessionLabel={t('aqua.blurLayerSession')}
+              onPickLayer={pageActions.openBlurLayerPane}
+              layerLabel={(id) => t(blurLayerLabelKey(id) as AquaLocaleKey)}
             />
           )}
         </>
@@ -501,9 +506,6 @@ export function AmbientPage(props: AquaPageComponentProps & { pageActions: AquaP
             onClick={pageActions.openCrittersPane}
           />
         )}
-        extra={(
-          <CritterGlowSwitch t={t} useStore={useStore} setFishGlow={props.setFishGlow} />
-        )}
       />
       <FeatureCard
         title={t('aqua.mesh')}
@@ -678,12 +680,12 @@ function FeatureCard({ title, desc, on, onChange, sample, action, footToggle, fo
 }
 
 /**
- * The fish rim-glow switch, shown inside the critters card.
+ * The fish rim-glow switch, shown inside the critters pane's 自定义 card.
  *
  * A `drop-shadow` filter re-rasterises the fish every frame, so the switch ships
  * off and only the reader who wants the white rim on a bright photo turns it on.
  */
-function CritterGlowSwitch(props: {
+export function CritterGlowSwitch(props: {
   t: AquaPageComponentProps['t']
   useStore: AquaPageComponentProps['useStore']
   setFishGlow: AquaPageComponentProps['setFishGlow']

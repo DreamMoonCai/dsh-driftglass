@@ -37,12 +37,16 @@ export interface AquaPageInjected {
   setBlurRegionBlur: (id: BlurRegion, value: number, scheme: EffectScheme) => void
   /** Set one pane's own frost percent, per scheme. */
   setBlurRegionFrost: (id: BlurRegion, value: number, scheme: EffectScheme) => void
-  /** Choose whether one layer carries its own blur / frost or follows the global pair. */
+  /** Set one pane's own glass brightness, per scheme. */
+  setBlurRegionBrightness: (id: BlurRegion, value: number, scheme: EffectScheme) => void
+  /** Choose whether one layer carries its own blur / frost / brightness or follows the layer above. */
   setBlurLayerMode: (layer: BlurLayer, mode: BlurLayerMode) => void
   /** Set one layer's own blur radius, per scheme, px. */
   setBlurLayerBlur: (layer: BlurLayer, value: number, scheme: EffectScheme) => void
   /** Set one layer's own frost percent, per scheme. */
   setBlurLayerFrost: (layer: BlurLayer, value: number, scheme: EffectScheme) => void
+  /** Set one layer's own glass brightness, per scheme. */
+  setBlurLayerBrightness: (layer: BlurLayer, value: number, scheme: EffectScheme) => void
   /** Set one scheme's fluid hue, degrees (0-360). */
   setFluidHue: (value: number, scheme?: AquaScheme) => void
   /** Set one scheme's fluid depth, 0-100. */

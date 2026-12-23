@@ -58,6 +58,14 @@ export interface EffectPaneProps extends AquaPageComponentProps {
    * without first choosing 自定义 here.
    */
   extra?: ReactElement
+  /**
+   * A control that belongs to 自定义 only.
+   *
+   * The critters' fish rim glow is one: it is a custom-only option, hidden while
+   * the effect follows the preset, so it lives inside the custom card instead of
+   * under the card like the press's still-cancel switch.
+   */
+  customExtra?: ReactElement
 }
 
 /** The two half-filled halves: the scheme's own pair of inks. */
@@ -109,7 +117,7 @@ function CloseIcon(): ReactElement {
  */
 export function EffectPane(props: EffectPaneProps): ReactElement {
   const {
-    t, useStore, open, onClose, id, title, hint, sample, showColour = true, extra,
+    t, useStore, open, onClose, id, title, hint, sample, showColour = true, extra, customExtra,
     scaleLabel, scaleRange, densityLabel, densityRange,
     setEffectMode, setEffectColour, setEffectScale, setEffectDensity,
     setThemeChannel,
@@ -238,6 +246,7 @@ export function EffectPane(props: EffectPaneProps): ReactElement {
               onChange={(value) => { setEffectDensity(id, value, scheme) }}
             />
             <div className={css.sectionHint}>{t('aqua.effectPerScheme')}</div>
+            {customExtra}
           </section>
         )}
         {extra}

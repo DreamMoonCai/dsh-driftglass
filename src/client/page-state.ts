@@ -112,7 +112,7 @@ export type PaneId =
   | `ink:${InkRegion}`
   // The code and terminal scopes, outside the window tree.
   | `scope:${ScopeId}`
-  // Per-region blur panes and the three blur layers (material page's map).
+  // Per-region blur panes and the four blur layers (window + three inner).
   | `blur:${PressRegion}`
   | `blurLayer:${BlurLayer}`
 
@@ -134,7 +134,7 @@ export function loadPaneOpen(): PaneId | null {
     ...INK_REGIONS.map(id => `ink:${id}`),
     ...SCOPE_IDS.map(id => `scope:${id}`),
     ...['sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer'].map(id => `blur:${id}`),
-    ...['session', 'sidebar', 'rightbar'].map(id => `blurLayer:${id}`),
+    ...['window', 'session', 'sidebar', 'rightbar'].map(id => `blurLayer:${id}`),
   ]
   return raw !== null && known.includes(raw) ? (raw as PaneId) : null
 }

@@ -171,36 +171,84 @@
 [data-dsh-aqua] [data-dsh-aqua-region='sidebar'] {
   --dsh-aqua-blur: var(--dsh-aqua-blur-sidebar, var(--dsh-aqua-global-blur, 14px));
   --dsh-aqua-frost: var(--dsh-aqua-frost-sidebar, var(--dsh-aqua-global-frost, 1));
+  --dsh-aqua-glass-dim: var(--dsh-aqua-dim-sidebar, var(--dsh-aqua-global-dim, 0%));
+  --dsh-aqua-glass-lift: var(--dsh-aqua-lift-sidebar, var(--dsh-aqua-global-lift, 0%));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='rightbar'] {
   --dsh-aqua-blur: var(--dsh-aqua-blur-rightbar, var(--dsh-aqua-global-blur, 14px));
   --dsh-aqua-frost: var(--dsh-aqua-frost-rightbar, var(--dsh-aqua-global-frost, 1));
+  --dsh-aqua-glass-dim: var(--dsh-aqua-dim-rightbar, var(--dsh-aqua-global-dim, 0%));
+  --dsh-aqua-glass-lift: var(--dsh-aqua-lift-rightbar, var(--dsh-aqua-global-lift, 0%));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='composer'] {
   --dsh-aqua-blur: var(--dsh-aqua-blur-composer, var(--dsh-aqua-global-blur, 14px));
   --dsh-aqua-frost: var(--dsh-aqua-frost-composer, var(--dsh-aqua-global-frost, 1));
+  --dsh-aqua-glass-dim: var(--dsh-aqua-dim-composer, var(--dsh-aqua-global-dim, 0%));
+  --dsh-aqua-glass-lift: var(--dsh-aqua-lift-composer, var(--dsh-aqua-global-lift, 0%));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='header'] {
   --dsh-aqua-blur: var(--dsh-aqua-blur-header, var(--dsh-aqua-global-blur, 14px));
   --dsh-aqua-frost: var(--dsh-aqua-frost-header, var(--dsh-aqua-global-frost, 1));
+  --dsh-aqua-glass-dim: var(--dsh-aqua-dim-header, var(--dsh-aqua-global-dim, 0%));
+  --dsh-aqua-glass-lift: var(--dsh-aqua-lift-header, var(--dsh-aqua-global-lift, 0%));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='env'] {
   --dsh-aqua-blur: var(--dsh-aqua-blur-env, var(--dsh-aqua-global-blur, 14px));
   --dsh-aqua-frost: var(--dsh-aqua-frost-env, var(--dsh-aqua-global-frost, 1));
+  --dsh-aqua-glass-dim: var(--dsh-aqua-dim-env, var(--dsh-aqua-global-dim, 0%));
+  --dsh-aqua-glass-lift: var(--dsh-aqua-lift-env, var(--dsh-aqua-global-lift, 0%));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='dialog'] {
   --dsh-aqua-blur: var(--dsh-aqua-blur-dialog, var(--dsh-aqua-global-blur, 14px));
   --dsh-aqua-frost: var(--dsh-aqua-frost-dialog, var(--dsh-aqua-global-frost, 1));
+  --dsh-aqua-glass-dim: var(--dsh-aqua-dim-dialog, var(--dsh-aqua-global-dim, 0%));
+  --dsh-aqua-glass-lift: var(--dsh-aqua-lift-dialog, var(--dsh-aqua-global-lift, 0%));
 }
 
 [data-dsh-aqua] [data-dsh-aqua-region='viewer'] {
   --dsh-aqua-blur: var(--dsh-aqua-blur-viewer, var(--dsh-aqua-global-blur, 14px));
   --dsh-aqua-frost: var(--dsh-aqua-frost-viewer, var(--dsh-aqua-global-frost, 1));
+  --dsh-aqua-glass-dim: var(--dsh-aqua-dim-viewer, var(--dsh-aqua-global-dim, 0%));
+  --dsh-aqua-glass-lift: var(--dsh-aqua-lift-viewer, var(--dsh-aqua-global-lift, 0%));
+}
+
+/* A region that carries its own frost or brightness needs the card fill to
+   re-evaluate in that region: the root recipe above is computed on <html>, so a
+   region reading the inherited token would keep the global numbers. Re-declaring
+   the two card recipes here lets every region's own frost, dim and lift reach
+   the fill of its card. */
+[data-dsh-aqua] :is(
+  [data-dsh-aqua-region='sidebar'],
+  [data-dsh-aqua-region='rightbar'],
+  [data-dsh-aqua-region='composer'],
+  [data-dsh-aqua-region='header'],
+  [data-dsh-aqua-region='env'],
+  [data-dsh-aqua-region='dialog'],
+  [data-dsh-aqua-region='viewer']
+) {
+  --dsh-aqua-glass-card-light: color-mix(
+    in srgb,
+    color-mix(
+      in srgb,
+      var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(100% - var(--dsh-aqua-glass-dim, 0%)),
+      rgb(11 18 32) var(--dsh-aqua-glass-dim, 0%)
+    ) calc(42% * var(--dsh-aqua-frost, 1) + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
+  --dsh-aqua-glass-card-dark: color-mix(
+    in srgb,
+    color-mix(
+      in srgb,
+      var(--dsh-aqua-theme-glass, rgb(34 38 47)) calc(100% - var(--dsh-aqua-glass-dim, 0%)),
+      rgb(4 7 13) var(--dsh-aqua-glass-dim, 0%)
+    ) calc(50% * var(--dsh-aqua-frost, 1) + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
 }
 
 [data-dsh-aqua] body[data-ds-dark-theme] {

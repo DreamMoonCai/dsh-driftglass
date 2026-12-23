@@ -296,7 +296,7 @@ export interface UiMapSectionProps {
   /** Called when a block is chosen. */
   onPick: (id: PressRegion) => void
   /** One line above the map, so the picture has a caption. */
-  hint: string
+  hint?: string
   /** Called when the conversation layer is chosen; see {@link UiMapProps}. */
   onPickSession?: () => void
   /** The layer's label. */
@@ -319,7 +319,7 @@ export interface UiMapSectionProps {
 export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel, onPickLayer, layerLabel }: UiMapSectionProps): ReactElement {
   return (
     <div className={css.mapSection}>
-      <div className={css.sectionHint}>{hint}</div>
+      {hint === undefined ? null : <div className={css.sectionHint}>{hint}</div>}
       <UiMap
         label={label}
         off={off}

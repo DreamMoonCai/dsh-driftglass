@@ -622,6 +622,7 @@ const SETTINGS_DEFAULTS: AquaSettings = {
     viewer: REGION_DEFAULTS.viewer,
   },
   blurLayers: {
+    window: BLUR_LAYER_DEFAULTS.window,
     session: BLUR_LAYER_DEFAULTS.session,
     sidebar: BLUR_LAYER_DEFAULTS.sidebar,
     rightbar: BLUR_LAYER_DEFAULTS.rightbar,
@@ -1801,6 +1802,7 @@ export class AquaLayer {
         viewer: readRegion('viewer'),
       },
       blurLayers: {
+        window: readBlurLayer('window'),
         session: readBlurLayer('session'),
         sidebar: readBlurLayer('sidebar'),
         rightbar: readBlurLayer('rightbar'),
@@ -2103,6 +2105,14 @@ export class AquaLayer {
     this.commitBlurRegion(id, { ...current, frost: { ...current.frost, [scheme]: next } })
   }
 
+  /** Set one pane's own glass brightness, per scheme, -100..100. */
+  setBlurRegionBrightness(id: BlurRegion, value: number, scheme: EffectScheme): void {
+    const current = this.settings.blurRegions[id]
+    const next = clampGlassBrightness(value)
+    if (current.brightness[scheme] === next) return
+    this.commitBlurRegion(id, { ...current, brightness: { ...current.brightness, [scheme]: next } })
+  }
+
   /** Change where one layer's blur and frost come from. */
   setBlurLayerMode(layer: BlurLayer, mode: BlurLayerMode): void {
     const current = this.settings.blurLayers[layer]
@@ -2124,6 +2134,14 @@ export class AquaLayer {
     const next = clampTuning(value, 0, 100, current.frost[scheme])
     if (current.frost[scheme] === next) return
     this.commitBlurLayer(layer, { ...current, frost: { ...current.frost, [scheme]: next } })
+  }
+
+  /** Set one layer's own glass brightness, per scheme, -100..100. */
+  setBlurLayerBrightness(layer: BlurLayer, value: number, scheme: EffectScheme): void {
+    const current = this.settings.blurLayers[layer]
+    const next = clampGlassBrightness(value)
+    if (current.brightness[scheme] === next) return
+    this.commitBlurLayer(layer, { ...current, brightness: { ...current.brightness, [scheme]: next } })
   }
 
   /**
@@ -2712,24 +2730,39 @@ export class AquaLayer {
     const scheme = this.scheme()
     const style = document.documentElement.style
     const resolved = resolveBlur(
-      { blur: this.settings.blur, frost: this.settings.frost },
+      {
+        blur: this.settings.blur,
+        frost: this.settings.frost,
+        brightness: this.settings.glassBrightness[scheme],
+      },
       this.settings.blurLayers,
       this.settings.blurRegions,
       scheme,
     )
     for (const id of BLUR_REGION_IDS) {
       const pair = resolved[id]
+      const factor = this.brightFactorOf(pair.brightness)
       style.setProperty(`--dsh-aqua-blur-${id}`, `${pair.blur}px`)
-      style.setProperty(`--dsh-aqua-frost-${id}`, String(Math.min((pair.frost / 50) * this.glassBrightFactor(), 1.4)))
+      style.setProperty(`--dsh-aqua-frost-${id}`, String(Math.min((pair.frost / 50) * factor, 1.4)))
+      style.setProperty(`--dsh-aqua-dim-${id}`, `${(Math.max(0, -pair.brightness) / 100) * 45}%`)
+      style.setProperty(`--dsh-aqua-lift-${id}`, `${(Math.max(0, pair.brightness) / 100) * 30}%`)
     }
+    const globalBright = this.settings.glassBrightness[scheme]
+    const globalFactor = this.brightFactorOf(globalBright)
     style.setProperty('--dsh-aqua-global-blur', `${this.settings.blur}px`)
-    style.setProperty('--dsh-aqua-global-frost', String(Math.min(Math.min(this.settings.frost / 50, 1.4) * this.glassBrightFactor(), 1.4)))
+    style.setProperty('--dsh-aqua-global-frost', String(Math.min(Math.min(this.settings.frost / 50, 1.4) * globalFactor, 1.4)))
+    style.setProperty('--dsh-aqua-global-dim', `${(Math.max(0, -globalBright) / 100) * 45}%`)
+    style.setProperty('--dsh-aqua-global-lift', `${(Math.max(0, globalBright) / 100) * 30}%`)
+  }
+
+  /** The glass-brightness multiplier for one signed value; 1 at 0. */
+  private brightFactorOf(bright: number): number {
+    return bright >= 0 ? 1 + (bright / 100) * 0.6 : 1 - (Math.abs(bright) / 100) * 0.85
   }
 
   /** The glass-brightness multiplier for the active scheme; 1 at 0. */
   private glassBrightFactor(): number {
-    const bright = this.settings.glassBrightness[this.dark ? 'dark' : 'light']
-    return bright >= 0 ? 1 + (bright / 100) * 0.6 : 1 - (Math.abs(bright) / 100) * 0.85
+    return this.brightFactorOf(this.settings.glassBrightness[this.dark ? 'dark' : 'light'])
   }
 
   /**
