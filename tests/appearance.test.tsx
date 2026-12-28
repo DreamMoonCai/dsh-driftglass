@@ -203,11 +203,10 @@ describe('paging', () => {
 })
 
 describe('the material page', () => {
-  it('renders the live sample and both knobs', () => {
+  it('renders the glass map and the submenu opacity knob', () => {
     renderPage()
-    expect(screen.getByText(zh['aqua.materialSampleText'])).toBeTruthy()
-    expect(screen.getByLabelText(zh['aqua.blur'])).toBeTruthy()
-    expect(screen.getByLabelText(zh['aqua.frost'])).toBeTruthy()
+    expect(screen.getByText(zh['aqua.materialCard'])).toBeTruthy()
+    expect(screen.getByLabelText(zh['aqua.menuOpacity'])).toBeTruthy()
   })
 })
 

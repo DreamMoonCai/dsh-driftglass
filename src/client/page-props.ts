@@ -23,12 +23,6 @@ import type { MediaEntry, MediaKind, MediaLibrary } from './media-library.ts'
 export interface AquaPageInjected {
   /** Switch the glass layer on or off. */
   setEnabled: (value: boolean) => void
-  /** Set the glass blur radius, px. */
-  setBlur: (value: number) => void
-  /** Set the glass frost amount, 0-100. */
-  setFrost: (value: number) => void
-  /** Set one scheme's glass brightness, -100..100 (0 = shipped look). */
-  setGlassBrightness: (value: number, scheme?: AquaScheme) => void
   /** Set popup / submenu surface opacity, 0-100 (default 60). */
   setMenuOpacity: (value: number) => void
   /** Choose where one pane's blur and frost come from. */

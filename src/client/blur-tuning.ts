@@ -52,10 +52,10 @@ export const REGION_IDS_FOR_BLUR = BLUR_REGION_IDS
  *
  * `inherit` — the layer above (the layer it sits in, or the parent layer).
  * `preset`  — the shipped glass numbers, ignoring every layer.
- * `global`  — the material page's global knobs, ignoring every layer.
- * `custom`  — its own numbers.
+ * `custom`  — its own numbers. The window's custom triple is the three knobs
+ *             that used to sit on the material page (blur, frost, brightness).
  */
-export type BlurMode = 'inherit' | 'preset' | 'global' | 'custom'
+export type BlurMode = 'inherit' | 'preset' | 'custom'
 
 /** Where a layer's glass numbers come from. Same union as a region's. */
 export type BlurLayerMode = BlurMode
@@ -104,9 +104,9 @@ function regionDefaults(): Record<BlurRegion, BlurTuning> {
   }
 }
 
-/** The shipped per-layer values: the window follows the global knobs, children follow the window. */
+/** The shipped per-layer values: every child layer follows the window. */
 export const BLUR_LAYER_DEFAULTS: Readonly<Record<BlurLayer, BlurLayerTuning>> = {
-  window: { mode: 'global', blur: { light: 20, dark: 20 }, frost: { light: 7, dark: 7 }, brightness: { light: 0, dark: 0 } },
+  window: { mode: 'custom', blur: { light: 20, dark: 20 }, frost: { light: 7, dark: 7 }, brightness: { light: 0, dark: 0 } },
   session: { mode: 'inherit', blur: { light: 20, dark: 20 }, frost: { light: 7, dark: 7 }, brightness: { light: 0, dark: 0 } },
   sidebar: { mode: 'inherit', blur: { light: 20, dark: 20 }, frost: { light: 7, dark: 7 }, brightness: { light: 0, dark: 0 } },
   rightbar: { mode: 'inherit', blur: { light: 20, dark: 20 }, frost: { light: 7, dark: 7 }, brightness: { light: 0, dark: 0 } },
@@ -144,7 +144,7 @@ function pair(value: unknown, fallback: Record<EffectScheme, number>, min: numbe
 export function normaliseBlurRegion(id: BlurRegion, stored: unknown): BlurTuning {
   const base = BLUR_DEFAULTS[id]
   const record = (stored ?? {}) as Partial<BlurTuning>
-  const mode: BlurMode = record.mode === 'global' || record.mode === 'custom' || record.mode === 'preset'
+  const mode: BlurMode = record.mode === 'custom' || record.mode === 'preset'
     ? record.mode
     : 'inherit'
   return {
@@ -164,12 +164,12 @@ export function normaliseBlurRegion(id: BlurRegion, stored: unknown): BlurTuning
 export function normaliseBlurLayer(layer: BlurLayer, stored: unknown): BlurLayerTuning {
   const base = BLUR_LAYER_DEFAULTS[layer]
   const record = (stored ?? {}) as Partial<BlurLayerTuning>
-  // Stored layers from before the window layer existed wrote `inherit` for
-  // "use the global knobs"; the window has no parent, so that maps to `global`.
-  const mode: BlurLayerMode = record.mode === 'preset' || record.mode === 'custom' || record.mode === 'global'
+  // The window layer has no parent: an old `inherit` or `global` record there
+  // meant "use the material knobs", which the window now owns as `custom`.
+  const mode: BlurLayerMode = record.mode === 'preset' || record.mode === 'custom'
     ? record.mode
     : layer === 'window'
-      ? 'global'
+      ? 'custom'
       : 'inherit'
   return {
     mode,
@@ -186,14 +186,101 @@ export interface BlurPair {
   brightness: number
 }
 
+/** The four CSS values a resolved triple becomes. */
+export interface GlassTokens {
+  /** `--dsh-aqua-blur-*` value, with the px unit. */
+  blur: string
+  /** `--dsh-aqua-frost-*` value, the 0-1.4 alpha multiplier. */
+  frost: string
+  /** `--dsh-aqua-dim-*` value, the mix share toward ink. */
+  dim: string
+  /** `--dsh-aqua-lift-*` value, the added fill share. */
+  lift: string
+}
+
+/** The glass-brightness multiplier for one signed value; 1 at 0. */
+export function brightFactor(brightness: number): number {
+  return brightness >= 0 ? 1 + (brightness / 100) * 0.6 : 1 - (Math.abs(brightness) / 100) * 0.85
+}
+
+/**
+ * Turn one resolved triple into the four custom-property values every pane and
+ * the live glass sample read.
+ * @param pair - the resolved triple.
+ * @returns the CSS values.
+ */
+export function glassTokens(pair: BlurPair): GlassTokens {
+  const factor = brightFactor(pair.brightness)
+  return {
+    blur: `${pair.blur}px`,
+    frost: String(Math.min((pair.frost / 50) * factor, 1.4)),
+    dim: `${(Math.max(0, -pair.brightness) / 100) * 45}%`,
+    lift: `${(Math.max(0, pair.brightness) / 100) * 30}%`,
+  }
+}
+
+/**
+ * Resolve one layer's effective triple on its own.
+ *
+ * The window layer has no parent: its `inherit` (old records) falls back to
+ * `fallback`. A child layer walks up to the window, which is what makes a
+ * region following its layer answer the window's knobs.
+ * @param layers - the stored layer records.
+ * @param layer - which layer.
+ * @param scheme - which scheme's slot to resolve.
+ * @param fallback - the triple an old `inherit` on the window resolves to.
+ * @returns the effective triple.
+ */
+export function resolveLayerBlur(
+  layers: Readonly<Record<BlurLayer, BlurLayerTuning>>,
+  layer: BlurLayer,
+  scheme: EffectScheme,
+  fallback: BlurPair = BLUR_PRESET_PAIR,
+): BlurPair {
+  const seen = new Set<BlurLayer>()
+  let current: BlurLayer = layer
+  for (;;) {
+    const record = layers[current] ?? BLUR_LAYER_DEFAULTS[current]
+    if (record.mode === 'custom') {
+      return { blur: record.blur[scheme], frost: record.frost[scheme], brightness: record.brightness[scheme] }
+    }
+    if (record.mode === 'preset') return { ...BLUR_PRESET_PAIR }
+    if (current === 'window' || seen.has(current)) return { ...fallback }
+    seen.add(current)
+    current = 'window'
+  }
+}
+
+/**
+ * Resolve one region's effective triple.
+ * @param id - which region.
+ * @param layers - the stored layer records.
+ * @param regions - the stored region records.
+ * @param scheme - which scheme's slot to resolve.
+ * @returns the effective triple.
+ */
+export function resolveRegionBlur(
+  id: BlurRegion,
+  layers: Readonly<Record<BlurLayer, BlurLayerTuning>>,
+  regions: Readonly<Record<BlurRegion, BlurTuning>>,
+  scheme: EffectScheme,
+): BlurPair {
+  const record = regions[id] ?? BLUR_DEFAULTS[id]
+  if (record.mode === 'custom') {
+    return { blur: record.blur[scheme], frost: record.frost[scheme], brightness: record.brightness[scheme] }
+  }
+  if (record.mode === 'preset') return { ...BLUR_PRESET_PAIR }
+  return resolveLayerBlur(layers, BLUR_REGION_LAYER[id], scheme)
+}
+
 /**
  * Resolve every region's effective glass for one scheme.
  *
- * The global triple is the material page's knobs. `preset` is the shipped
- * triple, `global` the material page's knobs, `custom` the layer's / region's
- * own numbers, and `inherit` walks to the layer above (a region's layer, or a
- * layer's parent layer, all the way out to the window).
- * @param global - the material page's global triple.
+ * The window layer carries the three glass numbers (blur, frost, brightness)
+ * as its `custom` triple; `preset` is the shipped triple, and `inherit` walks
+ * to the layer above (a region's layer, or a layer's parent layer, all the
+ * way out to the window).
+ * @param global - fallback triple for records that predate the window layer.
  * @param layers - the stored layer records.
  * @param regions - the stored region records.
  * @param scheme - which scheme's slot to resolve.
@@ -219,10 +306,9 @@ export function resolveBlur(
     let resolved: BlurPair
     if (record.mode === 'custom') resolved = own()
     else if (record.mode === 'preset') resolved = preset
-    else if (record.mode === 'global' || layer === 'window') resolved = global
     else {
       const parent = layer === 'session' || layer === 'sidebar' || layer === 'rightbar' ? 'window' : null
-      resolved = parent === null ? global : layerPair(parent)
+      resolved = parent === null ? (global ?? BLUR_PRESET_PAIR) : layerPair(parent)
     }
     layerCache.set(layer, resolved)
     return resolved
@@ -234,8 +320,6 @@ export function resolveBlur(
       out[id] = { blur: record.blur[scheme], frost: record.frost[scheme], brightness: record.brightness[scheme] }
     } else if (record.mode === 'preset') {
       out[id] = preset
-    } else if (record.mode === 'global') {
-      out[id] = global
     } else {
       out[id] = layerPair(BLUR_REGION_LAYER[id])
     }

@@ -776,9 +776,110 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-/* The submenu sample: a small floating plate that reads the same
-   `--dsh-aqua-menu-opacity` token the real menus and listboxes read, so the
-   子菜单不透明度 knob moves it live without touching the card above. */
+/* The submenu sample: a plain plate over the same test picture that reads the
+   `--dsh-aqua-menu-opacity` token the real menus read, so the knob moves it live
+   without a glass pane sitting on top of it. It is NOT a `.sampleStage` glass
+   sample: a real expanded menu, drawn as its rows, behind no glass card. */
+.menuStage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 148px;
+  padding: 20px;
+  border-radius: 14px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(19, 45, 83, 0.18);
+}
+
+.submenuSample {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 132px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(19, 45, 83, 0.18);
+  background: color-mix(
+    in srgb,
+    var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 6px 18px rgba(19, 45, 83, 0.18);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+}
+
+:global(body[data-ds-dark-theme]) .submenuSample {
+  border-color: rgba(148, 180, 220, 0.28);
+  background: color-mix(
+    in srgb,
+    var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)),
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 6px 18px rgba(2, 6, 14, 0.5);
+}
+
+.submenuSampleItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.submenuSampleItemOn {
+  background: rgba(19, 45, 83, 0.16);
+}
+
+.submenuSampleItem::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(19, 45, 83, 0.24);
+}
+
+.submenuSampleItem::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(19, 45, 83, 0.16);
+}
+
+.submenuSampleItemOn::before,
+.submenuSampleItemOn::after {
+  background: rgba(19, 45, 83, 0.36);
+}
+
+:global(body[data-ds-dark-theme]) .submenuSampleItemOn {
+  background: rgba(210, 226, 248, 0.18);
+}
+
+:global(body[data-ds-dark-theme]) .submenuSampleItem::before {
+  background: rgba(210, 226, 248, 0.28);
+}
+
+:global(body[data-ds-dark-theme]) .submenuSampleItem::after {
+  background: rgba(210, 226, 248, 0.18);
+}
+
+:global(body[data-ds-dark-theme]) .submenuSampleItemOn::before,
+:global(body[data-ds-dark-theme]) .submenuSampleItemOn::after {
+  background: rgba(210, 226, 248, 0.46);
+}
+
 .sampleMenu {
   position: absolute;
   right: 20px;

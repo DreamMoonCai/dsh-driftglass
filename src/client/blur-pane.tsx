@@ -5,10 +5,10 @@
  * role card: the sources come first with their icons, and only 自定义 shows the
  * knobs, because a knob under a followed source would edit a number nothing reads.
  *
- * The window layer has no parent layer, so its sources are 跟随全局 (the material
- * page's knobs), 跟随预设 (the shipped numbers) and 自定义. Every layer inside it
- * and every region adds 跟随上层, which follows the layer it sits in — and that
- * layer, by default, follows the window.
+ * The window layer has no parent layer, so its sources are 跟随预设 (the shipped
+ * numbers) and 自定义 (its own three numbers). Every layer inside it and every
+ * region adds 跟随上层, which follows the layer it sits in — and that layer, by
+ * default, follows the window.
  */
 import type { ReactElement } from 'react'
 import type { EffectScheme } from './effect-tuning.ts'
@@ -24,6 +24,8 @@ import {
   type BlurMode,
   type BlurRegion,
 } from './blur-tuning.ts'
+import { hueOf } from './theme-preset.ts'
+import { GlassSample } from './sample.tsx'
 import { SideSheet } from './side-sheet.tsx'
 import { Knob } from './AquaControls.tsx'
 import css from './page.module.css'
@@ -66,16 +68,6 @@ function PresetIcon(): ReactElement {
   )
 }
 
-/** A half-filled circle: the material page's global knobs. */
-function GlobalIcon(): ReactElement {
-  return (
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
-      <circle cx="9" cy="9" r="6.2" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M9 2.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor" opacity="0.85" />
-    </svg>
-  )
-}
-
 /** A droplet: a value of your own. */
 function CustomIcon(): ReactElement {
   return (
@@ -94,7 +86,6 @@ function CustomIcon(): ReactElement {
 const MODE_ICON: Readonly<Record<BlurMode, () => ReactElement>> = {
   inherit: InheritIcon,
   preset: PresetIcon,
-  global: GlobalIcon,
   custom: CustomIcon,
 }
 
@@ -110,9 +101,9 @@ export interface BlurRegionPaneProps extends AquaPageComponentProps {
 /** The sources a region offers: it always has a layer above it. */
 const REGION_MODES: readonly BlurMode[] = ['inherit', 'preset', 'custom']
 
-/** The sources a layer offers: the window has no layer above it, so instead it can follow the global knobs. */
+/** The sources a layer offers: the window has no layer above it, so it picks preset or custom. */
 function layerModes(layer: BlurLayer): readonly BlurMode[] {
-  return layer === 'window' ? ['global', 'preset', 'custom'] : ['inherit', 'preset', 'custom']
+  return layer === 'window' ? ['preset', 'custom'] : ['inherit', 'preset', 'custom']
 }
 
 /** The three knobs a record carries under 自定义. */
@@ -170,7 +161,6 @@ function ModeChoices(props: {
     switch (mode) {
       case 'inherit': return t('aqua.blurRegionInherit')
       case 'preset': return t('aqua.blurRegionPreset')
-      case 'global': return t('aqua.blurRegionGlobal')
       default: return t('aqua.blurRegionCustom')
     }
   }
@@ -178,7 +168,6 @@ function ModeChoices(props: {
     switch (mode) {
       case 'inherit': return t('aqua.blurRegionInheritDesc')
       case 'preset': return t('aqua.blurRegionPresetDesc')
-      case 'global': return t('aqua.blurRegionGlobalDesc')
       default: return t('aqua.blurRegionCustomDesc')
     }
   }
@@ -215,6 +204,9 @@ export function BlurRegionPane(props: BlurRegionPaneProps): ReactElement {
     setBlurRegionMode, setBlurRegionBlur, setBlurRegionFrost, setBlurRegionBrightness,
   } = props
   const dark = useStore(s => s.dark)
+  const blurLayers = useStore(s => s.blurLayers)
+  const blurRegions = useStore(s => s.blurRegions)
+  const theme = useStore(s => s.theme)
   const region = useStore(s => s.blurRegions?.[id]) ?? BLUR_DEFAULTS[id]
   const scheme: EffectScheme = dark ? 'dark' : 'light'
 
@@ -229,6 +221,16 @@ export function BlurRegionPane(props: BlurRegionPaneProps): ReactElement {
           <CloseIcon />
         </button>
       </div>
+
+      <GlassSample
+        scheme={scheme}
+        layers={blurLayers ?? BLUR_LAYER_DEFAULTS}
+        regions={blurRegions ?? BLUR_DEFAULTS}
+        target={{ kind: 'region', id }}
+        theme={theme}
+        title={t('aqua.materialSample')}
+        body={t('aqua.materialSampleText')}
+      />
 
       <div className={css.paneSection} aria-label={title}>
         <ModeChoices t={t} chosen={region.mode} modes={REGION_MODES} onPick={(mode) => { setBlurRegionMode(id, mode) }} />
@@ -267,6 +269,9 @@ export function BlurLayerPane(props: BlurLayerPaneProps): ReactElement {
     setBlurLayerMode, setBlurLayerBlur, setBlurLayerFrost, setBlurLayerBrightness,
   } = props
   const dark = useStore(s => s.dark)
+  const blurLayers = useStore(s => s.blurLayers)
+  const blurRegions = useStore(s => s.blurRegions)
+  const theme = useStore(s => s.theme)
   const record = useStore(s => s.blurLayers?.[layer]) ?? BLUR_LAYER_DEFAULTS[layer]
   const scheme: EffectScheme = dark ? 'dark' : 'light'
   const modes = layerModes(layer)
@@ -282,6 +287,16 @@ export function BlurLayerPane(props: BlurLayerPaneProps): ReactElement {
           <CloseIcon />
         </button>
       </div>
+
+      <GlassSample
+        scheme={scheme}
+        layers={blurLayers ?? BLUR_LAYER_DEFAULTS}
+        regions={blurRegions ?? BLUR_DEFAULTS}
+        target={{ kind: 'layer', layer }}
+        theme={theme}
+        title={t('aqua.materialSample')}
+        body={t('aqua.materialSampleText')}
+      />
 
       <div className={css.paneSection} aria-label={title}>
         <ModeChoices

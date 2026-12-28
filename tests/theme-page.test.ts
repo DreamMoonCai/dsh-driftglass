@@ -68,7 +68,7 @@ describe('the theme has its own page', () => {
     expect(shell).not.toMatch(/setBlur|setFrost|setFluidHue\(/)
     // …and the pages do carry the setters.
     const body = bare(sections)
-    expect(body).toContain('setBlur')
+    expect(body).toContain('setMenuOpacity')
     expect(body).toContain('setBgBrightness')
   })
 

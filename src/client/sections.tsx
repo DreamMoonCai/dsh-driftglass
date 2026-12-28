@@ -13,8 +13,9 @@ import { CrittersSample, LiquidSample, MeshSample, PressSample, SpotlightSample,
 import { MapToggleIcon, UiMapSection, regionLabelKey, useMapOpen } from './ui-map.tsx'
 import { blurLayerLabelKey } from './blur-pane.tsx'
 import { drawableKind, MediaThumb } from './media-thumb.tsx'
-import { channelColour, channelOn, hueOf, rotateHue } from './theme-preset.ts'
+import { channelColour, channelOn, hueOf } from './theme-preset.ts'
 import type { ThemeSettings } from './theme-preset.ts'
+import { sampleStage } from './sample.tsx'
 import { REGION_IDS } from './region-tuning.ts'
 import type { AquaLocaleKey } from './locales.ts'
 import type { SampleTuning } from './live-samples.tsx'
@@ -28,154 +29,57 @@ import type { AquaPageComponentProps } from './page-props.ts'
 import css from './page.module.css'
 
 /**
- * The sample stage's picture.
- *
- * It went through three passes. A smooth gradient looked right but moved almost
- * no pixel when either knob turned, so the sliders read as dead. Two hundred
- * random discs fixed that and looked like confetti. A grey test card with bars
- * measured well and looked worse than the gradient it replaced.
- *
- * This keeps the gradient as the subject — it is what makes the pane read as a
- * piece of deep-sea glass rather than a calibration chart — and adds detail
- * underneath it at a LOW alpha: one diagonal hairline lattice (24px pitch) plus
- * two soft highlights. A 2px blur eats the lattice into a wash and a 30px blur
- * erases it, so the knob still moves something visible; the frost knob veils a
- * picture worth looking at.
- *
- * The stops follow the theme. They are literals inside an SVG data URL, so no
- * custom property can reach them, and a magenta theme was left looking at a blue
- * test card. Rather than state nine new stops per theme, every stop keeps the
- * lightness and saturation it was drawn with and rotates to the theme's hue,
- * which keeps the contrast and the amount of detail the blur has to eat.
- *
- * Built inline as an SVG data URL: no asset ships with the plugin, and the stage
- * works with no wallpaper configured.
- * @param hue - the theme's anchor hue in degrees, or null for the shipped picture.
- * @returns a `url(...)` value for the stage's background image.
- */
-function sampleStage(hue: number | null): string {
-  // The shipped gradient's own anchor: its deep blue. Rotating from here puts a
-  // crimson theme's stage where its crimson belongs.
-  const BASE_HUE = 213
-  const at = (colour: string): string => (hue === null ? colour : rotateHue(colour, BASE_HUE, hue))
-  // Diagonal hairlines, drawn low-contrast and far apart so they read as texture
-  // rather than as a grid. Both directions cross the gradient, which is what
-  // gives any blur radius an edge to soften in every direction.
-  const lattice: string[] = []
-  for (let offset = -300; offset < 1100; offset += 24) {
-    lattice.push(`<line x1="${offset}" y1="0" x2="${offset + 300}" y2="300" stroke="#ffffff" stroke-width="1" opacity="0.12"/>`)
-    lattice.push(`<line x1="${offset}" y1="300" x2="${offset + 300}" y2="0" stroke="${at('#061426')}" stroke-width="1" opacity="0.1"/>`)
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
-    <defs>
-      <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="${at('#0a1a30')}"/>
-        <stop offset="14%" stop-color="${at('#123a6b')}"/>
-        <stop offset="30%" stop-color="${at('#2f7bd8')}"/>
-        <stop offset="44%" stop-color="${at('#7fc4f2')}"/>
-        <stop offset="56%" stop-color="${at('#e8c37a')}"/>
-        <stop offset="66%" stop-color="${at('#f2a06b')}"/>
-        <stop offset="78%" stop-color="${at('#8f6ff0')}"/>
-        <stop offset="90%" stop-color="${at('#4bc39a')}"/>
-        <stop offset="100%" stop-color="${at('#0a2033')}"/>
-      </linearGradient>
-      <radialGradient id="lamp" cx="0.18" cy="0.12" r="0.7">
-        <stop offset="0%" stop-color="${at('#dcefff')}" stop-opacity="0.42"/>
-        <stop offset="100%" stop-color="${at('#dcefff')}" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="glow" cx="0.84" cy="0.9" r="0.55">
-        <stop offset="0%" stop-color="${at('#61e0d8')}" stop-opacity="0.3"/>
-        <stop offset="100%" stop-color="${at('#61e0d8')}" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="800" height="300" fill="url(#sea)"/>
-    ${lattice.join('')}
-    <rect width="800" height="300" fill="url(#lamp)"/>
-    <rect width="800" height="300" fill="url(#glow)"/>
-  </svg>`
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-}
-
-/**
  * Page 1 — glass material.
  *
- * A live sample pane sits on a hard-edged test card and reads the two knobs
- * exactly as the real panes do, so the numbers are never abstract.
+ * Two cards: the glass map (every pane, click one to tune its blur, frost and
+ * brightness) and the submenu opacity knob with its own live submenu sample.
  * @param props - the page's injected setters and store.
  * @returns the material page.
  */
 export function MaterialPage(props: AquaPageComponentProps & { pageActions?: AquaPageActions }) {
-  const { t, setBlur, setFrost, setGlassBrightness, setMenuOpacity, useStore, pageActions } = props
-  const blur = useStore(s => s.blur)
-  const frost = useStore(s => s.frost)
-  const dark = useStore(s => s.dark)
-  const glassBrightness = useStore(s => s.glassBrightness) ?? { light: 0, dark: 0 }
+  const { t, setMenuOpacity, useStore, pageActions } = props
   const menuOpacity = useStore(s => s.menuOpacity) ?? 60
   const theme = useStore(s => s.theme)
   const stage = sampleStage(hueOf(theme))
-  const scheme = dark ? 'dark' : 'light'
-  const [mapOpen, toggleMap] = useMapOpen()
 
   return (
-    <section className={css.section} data-dsh-theme-card>
-      <div className={css.sectionTitle}>{t('aqua.materialCard')}</div>
-      <div className={css.sampleStage} style={{ backgroundImage: stage }}>
-        <div className={css.samplePane}>
-          <div className={css.sampleTitle}>{t('aqua.materialSample')}</div>
-          <div className={css.sampleBody}>{t('aqua.materialSampleText')}</div>
+    <>
+      <section className={css.section} data-dsh-theme-card>
+        <div className={css.sectionTitle}>{t('aqua.materialCard')}</div>
+        <div className={css.sectionHint}>{t('aqua.materialCardHint')}</div>
+        {pageActions !== undefined && (
+          <UiMapSection
+            label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
+            off={[]}
+            onPick={pageActions.openBlurPane}
+            onPickSession={pageActions.openBlurLayerSession}
+            sessionLabel={t('aqua.blurLayerSession')}
+            onPickLayer={pageActions.openBlurLayerPane}
+            layerLabel={(id) => t(blurLayerLabelKey(id) as AquaLocaleKey)}
+          />
+        )}
+      </section>
+      <section className={css.section} data-dsh-theme-card>
+        <div className={css.sectionTitle}>{t('aqua.menuOpacity')}</div>
+        <div className={css.sectionHint}>{t('aqua.menuOpacityHint')}</div>
+        <div className={css.menuStage} style={{ backgroundImage: stage }}>
+          <div className={css.submenuSample} aria-hidden="true">
+            <span className={css.submenuSampleItem + ' ' + css.submenuSampleItemOn} />
+            <span className={css.submenuSampleItem} />
+            <span className={css.submenuSampleItem} />
+          </div>
         </div>
-        <div className={css.sampleMenu} aria-hidden="true">
-          <span className={`${css.sampleMenuItem} ${css.sampleMenuItemOn}`} />
-          <span className={css.sampleMenuItem} />
-          <span className={css.sampleMenuItem} />
-        </div>
-      </div>
-      <Knob label={t('aqua.blur')} value={blur} min={0} max={40} step={0.5} unit="px" onChange={setBlur} />
-      <Knob label={t('aqua.frost')} value={frost} min={0} max={100} step={1} unit="%" onChange={setFrost} />
-      <Knob
-        label={t('aqua.glassBrightness')}
-        value={glassBrightness[scheme]}
-        min={-100}
-        max={100}
-        step={1}
-        unit="%"
-        onChange={(value) => { setGlassBrightness(value, scheme) }}
-      />
-      <Knob
-        label={t('aqua.menuOpacity')}
-        value={menuOpacity}
-        min={0}
-        max={100}
-        step={1}
-        unit="%"
-        onChange={setMenuOpacity}
-      />
-      {pageActions !== undefined && (
-        <>
-          <button
-            type="button"
-            className={css.footToggle}
-            aria-expanded={mapOpen}
-            onClick={toggleMap}
-            style={{ alignSelf: 'flex-end' }}
-          >
-            <MapToggleIcon open={mapOpen} />
-            <span>{t('aqua.blurMapTitle')}</span>
-          </button>
-          {mapOpen && (
-            <UiMapSection
-              label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
-              off={[]}
-              onPick={pageActions.openBlurPane}
-              onPickSession={pageActions.openBlurLayerSession}
-              sessionLabel={t('aqua.blurLayerSession')}
-              onPickLayer={pageActions.openBlurLayerPane}
-              layerLabel={(id) => t(blurLayerLabelKey(id) as AquaLocaleKey)}
-            />
-          )}
-        </>
-      )}
-    </section>
+        <Knob
+          label={t('aqua.menuOpacity')}
+          value={menuOpacity}
+          min={0}
+          max={100}
+          step={1}
+          unit="%"
+          onChange={setMenuOpacity}
+        />
+      </section>
+    </>
   )
 }
 

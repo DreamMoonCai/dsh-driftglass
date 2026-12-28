@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 const css = readFileSync(resolve(process.cwd(), 'src/client/page.module.css'), 'utf8')
 const sections = readFileSync(resolve(process.cwd(), 'src/client/sections.tsx'), 'utf8')
+const sample = readFileSync(resolve(process.cwd(), 'src/client/sample.tsx'), 'utf8')
 const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
 const stamper = readFileSync(resolve(process.cwd(), 'src/client/seam-stamper.ts'), 'utf8')
 
@@ -150,19 +151,19 @@ describe('the sample stage shows what the knobs do', () => {
     // out, a 30px blur erases it, and the picture stays worth looking at.
     // The stage is a function of the theme now: its stops are literals inside an
     // SVG data URL, so the theme reaches them by rotating each stop's hue.
-    expect(sections).toContain('function sampleStage(')
-    expect(sections).toContain('rotateHue(')
-    expect(sections).toContain('id="sea"')
-    expect(sections).toContain('lattice')
+    expect(sample).toContain('function sampleStage(')
+    expect(sample).toContain('rotateHue(')
+    expect(sample).toContain('id="sea"')
+    expect(sample).toContain('lattice')
     // Textured under, not drawn over: the lattice has to be faint enough to read
     // as texture in the gradient rather than as a grid on it.
-    const lattice = sections.slice(sections.indexOf('const lattice'), sections.indexOf('const svg'))
+    const lattice = sample.slice(sample.indexOf('const lattice'), sample.indexOf('const svg'))
     expect(lattice).toContain('opacity="0.12"')
     expect(lattice).toContain('opacity="0.1"')
     // No random scatter, and no wide high-contrast bars.
-    expect(sections).not.toContain('9301')
-    expect(sections).not.toContain('Math.random')
-    expect(sections).not.toContain('const widths = [1, 2, 4, 8]')
+    expect(sample).not.toContain('9301')
+    expect(sample).not.toContain('Math.random')
+    expect(sample).not.toContain('const widths = [1, 2, 4, 8]')
   })
 
   it('consumes the same two variables the real panes consume', () => {
@@ -170,11 +171,12 @@ describe('the sample stage shows what the knobs do', () => {
     expect(bodyOf('.samplePane')).toContain('var(--dsh-aqua-frost, 1)')
   })
 
-  it('names the card 玻璃组件 and the pane inside it 玻璃组件示例', () => {
+  it('names the card 玻璃舆图 and the pane inside it 玻璃组件示例', () => {
     // The card title and the sample's own title are two different strings: the
-    // card holds the knobs, the pane is the thing being measured.
+    // card holds the map, the pane is the thing being measured.
+    const blurPane = readFileSync(resolve(process.cwd(), 'src/client/blur-pane.tsx'), 'utf8')
     expect(sections).toContain("t('aqua.materialCard')")
-    expect(sections).toContain("t('aqua.materialSample')")
+    expect(blurPane).toContain("t('aqua.materialSample')")
   })
 })
 
@@ -492,12 +494,12 @@ describe('the sample picture follows the theme', () => {
   // The stage is an SVG data URL: its stops are literals, so no custom property can
   // reach them, and a magenta theme was left looking at a blue test card.
   it('rotates each stop to the theme hue instead of restating nine per theme', () => {
-    expect(sections).toContain('function sampleStage(hue: number | null): string')
-    expect(sections).toContain('rotateHue(colour, BASE_HUE, hue)')
+    expect(sample).toContain('function sampleStage(hue: number | null): string')
+    expect(sample).toContain('rotateHue(colour, BASE_HUE, hue)')
   })
 
   it('leaves the shipped picture alone when no theme is on', () => {
-    expect(sections).toContain('hue === null ? colour : rotateHue')
+    expect(sample).toContain('hue === null ? colour : rotateHue')
   })
 
   it('exposes the anchor hue on the resolved theme', () => {

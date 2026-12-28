@@ -46,10 +46,12 @@ import {
   normaliseBlurLayer,
   normaliseBlurRegion,
   resolveBlur,
+  resolveLayerBlur,
   type BlurLayer,
   type BlurLayerMode,
   type BlurLayerTuning,
   type BlurMode,
+  type BlurPair,
   type BlurRegion,
   type BlurTuning,
 } from './blur-tuning.ts'
@@ -431,18 +433,6 @@ export interface AquaWallpaperSettings {
 
 /** Tunable layer knobs, persisted independently of the enable flag. */
 export interface AquaSettings {
-  /** Glass backdrop blur radius, px. */
-  blur: number
-  /** Glass fill opacity, 0-100 (50 = the shipped look; drives the frost multiplier). */
-  frost: number
-  /**
-   * Glass brightness, -100..100, 0 = the shipped look; right brightens, left dims.
-   *
-   * One value per scheme: light and dark are tuned against different boards. Drives
-   * `--dsh-aqua-glass-lift` (raises the fill opacity) and `--dsh-aqua-glass-dim`
-   * (mixes the fill toward ink).
-   */
-  glassBrightness: Record<AquaScheme, number>
   /**
    * Popup / submenu surface opacity, 0-100, 60 = the shipped look; lower is clearer.
    *
@@ -553,8 +543,9 @@ export interface AquaSettings {
   /**
    * Per-layer and per-region glass blur / frost.
    *
-   * The material page's blur and frost are the global pair; a layer or a pane can
-   * carry its own pair instead, or follow the layer above it.
+   * The window layer owns the three glass numbers (blur, frost, brightness) as
+   * its custom triple; a layer or a pane can carry its own triple instead, or
+   * follow the layer above it.
    */
   blurLayers: Record<BlurLayer, BlurLayerTuning>
   blurRegions: Record<BlurRegion, BlurTuning>
@@ -586,9 +577,6 @@ const WALLPAPER_DEFAULTS: AquaWallpaperSettings = {
 
 /** Shipped defaults — what a first-time install sees (the tuned look). */
 const SETTINGS_DEFAULTS: AquaSettings = {
-  blur: 20,
-  frost: 7,
-  glassBrightness: { light: 0, dark: 0 },
   menuOpacity: 60,
   bgBrightness: { fluid: { light: 50, dark: 50 }, image: { light: 50, dark: 50 }, video: { light: 50, dark: 50 } },
   background: 'fluid',
@@ -646,17 +634,9 @@ const SETTINGS_DEFAULTS: AquaSettings = {
 
 /** Numeric knob keys and their localStorage names. */
 const NUMERIC_KEYS = {
-  blur: 'dsh.ui-aqua.blur',
-  frost: 'dsh.ui-aqua.frost',
   menuOpacity: 'dsh.ui-aqua.menuOpacity',
 } as const
 type NumericKey = keyof typeof NUMERIC_KEYS
-
-/** Per-scheme glass brightness keys, -100..100, 0 = shipped. */
-const GLASS_BRIGHTNESS_KEYS: Record<AquaScheme, string> = {
-  light: 'dsh.ui-aqua.glassBrightnessLight',
-  dark: 'dsh.ui-aqua.glassBrightnessDark',
-}
 
 /** Wallpaper knob names: the numeric keys owned by one scheme's slot. */
 type WallpaperKnob = 'blur' | 'frost' | 'videoBlur' | 'videoBrightness'
@@ -1046,33 +1026,12 @@ function writeTuning(id: EffectId, value: EffectTuning): void {
 
 /** Clamp a numeric knob into its sane range. */
 function clampSetting(key: NumericKey, value: number): number {
-  if (key === 'menuOpacity') return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : SETTINGS_DEFAULTS.menuOpacity
-  const max = key === 'blur' ? 40 : 100
-  return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : SETTINGS_DEFAULTS[key]
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : SETTINGS_DEFAULTS[key]
 }
 
 /** Clamp one scheme's glass brightness (-100..100). */
 function clampGlassBrightness(value: number): number {
   return Number.isFinite(value) ? Math.min(100, Math.max(-100, Math.round(value))) : 0
-}
-
-/** Read one scheme's glass brightness. */
-function readGlassBrightness(scheme: AquaScheme): number {
-  try {
-    const raw = localStorage.getItem(GLASS_BRIGHTNESS_KEYS[scheme])
-    return raw === null ? 0 : clampGlassBrightness(Number(raw))
-  } catch {
-    return 0
-  }
-}
-
-/** Persist one scheme's glass brightness. */
-function writeGlassBrightness(scheme: AquaScheme, value: number): void {
-  try {
-    localStorage.setItem(GLASS_BRIGHTNESS_KEYS[scheme], String(value))
-  } catch {
-    /* in-memory state still applies */
-  }
 }
 
 /** Clamp the background brightness (0-100). */
@@ -1610,8 +1569,9 @@ export class AquaLayer {
           || key === CRITTERS_KEY || key === MESH_KEY || key === SPOTLIGHT_KEY || key === PRESS_KEY
           || key === PRESS_STILL_KEY || key === PRESS_STILL_MS_KEY
           || key === EDGE_FADE_KEY || key === FISH_GLOW_KEY || key === LIQUID_KEY || key === TEXT_KEY || key === THEME_KEY
-          || key === GLASS_BRIGHTNESS_KEYS.light || key === GLASS_BRIGHTNESS_KEYS.dark
           || key === NUMERIC_KEYS.menuOpacity
+          || (key !== null && (BLUR_LAYER_IDS.some(layer => key === blurLayerKey(layer))
+            || BLUR_REGION_IDS.some(id => key === blurRegionKey(id))))
         if (settingsChanged) {
           this.reloadSettings()
           if (this.enabled) { this.applySettings(); this.applyTokens(); this.applyFluidPalettes(); this.applyEffectTuning(); this.applyBlurTuning(); this.applyThemeColours(); this.syncWhale(); this.syncMesh() }
@@ -1763,9 +1723,6 @@ export class AquaLayer {
       whaleInk: readWhaleInk(),
       whaleInkLight: readInkColour(WHALE_INK_LIGHT_KEY, SETTINGS_DEFAULTS.whaleInkLight),
       whaleInkDark: readInkColour(WHALE_INK_DARK_KEY, SETTINGS_DEFAULTS.whaleInkDark),
-      blur: readSetting('blur'),
-      frost: readSetting('frost'),
-      glassBrightness: { light: readGlassBrightness('light'), dark: readGlassBrightness('dark') },
       menuOpacity: readSetting('menuOpacity'),
       fluidHue: { light: readSchemeSetting('fluidHue', 'light'), dark: readSchemeSetting('fluidHue', 'dark') },
       fluidDepth: { light: readSchemeSetting('fluidDepth', 'light'), dark: readSchemeSetting('fluidDepth', 'dark') },
@@ -1829,36 +1786,6 @@ export class AquaLayer {
     this.enabled = value
     writeEnabled(value)
     this.sync()
-  }
-
-  /** Set the glass blur radius (px). */
-  setBlur(value: number): void {
-    const next = clampSetting('blur', value)
-    if (next === this.settings.blur) return
-    this.settings.blur = next
-    writeSetting('blur', next)
-    if (this.enabled) this.applySettings()
-  }
-
-  /** Set the glass frost amount (0-100). */
-  setFrost(value: number): void {
-    const next = clampSetting('frost', value)
-    if (next === this.settings.frost) return
-    this.settings.frost = next
-    writeSetting('frost', next)
-    if (this.enabled) this.applySettings()
-  }
-
-  /** Set one scheme's glass brightness (-100..100, 0 = shipped look). */
-  setGlassBrightness(value: number, scheme: AquaScheme = this.scheme()): void {
-    const next = clampGlassBrightness(value)
-    if (next === this.settings.glassBrightness[scheme]) return
-    this.settings = { ...this.settings, glassBrightness: { ...this.settings.glassBrightness, [scheme]: next } }
-    writeGlassBrightness(scheme, next)
-    if (this.enabled) {
-      this.applySettings()
-      this.applyThemeColours()
-    }
   }
 
   /** Set the popup / submenu surface opacity (0-100, default 60). */
@@ -2656,20 +2583,13 @@ export class AquaLayer {
     }
     // The glass tint is one property: the card recipes mix it into their own fill,
     // so the preset shifts the material without replacing the frost arithmetic.
-    // The glass-brightness knob shares this channel: it mixes the tint toward
-    // white (right) or ink (left), which reaches every rule that mixes its own
-    // fill from `--dsh-aqua-theme-glass`, preset or not.
-    const bright = this.settings.glassBrightness[scheme]
+    // Brightness is no longer a global tint: it rides the window layer's triple.
+    this.applyBlurTuning()
     const baseGlass = channelColour(this.settings.theme, 'glass', scheme)
-    if (baseGlass === '' && bright === 0) {
+    if (baseGlass === '') {
       style.removeProperty('--dsh-aqua-theme-glass')
     } else {
-      const seed = baseGlass === ''
-        ? (scheme === 'dark' ? 'rgb(34 38 47)' : 'rgb(255 255 255)')
-        : baseGlass
-      const target = bright >= 0 ? 'rgb(255 255 255)' : (scheme === 'dark' ? 'rgb(4 7 13)' : 'rgb(11 18 32)')
-      const share = Math.abs(bright) * 0.45
-      style.setProperty('--dsh-aqua-theme-glass', `color-mix(in srgb, ${seed} ${100 - share}%, ${target} ${share}%)`)
+      style.setProperty('--dsh-aqua-theme-glass', baseGlass)
     }
     // The edge: every hairline and every drop shadow this skin draws. Both sheets
     // stated it twice — a navy on the light board, a pale blue on the dark one — so
@@ -2729,16 +2649,11 @@ export class AquaLayer {
   private applyBlurTuning(): void {
     const scheme = this.scheme()
     const style = document.documentElement.style
-    const resolved = resolveBlur(
-      {
-        blur: this.settings.blur,
-        frost: this.settings.frost,
-        brightness: this.settings.glassBrightness[scheme],
-      },
-      this.settings.blurLayers,
-      this.settings.blurRegions,
-      scheme,
-    )
+    // The window layer's triple is the old global pair: it owns the three
+    // glass numbers that used to sit on the material page, and every layer or
+    // region that inherits resolves through it.
+    const windowPair: BlurPair = resolveLayerBlur(this.settings.blurLayers, 'window', scheme)
+    const resolved = resolveBlur(windowPair, this.settings.blurLayers, this.settings.blurRegions, scheme)
     for (const id of BLUR_REGION_IDS) {
       const pair = resolved[id]
       const factor = this.brightFactorOf(pair.brightness)
@@ -2747,22 +2662,19 @@ export class AquaLayer {
       style.setProperty(`--dsh-aqua-dim-${id}`, `${(Math.max(0, -pair.brightness) / 100) * 45}%`)
       style.setProperty(`--dsh-aqua-lift-${id}`, `${(Math.max(0, pair.brightness) / 100) * 30}%`)
     }
-    const globalBright = this.settings.glassBrightness[scheme]
-    const globalFactor = this.brightFactorOf(globalBright)
-    style.setProperty('--dsh-aqua-global-blur', `${this.settings.blur}px`)
-    style.setProperty('--dsh-aqua-global-frost', String(Math.min(Math.min(this.settings.frost / 50, 1.4) * globalFactor, 1.4)))
-    style.setProperty('--dsh-aqua-global-dim', `${(Math.max(0, -globalBright) / 100) * 45}%`)
-    style.setProperty('--dsh-aqua-global-lift', `${(Math.max(0, globalBright) / 100) * 30}%`)
+    // Surface the window layer's triple under the global names so every
+    // stylesheet rule that still reads the global token follows the window
+    // layer's preset/custom choice.
+    const windowFactor = this.brightFactorOf(windowPair.brightness)
+    style.setProperty('--dsh-aqua-global-blur', `${windowPair.blur}px`)
+    style.setProperty('--dsh-aqua-global-frost', String(Math.min((windowPair.frost / 50) * windowFactor, 1.4)))
+    style.setProperty('--dsh-aqua-global-dim', `${(Math.max(0, -windowPair.brightness) / 100) * 45}%`)
+    style.setProperty('--dsh-aqua-global-lift', `${(Math.max(0, windowPair.brightness) / 100) * 30}%`)
   }
 
   /** The glass-brightness multiplier for one signed value; 1 at 0. */
   private brightFactorOf(bright: number): number {
     return bright >= 0 ? 1 + (bright / 100) * 0.6 : 1 - (Math.abs(bright) / 100) * 0.85
-  }
-
-  /** The glass-brightness multiplier for the active scheme; 1 at 0. */
-  private glassBrightFactor(): number {
-    return this.brightFactorOf(this.settings.glassBrightness[this.dark ? 'dark' : 'light'])
   }
 
   /**
@@ -2882,25 +2794,9 @@ export class AquaLayer {
     const wallpaper = this.settings.wallpapers[this.scheme()]
     const backdrop = this.backdrop()
     const isVideo = isVideoMarker(wallpaper.image)
-    const glassBright = this.settings.glassBrightness[this.dark ? 'dark' : 'light']
-    style.setProperty('--dsh-aqua-blur', `${this.settings.blur}px`)
-    // Frost 0-100 → a 0-1.4 alpha multiplier (50 = 1x). Capped so max frost
-    // stays translucent frosted glass instead of collapsing to a solid
-    // opaque slab (the dark card would otherwise hit 100% and read as solid
-    // navy). The glass-brightness knob multiplies this multiplier, so the
-    // rules that mix their own fill from the frost token answer the knob too.
-    style.setProperty('--dsh-aqua-frost', String(Math.min(Math.min(this.settings.frost / 50, 1.4) * this.glassBrightFactor(), 1.4)))
     this.applyBlurTuning()
-    // Glass brightness: 0 = shipped look; one direction everywhere (right brightens,
-    // left dims), one signed value per scheme. The rules that mix their own fill
-    // straight from `--dsh-aqua-frost` never read a lift/dim token, so the knob
-    // scales the frost multiplier itself: every fill in the skin answers one number.
-    style.setProperty('--dsh-aqua-glass-dim', `${(Math.max(0, -glassBright) / 100) * 45}%`)
-    style.setProperty('--dsh-aqua-glass-lift', `${(Math.max(0, glassBright) / 100) * 30}%`)
     // Popup / submenu fill strength, independent of the card frost.
     style.setProperty('--dsh-aqua-menu-opacity', String(this.settings.menuOpacity))
-    // The new-session button's frost rides the same knob, +20 points.
-    style.setProperty('--dsh-aqua-surface-frost', String(Math.min((this.settings.frost + 20) / 50, 1.4)))
     // The cursor glow is a neutral white specular highlight: it no longer
     // follows the fluid tone, so the 色调 slider recolors the water only and
     // the glass always glows white. Light mode needs a heavier wash — the pane

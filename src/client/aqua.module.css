@@ -48,10 +48,23 @@
      `--dsh-aqua-frost-<id>` from the resolved region records. A region block
      below overrides the shared pair inside that pane, so every `backdrop-filter`
      and `color-mix(... var(--dsh-aqua-frost, 1))` in it answers its own numbers.
-     `--dsh-aqua-global-*` holds the material page's pair, which an inheriting
-     region falls back to without a cyclic reference. */
-  --dsh-aqua-global-blur: var(--dsh-aqua-blur, 14px);
-  --dsh-aqua-global-frost: var(--dsh-aqua-frost, 1);
+     `--dsh-aqua-global-*` holds the window layer's triple, which an inheriting
+     region falls back to without a cyclic reference. The window layer owns the
+     three glass numbers that used to be global knobs on the material page. */
+  --dsh-aqua-global-blur: 14px;
+  --dsh-aqua-global-frost: 1;
+  --dsh-aqua-global-dim: 0%;
+  --dsh-aqua-global-lift: 0%;
+  /* Defaults for anything outside a named region: the window layer's numbers
+     are written to the global names at runtime, and a named region below
+     overrides these inside its own subtree. */
+  --dsh-aqua-blur: var(--dsh-aqua-global-blur, 14px);
+  --dsh-aqua-frost: var(--dsh-aqua-global-frost, 1);
+  --dsh-aqua-glass-dim: var(--dsh-aqua-global-dim, 0%);
+  --dsh-aqua-glass-lift: var(--dsh-aqua-global-lift, 0%);
+  /* The new-session button's own frost rides the window layer's frost + 20
+     points, so it stays noticeably frosted relative to the cards around it. */
+  --dsh-aqua-surface-frost: calc(var(--dsh-aqua-global-frost, 1) + 0.4);
   /* The theme token layer points --dsw-font-family, the brand stack, the
      document-preview stack and the code stack here, so every host surface
      that consumes those tokens gets the same typography as the body rule
@@ -6602,14 +6615,25 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   --dsw-focus-ring-color: var(--dsh-aqua-choice-accent, var(--dsw-alias-state-business-primary));
 }
 
-/* ---------- Liquid capsule: the selected surface as a clear glass droplet ----------
+/* ---------- Selected glass capsule: the selected row as a clear glass droplet ----------
 
-   Gated on `html[data-dsh-aqua-liquid]`, which the layer toggles from the
-   液滴胶囊选中态 switch. The capsule body paints on `::before` and the flowing
-   rim on `::after`, so the label (and any child icon) stays above the droplet.
-   Covers the host sidebar's selected row (`aria-selected` / `aria-current`) and
-   the segmented control's sliding indicator. ---------- */
-html[data-dsh-aqua-liquid][data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page']) {
+   The sidebar's selected row (`aria-selected` / `aria-current`) always wears a
+   glass capsule, whether or not the 液滴胶囊选中态 switch is on: the switch
+   only governs the animated flowing rim (`::after`) and the segmented
+   control's sliding indicator below. The capsule body paints on `::before`
+   so the label (and any child icon) stays above the droplet.
+
+   The host draws a flat fill on the wrapper around the row
+   (`panelEntryActive` / `panelEntry:hover` -> interactive-bg-hover), so that
+   wrapper fill is cleared here; otherwise it peeks out as a flat grey pill
+   behind the glass capsule. ---------- */
+[data-dsh-float] [class*='sidebarCol'] [class*='panelEntryActive'],
+[data-dsh-float] [class*='sidebarCol'] [class*='panelEntry']:has([aria-current='page']),
+[data-dsh-float] [class*='sidebarCol'] [class*='panelEntry']:has([role='treeitem'][aria-selected='true']) {
+  background-color: transparent;
+}
+
+[data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page']) {
   position: relative;
   z-index: 0;
   border-radius: 10px;
@@ -6617,7 +6641,7 @@ html[data-dsh-aqua-liquid][data-dsh-float] [class*='sidebarCol'] :is([role='tree
   box-shadow: none;
 }
 
-html[data-dsh-aqua-liquid][data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
+[data-dsh-float] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -6655,7 +6679,7 @@ html[data-dsh-aqua-liquid][data-dsh-float] [class*='sidebarCol'] :is([role='tree
   animation: dsh-aqua-liquid-edge-flow 3s linear infinite;
 }
 
-html[data-dsh-aqua-liquid][data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
+[data-dsh-float] body[data-ds-dark-theme] [class*='sidebarCol'] :is([role='treeitem'][aria-selected='true'], [aria-current='page'])::before {
   background:
     radial-gradient(120% 140% at 26% 0%, rgba(255, 255, 255, 0.22), transparent 52%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));

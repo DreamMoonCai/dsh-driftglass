@@ -46,9 +46,6 @@ export function apply(ctx: ClientContext): void {
     const s = layer.getSettings()
     return {
       enabled: layer.getEnabled(),
-      blur: s.blur,
-      frost: s.frost,
-      glassBrightness: s.glassBrightness,
       menuOpacity: s.menuOpacity,
       fluidHue: s.fluidHue,
       fluidDepth: s.fluidDepth,
@@ -104,18 +101,6 @@ export function apply(ctx: ClientContext): void {
     return {
       setEnabled: (enabled) => {
         layer.setEnabled(enabled)
-        sync()
-      },
-      setBlur: (blur) => {
-        layer.setBlur(blur)
-        sync()
-      },
-      setFrost: (frost) => {
-        layer.setFrost(frost)
-        sync()
-      },
-      setGlassBrightness: (value, scheme) => {
-        layer.setGlassBrightness(value, scheme)
         sync()
       },
       setMenuOpacity: (value) => {

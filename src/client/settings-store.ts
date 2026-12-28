@@ -34,12 +34,6 @@ const EMPTY_WALLPAPERS: Record<AquaScheme, AquaWallpaperSettings> = {
 export interface AquaRowState {
   /** Persisted layer enable flag. */
   enabled: boolean
-  /** Glass blur radius, px. */
-  blur: number
-  /** Glass frost amount, 0-100. */
-  frost: number
-  /** Glass brightness, -100..100, one value per scheme; 0 = shipped look. */
-  glassBrightness: Record<AquaScheme, number>
   /** Popup / submenu surface opacity, 0-100, default 60. */
   menuOpacity: number
   /** Fluid hue, degrees (0-360), one value per scheme. */
@@ -109,9 +103,6 @@ export interface AquaRowState {
 /** The full payload the layer pushes into the page store on every change. */
 export interface AquaSettingsPayload {
   enabled: boolean
-  blur: number
-  frost: number
-  glassBrightness: Record<AquaScheme, number>
   menuOpacity: number
   fluidHue: Record<AquaScheme, number>
   fluidDepth: Record<AquaScheme, number>
@@ -167,9 +158,6 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
   return defineStore({
     init: (): AquaRowState => ({
       enabled: true,
-      blur: 20,
-      frost: 7,
-      glassBrightness: { light: 0, dark: 0 },
       menuOpacity: 60,
       fluidHue: { light: 320, dark: 320 },
       fluidDepth: { light: 25, dark: 25 },
@@ -240,9 +228,6 @@ export function createAquaRowStore(): EngineStoreHandle<AquaRowState, AquaRowAct
       sync: (d, next: AquaSettingsPayload, revision: number) => {
         if (revision <= d.revision) return
         d.enabled = next.enabled
-        d.blur = next.blur
-        d.frost = next.frost
-        d.glassBrightness = next.glassBrightness
         d.menuOpacity = next.menuOpacity
         d.fluidHue = next.fluidHue
         d.fluidDepth = next.fluidDepth

@@ -48,11 +48,11 @@ function records(): {
 }
 
 describe('per-region blur resolution', () => {
-  it('follows the global triple by default', () => {
+  it('follows the window layer by default', () => {
     const { layers, regions } = records()
     const out = resolveBlur({ blur: 18, frost: 20, brightness: 10 }, layers, regions, 'light')
     for (const id of Object.keys(out) as BlurRegion[]) {
-      expect(out[id]).toEqual({ blur: 18, frost: 20, brightness: 10 })
+      expect(out[id]).toEqual({ blur: 20, frost: 7, brightness: 0 })
     }
   })
 
@@ -68,8 +68,8 @@ describe('per-region blur resolution', () => {
     expect(out.header).toEqual({ blur: 30, frost: 40, brightness: 25 })
     expect(out.composer).toEqual({ blur: 30, frost: 40, brightness: 25 })
     expect(out.env).toEqual({ blur: 30, frost: 40, brightness: 25 })
-    // A rail follows its own layer, not the session layer.
-    expect(out.sidebar).toEqual({ blur: 18, frost: 20, brightness: 10 })
+    // A rail follows its own layer, which still follows the window layer.
+    expect(out.sidebar).toEqual({ blur: 20, frost: 7, brightness: 0 })
   })
 
   it('lets a custom region override its layer and the global triple', () => {
@@ -91,15 +91,15 @@ describe('per-region blur resolution', () => {
     expect(out.header).toEqual({ blur: 10, frost: 15, brightness: 5 })
   })
 
-  it('resolves a region set to global past its custom layer', () => {
+  it('treats an old global region record as inherit', () => {
     const { layers, regions } = records()
     layers.session = {
       mode: 'custom',
       blur: { light: 30, dark: 30 },
       frost: { light: 40, dark: 40 },
-      brightness: { light: 20, dark: 20 },
+      brightness: { light: 20, dark: 30 },
     }
-    regions.header = { ...regions.header, mode: 'global', blur: { light: 0, dark: 0 }, frost: { light: 0, dark: 0 }, brightness: { light: 0, dark: 0 } }
+    regions.header = { ...regions.header, mode: 'global' as never, blur: { light: 0, dark: 0 }, frost: { light: 0, dark: 0 }, brightness: { light: 0, dark: 0 } }
     regions.composer = {
       ...regions.composer,
       mode: 'custom',
@@ -108,8 +108,8 @@ describe('per-region blur resolution', () => {
       brightness: { light: 30, dark: 30 },
     }
     const out = resolveBlur({ blur: 18, frost: 20, brightness: 10 }, layers, regions, 'light')
-    // `global` ignores the custom session layer and reads the material knobs.
-    expect(out.header).toEqual({ blur: 18, frost: 20, brightness: 10 })
+    // `global` is gone: an old global record falls back to inherit and reads its layer.
+    expect(out.header).toEqual({ blur: 30, frost: 40, brightness: 20 })
     // `custom` keeps its own numbers; `inherit` follows the layer.
     expect(out.composer).toEqual({ blur: 5, frost: 20, brightness: 30 })
     expect(out.env).toEqual({ blur: 30, frost: 40, brightness: 20 })
