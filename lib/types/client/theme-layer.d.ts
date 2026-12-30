@@ -13,6 +13,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import type { ThemeTokenOverrides } from '@deepseek-ai/dsh-client-ui-theme/client';
 import { type MediaEntry, type MediaKind, type MediaLibrary } from './media-library.ts';
 import type { ColourMode, EffectId, EffectScheme, EffectTuning } from './effect-tuning.ts';
+import { type BlurLayer, type BlurLayerMode, type BlurLayerTuning, type BlurMode, type BlurRegion, type BlurTuning } from './blur-tuning.ts';
 import { type PressRegion, type RegionMode, type RegionTuning } from './region-tuning.ts';
 import { type FontRole, type ImportedFont, type TypographyTuning, type WeightRole } from './typography.ts';
 import { type ThemeChannel, type ThemeSettings } from './theme-preset.ts';
@@ -55,10 +56,13 @@ export interface AquaWallpaperSettings {
 }
 /** Tunable layer knobs, persisted independently of the enable flag. */
 export interface AquaSettings {
-    /** Glass backdrop blur radius, px. */
-    blur: number;
-    /** Glass fill opacity, 0-100 (50 = the shipped look; drives the frost multiplier). */
-    frost: number;
+    /**
+     * Popup / submenu surface opacity, 0-100, 60 = the shipped look; lower is clearer.
+     *
+     * Independent of the card frost: popups float over dense content and need their
+     * own fill strength, so one knob drives `--dsh-aqua-menu-opacity`.
+     */
+    menuOpacity: number;
     /**
      * Fluid hue, degrees (0-360), one value per scheme.
      *
@@ -132,6 +136,18 @@ export interface AquaSettings {
     /** Page edge fade: a 13px frosted strip at the top and bottom of the app. */
     edgeFade: boolean;
     /**
+     * Soft white rim around the fish on a photo / film wallpaper.
+     *
+     * A `drop-shadow` filter is a per-frame paint cost on every fish, so it is off
+     * by default and only switched on when the page carries it.
+     */
+    fishGlow: boolean;
+    /**
+     * Liquid glass selected capsule: the active tab, sidebar row and segmented
+     * control get a clear glass droplet with a flowing rim instead of a flat fill.
+     */
+    liquid: boolean;
+    /**
      * Per-effect colour, size and density, one set per scheme.
      *
      * Every decoration answers the same three questions and every one is tuned
@@ -147,6 +163,15 @@ export interface AquaSettings {
      * global pair, falls back to the shipped preset, or carries its own numbers.
      */
     regions: Record<PressRegion, RegionTuning>;
+    /**
+     * Per-layer and per-region glass blur / frost.
+     *
+     * The window layer owns the three glass numbers (blur, frost, brightness) as
+     * its custom triple; a layer or a pane can carry its own triple instead, or
+     * follow the layer above it.
+     */
+    blurLayers: Record<BlurLayer, BlurLayerTuning>;
+    blurRegions: Record<BlurRegion, BlurTuning>;
     /**
      * Font family choice per role: a preset id, or `imported:<fontId>`.
      *
@@ -182,6 +207,7 @@ export declare class AquaLayer {
     private seamDisposer;
     private spotlightDisposer;
     private titleTipDisposer;
+    private contextMenuDisposer;
     private inspectorGlass;
     private whaleHandle;
     private meshHandle;
@@ -238,10 +264,8 @@ export declare class AquaLayer {
     private reloadSettings;
     /** Flip the layer: persist, then apply or retract every owned effect. */
     setEnabled(value: boolean): void;
-    /** Set the glass blur radius (px). */
-    setBlur(value: number): void;
-    /** Set the glass frost amount (0-100). */
-    setFrost(value: number): void;
+    /** Set the popup / submenu surface opacity (0-100, default 60). */
+    setMenuOpacity(value: number): void;
     /**
      * Set one scheme's fluid hue (degrees).
      * @param value - the hue, clamped to 0-360.
@@ -342,6 +366,22 @@ export declare class AquaLayer {
      * @param scheme - which scheme's slot to write.
      */
     setRegionStrength(id: PressRegion, value: number, scheme: EffectScheme): void;
+    /** Change where one pane's blur and frost come from. */
+    setBlurRegionMode(id: BlurRegion, mode: BlurMode): void;
+    /** Set one pane's own blur radius, per scheme, px. */
+    setBlurRegionBlur(id: BlurRegion, value: number, scheme: EffectScheme): void;
+    /** Set one pane's own frost percent, per scheme. */
+    setBlurRegionFrost(id: BlurRegion, value: number, scheme: EffectScheme): void;
+    /** Set one pane's own glass brightness, per scheme, -100..100. */
+    setBlurRegionBrightness(id: BlurRegion, value: number, scheme: EffectScheme): void;
+    /** Change where one layer's blur and frost come from. */
+    setBlurLayerMode(layer: BlurLayer, mode: BlurLayerMode): void;
+    /** Set one layer's own blur radius, per scheme, px. */
+    setBlurLayerBlur(layer: BlurLayer, value: number, scheme: EffectScheme): void;
+    /** Set one layer's own frost percent, per scheme. */
+    setBlurLayerFrost(layer: BlurLayer, value: number, scheme: EffectScheme): void;
+    /** Set one layer's own glass brightness, per scheme, -100..100. */
+    setBlurLayerBrightness(layer: BlurLayer, value: number, scheme: EffectScheme): void;
     /**
      * Pick one role's font family.
      *
@@ -518,6 +558,18 @@ export declare class AquaLayer {
      * @param value - the whole record, already merged.
      */
     private commitRegion;
+    /** Store one layer's blur / frost and re-resolve the per-region properties. */
+    private commitBlurLayer;
+    /** Store one region's blur / frost and re-resolve the per-region properties. */
+    private commitBlurRegion;
+    /**
+     * Resolve every region's blur and frost for the active scheme and write them as
+     * custom properties. The stylesheet reads these per region through
+     * `--dsh-aqua-blur-<id>` / `--dsh-aqua-frost-<id>`.
+     */
+    private applyBlurTuning;
+    /** The glass-brightness multiplier for one signed value; 1 at 0. */
+    private brightFactorOf;
     /**
      * Store one effect's tuning and push it onto the page.
      * @param id - which effect.
@@ -538,6 +590,10 @@ export declare class AquaLayer {
     setPress(value: boolean): void;
     /** Set the page-edge-fade flag. */
     setEdgeFade(value: boolean): void;
+    /** Set the fish rim-glow flag (off keeps the drop-shadow filter off). */
+    setFishGlow(value: boolean): void;
+    /** Set the liquid selected-capsule flag. */
+    setLiquid(value: boolean): void;
     /** Set a scheme's wallpaper blur radius (px). */
     setWallpaperBlur(value: number, scheme?: AquaScheme): void;
     /** Set a scheme's wallpaper frost veil (0-100). */
@@ -692,6 +748,14 @@ export declare class AquaLayer {
     private startInspectorGlass;
     /** Attach the fluid shader and the interaction feeds. */
     private mountFluid;
+    /**
+     * Power the fluid loop only while it is actually on screen.
+     *
+     * The board is only drawn over `background === 'fluid'`; on a wallpaper it is
+     * covered, so the shader is told to stop (visible false) instead of burning a
+     * 30fps loop behind an opaque picture.
+     */
+    private syncFluidPower;
     private teardownFluid;
     private fluidParams;
     private applyFluidPalettes;
@@ -713,6 +777,8 @@ export declare class AquaLayer {
      * the chip here with the host's own tooltip tokens.
      */
     private startTitleTips;
+    /** Attach the glass edit context menu (idempotent per mount). */
+    private startContextMenu;
     /** Attach the cursor-spotlight pointer feeds (idempotent per mount). */
     private startSpotlightFeed;
 }

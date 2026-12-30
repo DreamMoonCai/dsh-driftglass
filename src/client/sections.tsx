@@ -483,16 +483,18 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
             onClick={pageActions.openPressPane}
           />
         )}
-        footToggle={t('aqua.mapTitle')}
-        footer={(
-          <UiMapSection
-            hint={t('aqua.mapHint')}
-            label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
-            off={offRegions}
-            onPick={pageActions.openRegionPane}
-          />
-        )}
       />
+      {/* The map, unfolded like the material page's: the press is per pane of the
+          window, so the picture IS the page rather than a folded extra. */}
+      <section className={css.section} data-dsh-theme-card aria-label={t('aqua.mapTitle')}>
+        <div className={css.sectionTitle}>{t('aqua.mapTitle')}</div>
+        <UiMapSection
+          hint={t('aqua.mapHint')}
+          label={(id) => t(regionLabelKey(id) as AquaLocaleKey)}
+          off={offRegions}
+          onPick={pageActions.openRegionPane}
+        />
+      </section>
     </>
   )
 }

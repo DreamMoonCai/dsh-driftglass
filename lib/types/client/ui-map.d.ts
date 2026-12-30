@@ -55,7 +55,7 @@ export interface UiMapSectionProps {
     /** Called when a block is chosen. */
     onPick: (id: PressRegion) => void;
     /** One line above the map, so the picture has a caption. */
-    hint: string;
+    hint?: string;
     /** Called when the conversation layer is chosen; see {@link UiMapProps}. */
     onPickSession?: () => void;
     /** The layer's label. */

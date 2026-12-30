@@ -92,6 +92,9 @@ export function savePaneWidth(width: number): void {
 /** Which pane the page can show: the whale, or one of the three effects. */
 export type PaneId =
   | 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press'
+  // The window layer's own press pair, opened from the press card's pane button:
+  // the map below tunes each pane, this tunes the whole-window gesture.
+  | 'pressWindow'
   // The map's five regions. Each is its own pane, so a row of text does not have
   // to name which pane of the window it means.
   | 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env'
@@ -127,6 +130,7 @@ export function loadPaneOpen(): PaneId | null {
   const raw = read(KEY_PANE)
   const known: readonly string[] = [
     'whale', 'critters', 'mesh', 'spotlight', 'press',
+    'pressWindow',
     'sidebar', 'rightbar', 'composer', 'header', 'env', 'dialog', 'viewer',
     'library', 'session',
     ...INK_LAYER_IDS.map(id => `layer:${id}`),

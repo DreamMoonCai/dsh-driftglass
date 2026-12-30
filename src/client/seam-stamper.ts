@@ -41,8 +41,11 @@ const SEAMS: readonly Seam[] = [
   { attribute: 'data-dsh-sidebar-root', selector: '[class*="sidebarCol"] [class*="root"]', first: true },
   // New-session button (the raised-surface seam).
   { attribute: 'data-dsh-surface', selector: 'button[class*="newSession"]' },
-  // Trajectory view (the only composer-overlay view today).
-  { attribute: 'data-dsh-trajectory', selector: '[data-conversation-composer-overlay]' },
+  // Trajectory view (the only composer-overlay view today). DSH 0.4 renamed
+  // the anchor: data-conversation-composer-overlay became data-composer-overlay
+  // inside the composer input card. Both spellings run side by side so one
+  // build serves 0.2/0.3 and 0.4.
+  { attribute: 'data-dsh-trajectory', selector: '[data-conversation-composer-overlay],[data-composer-overlay]' },
   // Right workbench column (0.2.2 renders it as layout's `[data-rightbar-col]`;
   // the 0.2.1-era `detailsCol` class never existed in stock DSH, so the old
   // selector silently matched nothing).

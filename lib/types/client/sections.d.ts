@@ -1,14 +1,17 @@
+import type { ReactElement } from 'react';
 import type { AquaPageActions } from './panel-page.tsx';
 import type { AquaPageComponentProps } from './page-props.ts';
 /**
  * Page 1 — glass material.
  *
- * A live sample pane sits on a hard-edged test card and reads the two knobs
- * exactly as the real panes do, so the numbers are never abstract.
+ * Two cards: the glass map (every pane, click one to tune its blur, frost and
+ * brightness) and the submenu opacity knob with its own live submenu sample.
  * @param props - the page's injected setters and store.
  * @returns the material page.
  */
-export declare function MaterialPage(props: AquaPageComponentProps): import("react/jsx-runtime").JSX.Element;
+export declare function MaterialPage(props: AquaPageComponentProps & {
+    pageActions?: AquaPageActions;
+}): import("react/jsx-runtime").JSX.Element;
 /**
  * Page 2 — backdrop.
  *
@@ -39,3 +42,14 @@ export declare function AmbientPage(props: AquaPageComponentProps & {
 export declare function HoverPage(props: AquaPageComponentProps & {
     pageActions: AquaPageActions;
 }): import("react/jsx-runtime").JSX.Element;
+/**
+ * The fish rim-glow switch, shown inside the critters pane's 自定义 card.
+ *
+ * A `drop-shadow` filter re-rasterises the fish every frame, so the switch ships
+ * off and only the reader who wants the white rim on a bright photo turns it on.
+ */
+export declare function CritterGlowSwitch(props: {
+    t: AquaPageComponentProps['t'];
+    useStore: AquaPageComponentProps['useStore'];
+    setFishGlow: AquaPageComponentProps['setFishGlow'];
+}): ReactElement;

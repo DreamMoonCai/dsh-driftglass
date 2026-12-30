@@ -13,6 +13,8 @@
  */
 /** Tabs the page can show; kept in step with `panel-page.tsx`'s PAGES table. */
 import { type InkRegion, type ScopeId } from './text-tuning.ts';
+import type { PressRegion } from './region-tuning.ts';
+import type { BlurLayer } from './blur-tuning.ts';
 import { type InkLayer } from './ink-tree.ts';
 export type PageId = 'material' | 'background' | 'ambient' | 'hover' | 'theme' | 'text';
 /** Narrowest the pane may be dragged. Below this the sample stops reading. */
@@ -38,7 +40,7 @@ export declare function loadPaneWidth(viewport: number): number;
 /** Persist a dragged width. */
 export declare function savePaneWidth(width: number): void;
 /** Which pane the page can show: the whale, or one of the three effects. */
-export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press' | 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env' | 'dialog' | 'viewer' | 'library' | 'session' | `layer:${InkLayer}` | `ink:${InkRegion}` | `scope:${ScopeId}`;
+export type PaneId = 'whale' | 'critters' | 'mesh' | 'spotlight' | 'press' | 'pressWindow' | 'sidebar' | 'rightbar' | 'composer' | 'header' | 'env' | 'dialog' | 'viewer' | 'library' | 'session' | `layer:${InkLayer}` | `ink:${InkRegion}` | `scope:${ScopeId}` | `blur:${PressRegion}` | `blurLayer:${BlurLayer}`;
 /**
  * The pane that was open when the page was last visited.
  *

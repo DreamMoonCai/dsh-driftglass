@@ -111,3 +111,46 @@ describe('the two variables a third-party pane reaches for', () => {
     }
   })
 })
+
+describe('the generic floating-plate rule for third-party dropdowns', () => {
+  it('gives every inline-positioned shadowed element a glass plate', () => {
+    // A plugin dropdown that paints a plain div with an inline position and a
+    // box-shadow is a floating panel by every structural measure. Without a
+    // plate it went fully transparent once the theme re-pointed the alias token
+    // it referenced — the ticket assistant's account pickers were the report.
+    const selectors = [
+      "[style*='position: absolute'][style*='box-shadow']",
+      "[style*='position:absolute'][style*='box-shadow']",
+      "[style*='position: fixed'][style*='box-shadow']",
+      "[style*='position:fixed'][style*='box-shadow']",
+    ]
+    for (const selector of selectors) {
+      const hit = all.find(rule => rule.selector.includes(selector))
+      expect(hit, selector).toBeDefined()
+      expect(hit!.body).toMatch(/--dsh-aqua-theme-glass/)
+      expect(hit!.body).toMatch(/backdrop-filter:\s*blur\(var\(--dsh-aqua-blur, 14px\)\)/)
+    }
+  })
+
+  it('answers it only while the theme is on', () => {
+    // Compat mode and the off switch render the stock UI exactly, so the rule
+    // must live under the theme attribute, not on :root.
+    for (const rule of all) {
+      if (!rule.selector.includes("[style*='box-shadow']")) continue
+      expect(rule.selector, rule.selector).toContain('[data-dsh-aqua]')
+    }
+  })
+
+  it('has a dark variant of the plate', () => {
+    const dark = all.filter(rule => rule.selector.includes('body[data-ds-dark-theme]') && rule.selector.includes("[style*='box-shadow']"))
+    expect(dark.length).toBeGreaterThan(0)
+    expect(dark.map(rule => rule.body).join(' ')).toMatch(/rgb\(28 32 42\)/)
+  })
+
+  it('leaves the native select popover alone', () => {
+    // The base-select rules own that popover; the generic plate must not claim it.
+    const base = all.find(rule => rule.selector.includes("[popover]:not([data-dsh-aqua-select]") || rule.selector.includes('base-select'))
+    if (base === undefined) return // selector spelling may differ; the select suite covers it
+    expect(base.body).not.toContain('--dsh-aqua-menu-opacity')
+  })
+})

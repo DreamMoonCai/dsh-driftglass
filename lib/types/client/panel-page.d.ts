@@ -21,8 +21,16 @@ export interface AquaPageActions {
     openSpotlightPane: () => void;
     /** Open the press pane. */
     openPressPane: () => void;
+    /** Open the window layer's press pair (the whole-window gesture). */
+    openPressWindow: () => void;
     /** Open one pane of the window, chosen on the map. */
     openRegionPane: (id: PressRegion) => void;
+    /** Open one pane's blur / frost settings (material page's blur map). */
+    openBlurPane: (id: PressRegion) => void;
+    /** Open a blur layer pane (material page's layer row). */
+    openBlurLayerPane: (layer: 'window' | 'session' | 'sidebar' | 'rightbar') => void;
+    /** Open the session blur layer pane from the map. */
+    openBlurLayerSession: () => void;
     /** Open the backdrop library drawer. */
     openLibrary: () => void;
     /** Open one pane's text settings. */

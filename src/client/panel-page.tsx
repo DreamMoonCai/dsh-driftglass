@@ -30,6 +30,7 @@ import { REGION_IDS } from './region-tuning.ts'
 import { BLUR_LAYER_IDS } from './blur-tuning.ts'
 import { BlurLayerPane, BlurRegionPane } from './blur-pane.tsx'
 import { RegionPane } from './region-pane.tsx'
+import { PressWindowPane } from './press-window-pane.tsx'
 import { MediaLibraryPane } from './media-pane.tsx'
 import { TextPage } from './text-page.tsx'
 import { InkPane } from './ink-pane.tsx'
@@ -60,6 +61,8 @@ export interface AquaPageActions {
   openSpotlightPane: () => void
   /** Open the press pane. */
   openPressPane: () => void
+  /** Open the window layer's press pair (the whole-window gesture). */
+  openPressWindow: () => void
   /** Open one pane of the window, chosen on the map. */
   openRegionPane: (id: PressRegion) => void
   /** Open one pane's blur / frost settings (material page's blur map). */
@@ -236,6 +239,7 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openMeshPane: () => { openPane('mesh') },
     openSpotlightPane: () => { openPane('spotlight') },
     openPressPane: () => { openPane('press') },
+    openPressWindow: () => { openPane('pressWindow') },
     openRegionPane: (id) => { openPane(id) },
     openBlurPane: (id) => { openPane(`blur:${id}`) },
     openBlurLayerPane: (layer) => { openPane(`blurLayer:${layer}`) },
@@ -365,6 +369,14 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
                 setPressStillMs={props.setPressStillMs}
               />
             )}
+          />
+          {/* The window layer's own press pair. The map on the hover page tunes
+              each pane of the window; this tunes the gesture every pane inherits
+              when it follows 全局 — the same numbers the old press pane moved. */}
+          <PressWindowPane
+            {...props}
+            open={pane === 'pressWindow'}
+            onClose={closePane}
           />
           {REGION_IDS.map(id => (
             <RegionPane

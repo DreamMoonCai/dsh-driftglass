@@ -1,13 +1,3 @@
-/**
- * Spot geometry + overlay maintenance, shared by the spotlight/tilt
- * controller (spotlight.ts).
- *
- * A "spot" is a floating-glass pane stamped with `data-dsh-aqua-spot` by the
- * seam-stamper. One injected overlay lives inside a spot:
- * `data-dsh-aqua-glow` — the cursor glow surface (geometry set by the hover
- * controller; the radial fill lives in the stylesheet). It is re-attached
- * after React re-renders wipe it (one shared MutationObserver).
- */
 /** Seam attribute marking a floating-glass pane as a spotlight target. */
 export declare const SPOT_ATTR = "data-dsh-aqua-spot";
 /** Attribute on the injected glow overlay div. */

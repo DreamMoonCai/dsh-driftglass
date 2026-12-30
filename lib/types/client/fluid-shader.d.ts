@@ -40,7 +40,11 @@ export interface FluidShaderHandle {
     setParams: (params: FluidParams) => void;
     /** Stir the fluid at normalized coordinates with a velocity burst (wakes). */
     stir: (x: number, y: number, vx: number, vy: number) => void;
-    /** Stop the loop and release listeners. */
+    /** Run the simulation; false parks the loop after one static frame. */
+    setAnimated: (animated: boolean) => void;
+    /** Keep rendering; false stops all GPU work while a wallpaper covers the board. */
+    setVisible: (visible: boolean) => void;
+    /** Stop the loop and release GL resources. */
     dispose: () => void;
 }
 /**

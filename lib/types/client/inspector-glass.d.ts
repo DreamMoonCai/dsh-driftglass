@@ -10,7 +10,6 @@
  * the skin's translucent glass, following the app's light/dark scheme with a
  * forced `theme-with-dark-background` class.
  */
-/** The DevTools iframe the inspector plugin mounts inside the bottom panel. */
 export declare const INSPECTOR_FRAME = "iframe[data-inspector-devtools]";
 /** Colours the frame borrows from the live app theme. */
 export interface InspectorPalette {

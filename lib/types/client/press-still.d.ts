@@ -19,5 +19,10 @@ export declare const PRESS_STILL_RANGE: {
 };
 /** The shipped still time, ms. */
 export declare const PRESS_STILL_DEFAULT = 800;
+/**
+ * Pointer travel, px, below which a move counts as jitter during a still rest.
+ * Such a move neither cancels the pending rest nor brings a resting press back.
+ */
+export declare const PRESS_REST_JITTER_PX = 4;
 /** Clamp a stored still time into the knob's range. */
 export declare function clampPressStillMs(value: number): number;

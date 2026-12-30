@@ -34,7 +34,6 @@
  * keep the platform behaviour — replacing them with a chip would lose
  * information, which is worse than an inconsistent colour.
  */
-/** Attribute holding the tip text while the element is under this module. */
 export declare const TIP_LABEL_ATTR = "data-dsh-tip-label";
 /** Marker on the single chip element this module owns. */
 export declare const TIP_HOST_ATTR = "data-dsh-tip";

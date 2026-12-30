@@ -61,6 +61,14 @@ export interface EffectPaneProps extends AquaPageComponentProps {
      * without first choosing 自定义 here.
      */
     extra?: ReactElement;
+    /**
+     * A control that belongs to 自定义 only.
+     *
+     * The critters' fish rim glow is one: it is a custom-only option, hidden while
+     * the effect follows the preset, so it lives inside the custom card instead of
+     * under the card like the press's still-cancel switch.
+     */
+    customExtra?: ReactElement;
 }
 /**
  * Render one effect's pane.

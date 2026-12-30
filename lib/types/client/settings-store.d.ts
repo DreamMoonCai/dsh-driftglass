@@ -1,5 +1,6 @@
 import type { EffectId, EffectTuning } from './effect-tuning.ts';
 import type { PressRegion, RegionTuning } from './region-tuning.ts';
+import { type BlurLayer, type BlurLayerTuning, type BlurRegion, type BlurTuning } from './blur-tuning.ts';
 import type { FontRole, TypographyTuning } from './typography.ts';
 import { type TextSettings } from './text-tuning.ts';
 import { type ThemeSettings } from './theme-preset.ts';
@@ -10,10 +11,8 @@ import type { AquaScheme, AquaWallpaperSettings, BackdropSource } from './theme-
 export interface AquaRowState {
     /** Persisted layer enable flag. */
     enabled: boolean;
-    /** Glass blur radius, px. */
-    blur: number;
-    /** Glass frost amount, 0-100. */
-    frost: number;
+    /** Popup / submenu surface opacity, 0-100, default 60. */
+    menuOpacity: number;
     /** Fluid hue, degrees (0-360), one value per scheme. */
     fluidHue: Record<AquaScheme, number>;
     /** Fluid depth, 0-100, one value per scheme. */
@@ -50,10 +49,18 @@ export interface AquaRowState {
     pressStillMs: number;
     /** Page edge fade: the 13px frosted strips at the top and bottom. */
     edgeFade: boolean;
+    /** Soft white rim around the fish on a wallpaper; off keeps the filter off. */
+    fishGlow: boolean;
+    /** Liquid glass selected capsule (tabs, sidebar rows, segmented control). */
+    liquid: boolean;
     /** Per-effect colour / size / density, one set per scheme. */
     tuning: Record<EffectId, EffectTuning>;
     /** Per-region hover press. */
     regions: Record<PressRegion, RegionTuning>;
+    /** Per-layer glass blur / frost. */
+    blurLayers: Record<BlurLayer, BlurLayerTuning>;
+    /** Per-region glass blur / frost. */
+    blurRegions: Record<BlurRegion, BlurTuning>;
     /** Font family pick per role. */
     fonts: Record<FontRole, string>;
     /** Weights and the explanatory-text channel. */
@@ -72,8 +79,7 @@ export interface AquaRowState {
 /** The full payload the layer pushes into the page store on every change. */
 export interface AquaSettingsPayload {
     enabled: boolean;
-    blur: number;
-    frost: number;
+    menuOpacity: number;
     fluidHue: Record<AquaScheme, number>;
     fluidDepth: Record<AquaScheme, number>;
     bgBrightness: Record<AquaScheme, number>;
@@ -92,9 +98,15 @@ export interface AquaSettingsPayload {
     pressStill: boolean;
     pressStillMs: number;
     edgeFade: boolean;
+    fishGlow: boolean;
+    liquid: boolean;
     tuning: Record<EffectId, EffectTuning>;
     /** Per-region hover press. */
     regions: Record<PressRegion, RegionTuning>;
+    /** Per-layer glass blur / frost. */
+    blurLayers: Record<BlurLayer, BlurLayerTuning>;
+    /** Per-region glass blur / frost. */
+    blurRegions: Record<BlurRegion, BlurTuning>;
     /** Font family pick per role. */
     fonts: Record<FontRole, string>;
     /** Weights and the explanatory-text channel. */

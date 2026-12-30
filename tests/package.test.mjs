@@ -70,9 +70,9 @@ const satisfies = version => {
 
 test('the package declares a DSH engine range consistent with the install flow', () => {
   // The floor is the release line the client is built against (0.2.2) so the
-  // plugin installs on 0.2.2 and every later release through 0.3; the verified
-  // builds are 0.2.3-alpha.4 and 0.3.0-rc.2.
-  assert.equal(manifest.engines?.dsh, '>=0.2.2-rc.1 <0.4.0-0')
+  // plugin installs on 0.2.2 and every later release through 0.4; the verified
+  // builds are 0.2.3-alpha.4, 0.3.0-rc.4 and 0.4.0-rc.2.
+  assert.equal(manifest.engines?.dsh, '>=0.2.2-rc.1 <0.5.0-0')
   assert.equal(satisfies('0.2.2-rc.1'), true, 'the release the client is built against must satisfy the range')
   assert.equal(satisfies('0.2.2'), true, '0.2.2 must install')
   assert.equal(satisfies('0.2.3-alpha.2'), true, 'the earlier 0.2.3 build must still satisfy the range')
@@ -81,8 +81,11 @@ test('the package declares a DSH engine range consistent with the install flow',
   assert.equal(satisfies('0.3.0-rc.1'), true, '0.3.0 prereleases must satisfy the range')
   assert.equal(satisfies('0.3.0-rc.2'), true, 'the verified 0.3.0 prerelease must satisfy the range')
   assert.equal(satisfies('0.3.0'), true, '0.3.0 stable must satisfy the range')
+  assert.equal(satisfies('0.4.0-rc.1'), true, '0.4.0 prereleases must satisfy the range')
+  assert.equal(satisfies('0.4.0-rc.2'), true, 'the verified 0.4.0 prerelease must satisfy the range')
+  assert.equal(satisfies('0.4.0'), true, '0.4.0 stable must satisfy the range')
   assert.equal(satisfies('0.2.1'), false, 'releases before the settings redesign must not satisfy the range')
-  assert.equal(satisfies('0.4.0-rc.1'), false, '0.4.0 prereleases must not satisfy the range')
+  assert.equal(satisfies('0.5.0-rc.1'), false, '0.5.0 prereleases must not satisfy the range')
 })
 
 test('the GitHub package activates its own bundle on installation', () => {

@@ -74,6 +74,21 @@ export declare function SpotlightSample({ tuning }: {
  * far edge lifts while the near edge sinks.
  * @returns the sample frame.
  */
+/** Props of the liquid capsule sample: the resolved scheme drives the tone. */
+export interface LiquidSampleProps {
+    dark: boolean;
+}
+/**
+ * The liquid selected capsule, live.
+ *
+ * Three pills in a short tab row, the middle one selected, so the droplet, its
+ * flowing rim and the clear glass body read exactly as they do on the material
+ * page's own tab strip. The styles key off the same `data-dsh-aqua-liquid`
+ * primitives the real surfaces use, so the sample follows the switch.
+ * @param props - the resolved scheme.
+ * @returns the sample frame.
+ */
+export declare function LiquidSample({ dark }: LiquidSampleProps): import("react/jsx-runtime").JSX.Element;
 export declare function PressSample({ tuning }: {
     tuning?: SampleTuning;
 }): import("react/jsx-runtime").JSX.Element;

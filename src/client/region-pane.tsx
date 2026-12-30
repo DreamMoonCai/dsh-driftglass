@@ -22,6 +22,7 @@ import {
 } from './region-tuning.ts'
 import { SideSheet } from './side-sheet.tsx'
 import { Knob } from './AquaControls.tsx'
+import { PressSample } from './live-samples.tsx'
 import css from './page.module.css'
 
 /** What the region pane needs beyond the page's own props. */
@@ -105,6 +106,7 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
   // the pane falls back to the shipped values instead of reading through undefined.
   const region = useStore(s => s.regions[id]) ?? REGION_DEFAULTS[id]
   const scheme: EffectScheme = dark ? 'dark' : 'light'
+  const tuning = useStore(s => s.tuning)
   // The three choices are the three sources, and the only one that shows knobs is
   // the one that has numbers of its own.
   const choices: ReadonlyArray<{ mode: RegionMode; title: string; desc: string; icon: ReactElement }> = [
@@ -127,6 +129,23 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
       icon: <CustomIcon />,
     },
   ]
+  // The same resolve the controller applies (theme-layer.ts's applyEffectTuning):
+  // off is zero/zero, 自定义 is the region's own pair, 跟随预设 is the shipped
+  // gesture, and 跟随全局 reads the press effect's pair. Feeding the resolved
+  // numbers to the sample means the picture answers a knob on the same frame the
+  // page answers it.
+  const globalAngle = tuning.press.mode === 'custom' ? tuning.press.scale[scheme] : 1
+  const globalStrength = tuning.press.mode === 'custom' ? tuning.press.density[scheme] : 1
+  const resolvedAngle = region.enabled === false
+    ? 0
+    : region.mode === 'custom'
+      ? region.angle[scheme]
+      : region.mode === 'preset' ? 1 : globalAngle
+  const resolvedStrength = region.enabled === false
+    ? 0
+    : region.mode === 'custom'
+      ? region.strength[scheme]
+      : region.mode === 'preset' ? 1 : globalStrength
 
   return (
     <SideSheet open={open} onClose={onClose} label={title}>
@@ -141,6 +160,10 @@ export function RegionPane(props: RegionPaneProps): ReactElement {
       </div>
 
       <div className={css.paneSection} aria-label={title}>
+        <div className={css.sampleFrame} aria-hidden="true">
+          <PressSample tuning={{ scale: resolvedAngle, density: resolvedStrength, colour: null }} />
+        </div>
+
         {/* The pane's own switch, above the sources: with it off there is nothing
             below worth reading. Its glow keeps working — the glow has its own
             switch on the hover page. */}

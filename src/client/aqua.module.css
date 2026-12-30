@@ -4602,6 +4602,45 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
   background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
 }
 
+/* ---------- Generic floating-plate rule for third-party dropdowns.
+
+   Plugins that render their own dropdowns inline do not always carry a role:
+   the ticket assistant's PoolPicker / RepoPicker paint a plain div with
+   `position: absolute` (or `fixed`) and a `box-shadow` inline — a floating
+   panel by every other measure, but transparent once the theme wash re-pointed
+   --dsw-alias-bg-layer-1, because the div has no surface of its own.
+
+   The signature is structural, not semantic: an INLINE position: absolute (or
+   fixed, both spellings React can serialize) TOGETHER with a box-shadow is a
+   floating panel — the shadow is what separates a popover from an ordinary
+   offset tile. Those get the same plate the role=menu family wears above:
+   theme glass at the menu opacity with its lift, the standard blur, a hairline
+   and a radius, so any plugin dropdown lands on glass instead of nothing.
+
+   The rule only paints the floating element itself. The card underneath keeps
+   its own recipes — the :has(listbox/menu/aria-expanded) guard above already
+   drops the card's blur while a picker is open, and the native select's
+   base-select rules are further down and stay authoritative for their own
+   popover. */
+[data-dsh-aqua] [style*='position: absolute'][style*='box-shadow'],
+[data-dsh-aqua] [style*='position:absolute'][style*='box-shadow'],
+[data-dsh-aqua] [style*='position: fixed'][style*='box-shadow'],
+[data-dsh-aqua] [style*='position:fixed'][style*='box-shadow'] {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
+  backdrop-filter: blur(var(--dsh-aqua-blur, 14px));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(148, 180, 220, 0.22);
+  border-radius: 12px;
+}
+
+[data-dsh-aqua] body[data-ds-dark-theme] [style*='position: absolute'][style*='box-shadow'],
+[data-dsh-aqua] body[data-ds-dark-theme] [style*='position:absolute'][style*='box-shadow'],
+[data-dsh-aqua] body[data-ds-dark-theme] [style*='position: fixed'][style*='box-shadow'],
+[data-dsh-aqua] body[data-ds-dark-theme] [style*='position:fixed'][style*='box-shadow'] {
+  background: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(28 32 42)) calc(var(--dsh-aqua-menu-opacity, 60) * 1% + var(--dsh-aqua-glass-lift, 0%)), transparent);
+}
+
 /* ---------- Checkboxes.
 
    The host draws one with `appearance: none` and a fill of
@@ -6739,4 +6778,3 @@ html[data-dsh-aqua-liquid][data-dsh-float] body[data-ds-dark-theme] [role='tabli
     inset 0 0 0 1px rgba(255, 255, 255, 0.2),
     0 4px 14px -4px rgba(0, 0, 0, 0.6);
 }
-
