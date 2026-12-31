@@ -357,10 +357,15 @@ describe('the hover page', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: zh['aqua.tabHover'] }))
     expect(screen.queryByRole('switch', { name: zh['aqua.edgeFade'] })).toBeNull()
-    // Three cards: the glow, the press and the map. The map is unfolded like the
-    // material page's — a folded map was an extra click before every pick.
-    expect(screen.getAllByRole('region')).toHaveLength(3)
+    // Two cards: the glow and the press. The map is folded back into the press
+    // card's foot toggle, in its original place.
+    expect(screen.getAllByRole('region')).toHaveLength(2)
+    // Unfolded, the map offers the window band as the way into the window
+    // layer's own press pair.
+    fireEvent.click(screen.getByRole('button', { name: zh['aqua.mapTitle'] }))
+    expect(screen.getAllByRole('region')).toHaveLength(2)
     expect(screen.getByRole('group')).toBeTruthy()
+    expect(screen.getByRole('button', { name: zh['aqua.pressWindow'] })).toBeTruthy()
 
     cleanup()
     renderPage()

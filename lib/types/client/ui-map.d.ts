@@ -36,6 +36,14 @@ export interface UiMapProps {
     onPickLayer?: (id: InkLayer) => void;
     /** Resolve a layer's label. */
     layerLabel?: (id: InkLayer) => string;
+    /**
+     * Called when the window band is chosen — the press page's way into the
+     * window layer's own press pair. Omitted by callers whose window layer has
+     * nothing of its own to tune, which leaves the band painted and inert.
+     */
+    onPickWindow?: () => void;
+    /** The window band's label. */
+    windowLabel?: string;
 }
 /**
  * Draw the window with its glass panes.
@@ -45,7 +53,7 @@ export interface UiMapProps {
  * @param props - the label resolver, the current region and the picker.
  * @returns the map.
  */
-export declare function UiMap({ label, off, selected, onPick, onPickSession, sessionLabel, onPickLayer, layerLabel, }: UiMapProps): ReactElement;
+export declare function UiMap({ label, off, selected, onPick, onPickSession, sessionLabel, onPickLayer, layerLabel, onPickWindow, windowLabel, }: UiMapProps): ReactElement;
 /** Props of the expandable map block on the press card. */
 export interface UiMapSectionProps {
     /** Resolve a region's label. */
@@ -64,6 +72,10 @@ export interface UiMapSectionProps {
     onPickLayer?: (id: InkLayer) => void;
     /** Resolve a layer's label. */
     layerLabel?: (id: InkLayer) => string;
+    /** Called when the window band is chosen; see {@link UiMapProps}. */
+    onPickWindow?: () => void;
+    /** The window band's label. */
+    windowLabel?: string;
 }
 /**
  * The map and its caption, shown only while the card's foot toggle says so.
@@ -74,7 +86,7 @@ export interface UiMapSectionProps {
  * @param props - the labels, the picker and the caption.
  * @returns the section.
  */
-export declare function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel, onPickLayer, layerLabel }: UiMapSectionProps): ReactElement;
+export declare function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel, onPickLayer, layerLabel, onPickWindow, windowLabel }: UiMapSectionProps): ReactElement;
 /** Label of a region in the current language. */
 export declare function regionLabelKey(id: PressRegion): string;
 /** Hint of a region in the current language. */

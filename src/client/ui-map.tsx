@@ -190,6 +190,14 @@ export interface UiMapProps {
   onPickLayer?: (id: InkLayer) => void
   /** Resolve a layer's label. */
   layerLabel?: (id: InkLayer) => string
+  /**
+   * Called when the window band is chosen — the press page's way into the
+   * window layer's own press pair. Omitted by callers whose window layer has
+   * nothing of its own to tune, which leaves the band painted and inert.
+   */
+  onPickWindow?: () => void
+  /** The window band's label. */
+  windowLabel?: string
 }
 
 /**
@@ -201,7 +209,7 @@ export interface UiMapProps {
  * @returns the map.
  */
 export function UiMap({
-  label, off = [], selected = null, onPick, onPickSession, sessionLabel, onPickLayer, layerLabel = () => '',
+  label, off = [], selected = null, onPick, onPickSession, sessionLabel, onPickLayer, layerLabel = () => '', onPickWindow, windowLabel = '',
 }: UiMapProps): ReactElement {
   const pick = (id: PressRegion): void => { onPick(id) }
   return (
@@ -210,16 +218,16 @@ export function UiMap({
           everything else, so the panes above it still take their own clicks and only
           the gaps fall through to it — which is exactly how the layer behaves in the
           real window: it is behind the panes, not over them. */}
-      {onPickLayer !== undefined && (
+      {(onPickLayer !== undefined || onPickWindow !== undefined) && (
         <button
           type="button"
           className={css.uiMapWindow}
           style={{ inset: `${WINDOW_LAYER.inset}%` }}
-          aria-label={layerLabel('window')}
-          title={layerLabel('window')}
-          onClick={() => { onPickLayer('window') }}
+          aria-label={onPickWindow !== undefined ? windowLabel : layerLabel('window')}
+          title={onPickWindow !== undefined ? windowLabel : layerLabel('window')}
+          onClick={() => { if (onPickWindow !== undefined) { onPickWindow() } else if (onPickLayer !== undefined) { onPickLayer('window') } }}
         >
-          <span className={css.uiMapWindowLabel}>{layerLabel('window')}</span>
+          <span className={css.uiMapWindowLabel}>{onPickWindow !== undefined ? windowLabel : layerLabel('window')}</span>
         </button>
       )}
       <div className={css.uiMapChrome} aria-hidden="true">
@@ -305,6 +313,10 @@ export interface UiMapSectionProps {
   onPickLayer?: (id: InkLayer) => void
   /** Resolve a layer's label. */
   layerLabel?: (id: InkLayer) => string
+  /** Called when the window band is chosen; see {@link UiMapProps}. */
+  onPickWindow?: () => void
+  /** The window band's label. */
+  windowLabel?: string
 }
 
 /**
@@ -316,7 +328,7 @@ export interface UiMapSectionProps {
  * @param props - the labels, the picker and the caption.
  * @returns the section.
  */
-export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel, onPickLayer, layerLabel }: UiMapSectionProps): ReactElement {
+export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionLabel, onPickLayer, layerLabel, onPickWindow, windowLabel }: UiMapSectionProps): ReactElement {
   return (
     <div className={css.mapSection}>
       {hint === undefined ? null : <div className={css.sectionHint}>{hint}</div>}
@@ -328,6 +340,8 @@ export function UiMapSection({ label, off, onPick, hint, onPickSession, sessionL
         sessionLabel={sessionLabel}
         onPickLayer={onPickLayer}
         layerLabel={layerLabel}
+        onPickWindow={onPickWindow}
+        windowLabel={windowLabel}
       />
     </div>
   )
