@@ -31,6 +31,13 @@ interface Seam {
    * disagree about which panes exist.
    */
   readonly value?: string
+  /**
+   * Stamp only when the matched element passes this test, and REMOVE the
+   * attribute when it does not. The 0.4 composer anchor exists permanently,
+   * so "matched" alone would paint an empty glass strip over the input card
+   * whenever no board is mounted inside it.
+   */
+  readonly when?: (el: HTMLElement) => boolean
 }
 
 const SEAMS: readonly Seam[] = [
@@ -45,7 +52,14 @@ const SEAMS: readonly Seam[] = [
   // the anchor: data-conversation-composer-overlay became data-composer-overlay
   // inside the composer input card. Both spellings run side by side so one
   // build serves 0.2/0.3 and 0.4.
-  { attribute: 'data-dsh-trajectory', selector: '[data-conversation-composer-overlay],[data-composer-overlay]' },
+  {
+    attribute: 'data-dsh-trajectory',
+    selector: '[data-conversation-composer-overlay],[data-composer-overlay]',
+    // The 0.4 anchor is PERMANENT: stamp it only while a board (the trajectory
+    // table or the statistics view) is actually mounted inside it. Stamping the
+    // empty anchor painted a blank glass strip over the input card.
+    when: el => el.children.length > 0,
+  },
   // Right workbench column (0.2.2 renders it as layout's `[data-rightbar-col]`;
   // the 0.2.1-era `detailsCol` class never existed in stock DSH, so the old
   // selector silently matched nothing).
@@ -178,13 +192,18 @@ const SEAMS: readonly Seam[] = [
 
 function stamp(seam: Seam): void {
   const value = seam.value ?? ''
+  const sweep = (el: Element): void => {
+    const ok = seam.when === undefined || seam.when(el as HTMLElement)
+    if (ok && el.getAttribute(seam.attribute) !== value) el.setAttribute(seam.attribute, value)
+    if (!ok && el.hasAttribute(seam.attribute)) el.removeAttribute(seam.attribute)
+  }
   if (seam.first) {
     const el = document.querySelector(seam.selector)
-    if (el !== null && el.getAttribute(seam.attribute) !== value) el.setAttribute(seam.attribute, value)
+    if (el !== null) sweep(el)
     return
   }
   for (const el of document.querySelectorAll(seam.selector)) {
-    if (el.getAttribute(seam.attribute) !== value) el.setAttribute(seam.attribute, value)
+    sweep(el)
   }
 }
 
