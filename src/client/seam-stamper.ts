@@ -48,21 +48,20 @@ const SEAMS: readonly Seam[] = [
   { attribute: 'data-dsh-sidebar-root', selector: '[class*="sidebarCol"] [class*="root"]', first: true },
   // New-session button (the raised-surface seam).
   { attribute: 'data-dsh-surface', selector: 'button[class*="newSession"]' },
-  // Trajectory view (the only composer-overlay view today). DSH 0.4 renamed
-  // the anchor: data-conversation-composer-overlay became data-composer-overlay
-  // inside the composer input card. Both spellings run side by side so one
-  // build serves 0.2/0.3 and 0.4.
-  {
-    attribute: 'data-dsh-trajectory',
-    selector: '[data-conversation-composer-overlay],[data-composer-overlay]',
-    // The 0.4 anchor is PERMANENT and always hosts the plugin slot wrappers
-    // (data-plugin, display:contents), so "has children" is not enough — the
-    // idle anchor matched it and painted a blank glass strip over the input
-    // card. Stamp it only while a child that is NOT a slot wrapper (a board:
-    // the trajectory table or the statistics view) is mounted. The 0.2/0.3
-    // anchor only exists while a board is showing, so this is a no-op there.
-    when: el => Array.from(el.children).some(child => !child.hasAttribute('data-plugin')),
-  },
+  // Trajectory view (the only composer-overlay view today).
+  //
+  // 0.4 renamed the anchor (data-conversation-composer-overlay →
+  // data-composer-overlay) and made it PERMANENT: it always sits in the DOM
+  // hosting the composer's plugin-slot wrappers (data-slot=…, data-plugin=…).
+  // No content test can separate an idle anchor from a busy one reliably
+  // (the slot wrapper itself is a non-plugin child), and stamping the idle
+  // anchor painted a blank glass strip over the input card. So 0.4's anchor is
+  // NOT stamped: the composer card it sits in is already a stamped spot
+  // (data-dsh-inputbar), and the trajectory/statistics glass decoration for
+  // 0.4 needs its own seam once a live 0.4 install shows where the board
+  // actually mounts. The 0.2/0.3 anchor only exists while a board is mounted,
+  // so the old spelling keeps its exact behaviour.
+  { attribute: 'data-dsh-trajectory', selector: '[data-conversation-composer-overlay]' },
   // Right workbench column (0.2.2 renders it as layout's `[data-rightbar-col]`;
   // the 0.2.1-era `detailsCol` class never existed in stock DSH, so the old
   // selector silently matched nothing).
