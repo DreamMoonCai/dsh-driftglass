@@ -19,8 +19,6 @@ export interface AquaPageActions {
     openMeshPane: () => void;
     /** Open the glow pane. */
     openSpotlightPane: () => void;
-    /** Open the press pane. */
-    openPressPane: () => void;
     /** Open the window layer's press pair (the whole-window gesture). */
     openPressWindow: () => void;
     /** Open one pane of the window, chosen on the map. */
@@ -57,4 +55,9 @@ export declare function AquaPanelIcon({ size }: {
 }): ReactElement;
 /** Injected face the page needs from the plugin body. */
 export type AquaPanelPageInjected = AquaPageComponentProps;
+/**
+ * Render the theme page.
+ * @param props - composed slot props (injected setters + locale + store).
+ * @returns the panel page.
+ */
 export declare function AquaPanelPage(props: AquaPanelPageInjected): ReactElement;

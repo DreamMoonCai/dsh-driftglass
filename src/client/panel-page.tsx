@@ -20,8 +20,7 @@ import type { AquaLocaleKey } from './locales.ts'
 import { WhalePane } from './whale-pane.tsx'
 import { EffectPane } from './effect-pane.tsx'
 import { Knob } from './AquaControls.tsx'
-import { PRESS_STILL_RANGE } from './press-still.ts'
-import { CrittersSample, MeshSample, PressSample, SpotlightSample } from './live-samples.tsx'
+import { CrittersSample, MeshSample, SpotlightSample } from './live-samples.tsx'
 import { SheetHandoverContext, useColumnCollapse } from './side-sheet.tsx'
 import type { PageId, PaneId } from './page-state.ts'
 import type { PressRegion } from './region-tuning.ts'
@@ -59,8 +58,6 @@ export interface AquaPageActions {
   openMeshPane: () => void
   /** Open the glow pane. */
   openSpotlightPane: () => void
-  /** Open the press pane. */
-  openPressPane: () => void
   /** Open the window layer's press pair (the whole-window gesture). */
   openPressWindow: () => void
   /** Open one pane of the window, chosen on the map. */
@@ -162,43 +159,6 @@ export type AquaPanelPageInjected = AquaPageComponentProps
  * @param props - composed slot props (injected setters + locale + store).
  * @returns the panel page.
  */
-/** The press pane's still-cancel card: the switch and its rest-time knob. */
-function PressStillCard(props: Pick<AquaPageComponentProps, 't' | 'useStore' | 'setPressStill' | 'setPressStillMs'>): ReactElement {
-  const { t, useStore, setPressStill, setPressStillMs } = props
-  const on = useStore(s => s.pressStill)
-  const ms = useStore(s => s.pressStillMs)
-  return (
-    <section className={css.paneCard} data-dsh-theme-card aria-label={t('aqua.pressStill')}>
-      <div className={css.rowHead}>
-        <span className={css.rowText}>
-          <span className={css.sectionTitle}>{t('aqua.pressStill')}</span>
-          <span className={css.sectionHint}>{t('aqua.pressStillHint')}</span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label={t('aqua.pressStill')}
-          className={on ? `${css.switch} ${css.switchOn}` : css.switch}
-          onClick={() => { setPressStill(!on) }}
-        >
-          <span className={css.switchKnob} />
-        </button>
-      </div>
-      <Knob
-        label={t('aqua.pressStillMs')}
-        value={ms}
-        min={PRESS_STILL_RANGE.min}
-        max={PRESS_STILL_RANGE.max}
-        step={PRESS_STILL_RANGE.step}
-        unit={PRESS_STILL_RANGE.unit}
-        disabled={!on}
-        onChange={setPressStillMs}
-      />
-    </section>
-  )
-}
-
 export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
   const { t, setEnabled, useStore } = props
   const enabled = useStore(s => s.enabled)
@@ -238,7 +198,6 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
     openCrittersPane: () => { openPane('critters') },
     openMeshPane: () => { openPane('mesh') },
     openSpotlightPane: () => { openPane('spotlight') },
-    openPressPane: () => { openPane('press') },
     openPressWindow: () => { openPane('pressWindow') },
     openRegionPane: (id) => { openPane(id) },
     openBlurPane: (id) => { openPane(`blur:${id}`) },
@@ -347,28 +306,6 @@ export function AquaPanelPage(props: AquaPanelPageInjected): ReactElement {
             scaleRange={{ min: 0.4, max: 2.5, step: 0.1, unit: 'x' }}
             densityLabel={t('aqua.spotlightDensity')}
             densityRange={{ min: 0.2, max: 2, step: 0.1, unit: 'x' }}
-          />
-          <EffectPane
-            {...props}
-            id="press"
-            open={pane === 'press'}
-            onClose={closePane}
-            title={t('aqua.press')}
-            hint={t('aqua.pressPaneHint')}
-            showColour={false}
-            sample={(tuning) => <PressSample tuning={tuning} />}
-            scaleLabel={t('aqua.pressScale')}
-            scaleRange={{ min: 0.2, max: 3, step: 0.1, unit: 'x' }}
-            densityLabel={t('aqua.pressDensity')}
-            densityRange={{ min: 0, max: 1.5, step: 0.1, unit: 'x' }}
-            extra={(
-              <PressStillCard
-                t={t}
-                useStore={props.useStore}
-                setPressStill={props.setPressStill}
-                setPressStillMs={props.setPressStillMs}
-              />
-            )}
           />
           {/* The window layer's own press pair. The map on the hover page tunes
               each pane of the window; this tunes the gesture every pane inherits

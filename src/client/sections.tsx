@@ -477,12 +477,6 @@ export function HoverPage(props: AquaPageComponentProps & { pageActions: AquaPag
         on={press}
         onChange={setPress}
         sample={<PressSample tuning={tuningOf(tuning, 'press', dark)} />}
-        action={(
-          <OpenPaneButton
-            label={t('aqua.pressWindowOpen')}
-            onClick={pageActions.openPressWindow}
-          />
-        )}
         footToggle={t('aqua.mapTitle')}
         footer={(
           <UiMapSection

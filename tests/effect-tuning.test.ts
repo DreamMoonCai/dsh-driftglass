@@ -98,12 +98,13 @@ describe('one pane, four effects', () => {
     expect(pane).toContain('setEffectDensity(id, value, scheme)')
   })
 
-  it('is rendered for all four effects', () => {
-    for (const id of ['critters', 'mesh', 'spotlight', 'press']) {
+  it('is rendered for the three decorated effects', () => {
+    for (const id of ['critters', 'mesh', 'spotlight']) {
       expect(page).toContain(`id="${id}"`)
     }
-    // The press has no ink of its own, so its pane shows no colour row.
-    expect(page).toContain('showColour={false}')
+    // The press pane is gone: the map opens each pane's own editor and the
+    // window pair lives in the window pane, so no colour row is left to hide.
+    expect(page).not.toContain('id="press"')
   })
 
   it('remembers WHICH pane was open, not just that one was', () => {
@@ -344,8 +345,8 @@ describe('the still-cancel press lets go when the pointer rests', () => {
     expect(still).toContain('export const PRESS_STILL_DEFAULT = 800')
   })
 
-  it('mounts one card on the press pane, outside the 自定义 gate', () => {
-    const page = readFileSync(resolve(process.cwd(), 'src/client/panel-page.tsx'), 'utf8')
+  it('mounts one card on the window press pane, outside the 自定义 gate', () => {
+    const page = readFileSync(resolve(process.cwd(), 'src/client/press-window-pane.tsx'), 'utf8')
     expect(page).toContain('<PressStillCard')
     expect(page).toContain('setPressStill(!on)')
     const pane = readFileSync(resolve(process.cwd(), 'src/client/effect-pane.tsx'), 'utf8')

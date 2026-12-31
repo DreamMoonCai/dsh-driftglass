@@ -353,7 +353,6 @@ export declare const zh: {
     'aqua.spotlightPaneHint': string;
     'aqua.pressPaneHint': string;
     'aqua.pressWindow': string;
-    'aqua.pressWindowOpen': string;
     'aqua.pressWindowHint': string;
     'aqua.pressWindowPreset': string;
     'aqua.pressWindowPresetDesc': string;
@@ -734,7 +733,6 @@ export declare const en: {
     'aqua.spotlightPaneHint': string;
     'aqua.pressPaneHint': string;
     'aqua.pressWindow': string;
-    'aqua.pressWindowOpen': string;
     'aqua.pressWindowHint': string;
     'aqua.pressWindowPreset': string;
     'aqua.pressWindowPresetDesc': string;
