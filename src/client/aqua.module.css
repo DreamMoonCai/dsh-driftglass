@@ -2025,7 +2025,10 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
 
 /* ---------- Trajectory view: a glass panel aligned with the header card's
    left/right edges (16px insets), frosted like the other surfaces. ---------- */
-[data-dsh-float] [data-dsh-trajectory] {
+/* :has(> :not([data-plugin])) keeps the glass card OFF the idle 0.4 anchor:
+   the anchor is permanent and hosts only plugin slot wrappers, and a stale or
+   misplaced stamp must not paint a blank strip over the input card. */
+[data-dsh-float] [data-dsh-trajectory]:has(> :not([data-plugin])) {
   margin: 8px 16px 12px;
   width: calc(100% - 32px);
   height: calc(100% - 20px);
@@ -2039,7 +2042,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   overflow: hidden;
 }
 
-[data-dsh-float] body[data-ds-dark-theme] [data-dsh-trajectory] {
+[data-dsh-float] body[data-ds-dark-theme] [data-dsh-trajectory]:has(> :not([data-plugin])) {
   border-color: rgba(148, 180, 220, 0.32);
   background: var(--dsh-aqua-glass-card-dark);
   box-shadow:
@@ -2061,7 +2064,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
    translucent washes in the view's own scope, the same recipe the history
    timeline uses. The statistics view mounts on the same
    data-conversation-composer-overlay hook, so both boards are covered. */
-[data-dsh-float] [data-dsh-trajectory] {
+[data-dsh-float] [data-dsh-trajectory]:has(> :not([data-plugin])) {
   --dsw-alias-bg-base: transparent;
   --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(46% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(32% * var(--dsh-aqua-frost, 1)), transparent);
@@ -2069,7 +2072,7 @@ html[data-dsh-float][data-dsh-aqua-wallpaper][data-dsh-aqua-media='video'] body[
   --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(255 255 255)) calc(30% * var(--dsh-aqua-frost, 1)), transparent);
 }
 
-[data-dsh-float] body[data-ds-dark-theme] [data-dsh-trajectory] {
+[data-dsh-float] body[data-ds-dark-theme] [data-dsh-trajectory]:has(> :not([data-plugin])) {
   --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(12% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(8% * var(--dsh-aqua-frost, 1)), transparent);
   --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-aqua-theme-glass, rgb(226 236 250)) calc(6% * var(--dsh-aqua-frost, 1)), transparent);
@@ -5945,12 +5948,12 @@ html[data-dsh-float][data-dsh-aqua] body[data-ds-dark-theme] :not(pre) > code {
     border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 32%, transparent);
   }
 
-  [data-dsh-float] [data-dsh-trajectory] {
+  [data-dsh-float] [data-dsh-trajectory]:has(> :not([data-plugin])) {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 10px 34px color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(19 45 83)) 16%, transparent);
   }
 
-  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-trajectory] {
+  [data-dsh-float] body[data-ds-dark-theme] [data-dsh-trajectory]:has(> :not([data-plugin])) {
     border-color: color-mix(in srgb, var(--dsh-aqua-theme-edge, rgb(148 180 220)) 32%, transparent);
   }
 

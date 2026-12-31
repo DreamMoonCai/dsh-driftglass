@@ -55,10 +55,13 @@ const SEAMS: readonly Seam[] = [
   {
     attribute: 'data-dsh-trajectory',
     selector: '[data-conversation-composer-overlay],[data-composer-overlay]',
-    // The 0.4 anchor is PERMANENT: stamp it only while a board (the trajectory
-    // table or the statistics view) is actually mounted inside it. Stamping the
-    // empty anchor painted a blank glass strip over the input card.
-    when: el => el.children.length > 0,
+    // The 0.4 anchor is PERMANENT and always hosts the plugin slot wrappers
+    // (data-plugin, display:contents), so "has children" is not enough — the
+    // idle anchor matched it and painted a blank glass strip over the input
+    // card. Stamp it only while a child that is NOT a slot wrapper (a board:
+    // the trajectory table or the statistics view) is mounted. The 0.2/0.3
+    // anchor only exists while a board is showing, so this is a no-op there.
+    when: el => Array.from(el.children).some(child => !child.hasAttribute('data-plugin')),
   },
   // Right workbench column (0.2.2 renders it as layout's `[data-rightbar-col]`;
   // the 0.2.1-era `detailsCol` class never existed in stock DSH, so the old
